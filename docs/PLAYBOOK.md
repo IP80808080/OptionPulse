@@ -28,7 +28,23 @@
 - `git add` **only** the files the step lists. Never `git add .` / `-A`.
 - Commit message = the step's template. Never `--no-verify`. Never force-push.
 - Branch name = the step's branch. Base = `main`; rebase if behind.
-- Push: `git push -u origin {branch}`.
+
+**Full branch lifecycle — follow this exact sequence every step:**
+
+```
+1. git checkout -b {branch} origin/main   # base off latest main, never off a prior step branch
+2. # … do the work, one commit …
+3. make doctor                             # invariants must be green before push
+4. git push -u origin {branch}            # push-preflight hook re-checks invariants automatically
+5. gh pr create --base main --head {branch} --title "…" --body "…"
+6. gh pr merge {number} --merge --delete-branch   # --delete-branch removes remote branch on merge
+7. git checkout main && git pull           # sync local main
+8. git branch -d {branch}                 # delete local branch (remote already gone)
+```
+
+> **Why `--delete-branch` on every merge:** GitHub is also set to auto-delete merged branches
+> (`delete_branch_on_merge = true`), so this is doubly enforced — no stale branches ever float
+> in the Pull Requests tab. Never push intermediate/working branches that aren't the final PR branch.
 
 ---
 
