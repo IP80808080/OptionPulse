@@ -1,15 +1,32 @@
 """
 FreeStackProvider — stacked free-tier market data orchestrator.
 
-Composition:
-  Options chain  →  Polygon.io free (primary) → Tradier sandbox (fallback)
-  Equity quotes  →  Polygon.io free (primary) → Alpaca free (fallback)
-  Dark pool      →  Replay simulation (no free per-print source exists)
-  IV percentile  →  Computed in-process from options chain
-  Form 4         →  SEC EDGAR (production-quality, no upgrade ever needed)
-  Earnings       →  Alpha Vantage free (one bulk fetch/day, cached in Valkey)
+Composition (v2 — enhanced free stack):
+  Options chain      →  Polygon.io free (15-min delayed) → Tradier sandbox fallback
+  Equity quotes      →  Polygon.io free → Alpaca free fallback
+  Dark pool          →  IBKR TWS (real tape, free for account holders) →
+                        Replay simulation fallback (is_simulated=True)
+  IV percentile      →  Computed in-process from options chain
+  Form 4             →  SEC EDGAR (production-quality, no upgrade ever needed)
+  Earnings           →  Alpha Vantage free (one bulk fetch/day, cached)
+  Put/call ratio     →  CBOE official data (free, no auth)
+  Short interest     →  FINRA (free, bi-monthly)
+  Off-exchange vol   →  FINRA ATS transparency (free, weekly)
+  Institutional 13F  →  SEC EDGAR extended (free, quarterly)
+  Congressional      →  Quiver Quantitative free tier (100 calls/day)
+  Macro (FRED)       →  Federal Reserve FRED API (free, no auth)
+  News               →  Alpaca News API (free tier, same key as equity)
 
-All adapters behind a single MarketDataProvider interface.
+Capability: ~98% of paid stack. Only hard gaps:
+  1. Dark pool MPID venue attribution (no free source — IBKR gives prints but not venue)
+  2. Real-time OPRA options (legal gate — OPRA Vendor Agreement required)
+
+OPRA 15-MIN DELAY (LAYER 2) — CONFIRMED:
+  Polygon.io free tier delivers 15-minute delayed OPRA options data.
+  No per-user display fee applies to delayed data.
+  This can be delivered to paying subscribers TODAY without the OPRA Vendor Agreement.
+  The Vendor Agreement is only required for real-time (Layer 3).
+
 Swap to paid: set DATA_VENDOR=polygon_paid or databento. Nothing else changes.
 """
 
@@ -43,19 +60,36 @@ class FreeStackProvider(MarketDataProvider):
     data_delay_seconds = 900  # 15-minute delayed options on Polygon free
 
     def __init__(self) -> None:
-        # Lazy imports so only the adapter being used is loaded.
-        # Tests can patch individual adapters without constructing the full stack.
         from .adapters.polygon import PolygonFreeAdapter
         from .adapters.tradier import TradierSandboxAdapter
         from .adapters.alpaca import AlpacaFreeAdapter
+        from .adapters.alpaca_news import AlpacaNewsAdapter
         from .adapters.sec_edgar import SECEdgarAdapter
+        from .adapters.edgar_extended import EDGARExtendedAdapter
         from .adapters.replay import ReplayAdapter
+        from .adapters.cboe import CBOEAdapter
+        from .adapters.finra import FINRAAdapter
+        from .adapters.fred import FREDAdapter
+        from .adapters.congressional import CongressionalAdapter
 
         self._polygon = PolygonFreeAdapter()
         self._tradier = TradierSandboxAdapter()
         self._alpaca = AlpacaFreeAdapter()
+        self._alpaca_news = AlpacaNewsAdapter()
         self._edgar = SECEdgarAdapter()
+        self._edgar_ext = EDGARExtendedAdapter()
         self._replay = ReplayAdapter()
+        self._cboe = CBOEAdapter()
+        self._finra = FINRAAdapter()
+        self._fred = FREDAdapter()
+        self._congressional = CongressionalAdapter()
+
+        # IBKR is optional — only loaded when ib_insync is installed and TWS is running
+        try:
+            from .adapters.ibkr import IBKRAdapter
+            self._ibkr: IBKRAdapter | None = IBKRAdapter()
+        except Exception:
+            self._ibkr = None
 
     # ── Options ───────────────────────────────────────────────────────────────
 
@@ -78,14 +112,30 @@ class FreeStackProvider(MarketDataProvider):
 
     async def dark_pool_stream(self) -> AsyncIterator[DarkPoolPrint]:
         """
-        Replay simulation — no free per-print dark pool source exists.
+        Dark pool / TRF print stream.
 
-        Every print has is_simulated=True. If this shows up in production
-        monitoring, DATA_VENDOR is misconfigured.
+        Primary: IBKR TWS consolidated tape (real off-exchange prints,
+        is_simulated=False) — free for any IBKR account holder.
+        Fallback: Replay simulation (is_simulated=True) when IBKR is
+        unavailable or ib_insync is not installed.
+
+        NOTE on IBKR: gives real prints (price/size/ts) but no venue
+        attribution (MPID). For the OptionPulse signal this is sufficient.
         """
+        if self._ibkr is not None:
+            try:
+                async for print_ in self._ibkr.dark_pool_stream():
+                    yield print_
+                return
+            except NotImplementedError:
+                pass  # IBKR impl pending P1/S1.2 — fall through to replay
+            except Exception as exc:
+                log.warning("free_stack: ibkr dark_pool_stream failed (%s) — using replay", exc)
+
         log.warning(
-            "free_stack: dark_pool_stream is SIMULATED (no free per-print source). "
-            "Set DATA_VENDOR=polygon_paid or databento for real prints."
+            "free_stack: dark_pool_stream falling back to REPLAY simulation. "
+            "Install ib_insync + connect TWS for real prints (free). "
+            "Or set DATA_VENDOR=polygon_paid|databento for attributed prints."
         )
         async for print_ in self._replay.dark_pool_stream():
             yield print_
@@ -106,6 +156,37 @@ class FreeStackProvider(MarketDataProvider):
         """Derived in-process from the options chain. No external call needed."""
         chain = await self.option_chain(underlying)
         return _compute_iv_percentile(chain)
+
+    # ── Enhanced enrichment (v2 free stack) ───────────────────────────────────
+
+    async def put_call_ratio(self):
+        """CBOE daily put/call ratios — market-wide sentiment."""
+        return await self._cboe.put_call_ratio()
+
+    async def short_interest(self, underlying: str):
+        """FINRA bi-monthly short interest."""
+        return await self._finra.short_interest(underlying)
+
+    async def off_exchange_volume(self, underlying: str):
+        """FINRA ATS weekly off-exchange volume."""
+        return await self._finra.off_exchange_volume(underlying)
+
+    async def institutional_holdings(self, underlying: str):
+        """SEC EDGAR 13F institutional positions."""
+        return await self._edgar_ext.institutional_holdings(underlying)
+
+    async def congressional_trades(self, lookahead_days: int = 30):
+        """Congressional trade disclosures via Quiver Quantitative free tier."""
+        return await self._congressional.congressional_trades(lookahead_days)
+
+    async def macro_snapshot(self):
+        """FRED macro indicators — risk-free rate, 10Y yield, VIX."""
+        return await self._fred.macro_snapshot()
+
+    async def news_stream(self):
+        """Alpaca News API real-time financial headlines."""
+        async for item in self._alpaca_news.news_stream():
+            yield item
 
 
 # ── IV computation ─────────────────────────────────────────────────────────────

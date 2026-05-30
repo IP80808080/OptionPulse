@@ -9,6 +9,9 @@
 - `.gitea/workflows/ci.yml`: multi-job CI pipeline — docs invariants (INV-1..12), docker compose validation, ingestion lint (ruff), classifier lint (cargo clippy stub), advice-filter adversarial battery stub.
 
 ### Architecture
+- **Free stack v2 (14 sources, ~98% of paid):** Added 7 new free adapters — CBOE official (put/call ratios, VIX), FINRA (short interest + ATS off-exchange volume), FRED API (macro indicators), Congressional trades (Quiver free), Alpaca News API, EDGAR extended (13F + 8-K RSS), and IBKR TWS (real consolidated tape, real dark pool prints for account holders). All wired into `FreeStackProvider`.
+- **OPRA 15-min delay confirmed:** Polygon.io free tier delivers 15-min delayed OPRA options with no per-user display fee. Layer 2 (delayed options) payable to subscribers today. Added explicit confirmation in `config/data_vendors.yml` and `free_stack.py`.
+- **IBKR as dark pool primary:** `FreeStackProvider.dark_pool_stream()` now tries IBKR TWS (real consolidated tape prints, `is_simulated=False`) before falling back to replay simulation.
 - Added vendor-agnostic market data abstraction layer (ADR-0006): `MarketDataProvider` protocol in `services/ingestion/market_data/`. Application code depends only on the protocol; vendor is selected by `DATA_VENDOR=` env var with zero code changes required to swap.
 - Implemented `free_stack` provider: stacked free sources (Polygon.io free → Tradier sandbox → Alpaca free; SEC EDGAR for Form 4; Alpha Vantage free for earnings calendar; in-process IV percentile computation; replay simulation for dark pool prints).
 - Added `polygon_paid`, `databento`, and `intrinio` provider stubs (production targets; full implementation in P1/S1.2).

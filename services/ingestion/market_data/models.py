@@ -75,3 +75,77 @@ class EarningsEvent:
     time_of_day: str            # "before_market" | "after_market" | "unknown"
     eps_estimate: float | None = None
     fiscal_quarter: str | None = None   # e.g. "Q1 2026"
+
+
+# ── Enrichment context models (added: enhanced free stack) ────────────────────
+
+@dataclass
+class PutCallRatio:
+    """CBOE daily put/call ratios — market-wide sentiment gauge."""
+    equity_ratio: float         # equity-only put/call (most watched)
+    index_ratio: float          # index put/call
+    total_ratio: float          # combined
+    as_of: date
+
+
+@dataclass
+class ShortInterest:
+    """FINRA bi-monthly short interest report per ticker."""
+    underlying: str
+    short_interest: int         # shares short
+    avg_daily_volume: int
+    days_to_cover: float        # short_interest / avg_daily_volume
+    settlement_date: date
+
+
+@dataclass
+class OffExchangeVolume:
+    """FINRA ATS Transparency weekly off-exchange volume per ticker."""
+    underlying: str
+    total_shares: int           # total off-exchange shares for the week
+    ats_count: int              # number of ATSs (dark pools) that traded this stock
+    week_ending: date
+
+
+@dataclass
+class InstitutionalHolding:
+    """SEC 13F — quarterly institutional position filing."""
+    underlying: str
+    institution_name: str
+    shares_held: int
+    market_value_usd: int
+    pct_change: float | None    # quarter-over-quarter change in position
+    period_of_report: date
+    cik: str                    # SEC CIK of the filing institution
+
+
+@dataclass
+class CongressionalTrade:
+    """House/Senate financial disclosure — member stock trade."""
+    member_name: str
+    chamber: str                # "senate" | "house"
+    ticker: str
+    transaction_type: str       # "purchase" | "sale"
+    amount_range: str           # e.g. "$15,001 - $50,000" (disclosures use ranges)
+    transaction_date: date
+    disclosure_date: date
+
+
+@dataclass
+class MacroSnapshot:
+    """FRED macro indicators snapshot — context for 0DTE and options pricing."""
+    risk_free_rate: float       # 3-month T-bill yield (annualized %)
+    ten_year_yield: float       # 10Y treasury yield
+    vix_close: float            # previous close VIX
+    as_of: date
+
+
+@dataclass
+class NewsItem:
+    """Financial news headline — for narrative enrichment correlation."""
+    headline: str
+    tickers: list[str]
+    source: str
+    url: str
+    published_at: datetime
+    sentiment: str = "unknown"  # "positive" | "negative" | "neutral" | "unknown"

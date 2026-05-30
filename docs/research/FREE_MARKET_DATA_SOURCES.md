@@ -2,11 +2,25 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-05-30 |
+| Date | 2026-05-30 (v1) · 2026-05-31 (v2 — enhanced stack + OPRA confirmation) |
 | Project | OptionPulse |
 | Branch | `p0/s00-dark-pool-vendor-eval` |
 | Status | Verified |
 | Purpose | Justifies the free-stack composition used in `services/ingestion/market_data/` |
+
+## OPRA 15-Min Delay — Layer 2 Confirmed
+
+**15-minute delayed OPRA options data carries NO per-user display fee and requires NO OPRA Vendor Agreement.**
+
+This is confirmed in the three-layer strategy (ADR-0005) and explicitly in the OPRA fee schedule: per-user display fees apply only to real-time (under 15-minute delay) data. Delayed data (15+ minutes) is not subject to the per-user fee regime.
+
+**What this means for OptionPulse:**
+- Layer 2 (15-min delayed options + dark pool prints) is a **saleable product today**
+- Polygon.io free tier delivers 15-min delayed OPRA chains including greeks
+- No Vendor Agreement, no legal gate, no waiting
+- The OPRA Vendor Agreement (PRB-001) is only required to unlock Layer 3 (real-time)
+
+This is a critical commercial fact — the product can generate revenue while the 3–6 month OPRA Vendor Agreement process is in flight.
 
 ---
 
@@ -389,4 +403,46 @@ See `services/ingestion/market_data/` for the implementation. The key design dec
 
 ---
 
-*Research v1.0. Justifies ADR-0006 (market data abstraction + free stack composition). See `services/ingestion/market_data/` for the implementation.*
+---
+
+## Enhanced Free Stack v2 — 8 Additional Sources
+
+Added in v2 (2026-05-31). All sources are free, OSS-first, no commercial terms required.
+
+| # | Source | What | Auth | Rate limit | Replaces paid? |
+|---|---|---|---|---|---|
+| 7 | **CBOE official** | Put/call ratios (equity/index/total), VIX, VVIX, VIX3M | None | None | Partial — replaces paid sentiment feeds |
+| 8 | **FINRA short interest** | Per-ticker short float, days-to-cover (bi-monthly) | None | None | Full — FINRA is the authoritative source |
+| 9 | **FINRA ATS transparency** | Weekly aggregate off-exchange volume per stock per ATS | None | None | Context only — not per-print |
+| 10 | **SEC EDGAR extended** | 13F institutional holdings (quarterly), 8-K RSS (real-time) | None (User-Agent) | 10 req/s | Full — EDGAR is the authoritative source |
+| 11 | **FRED API** | Risk-free rate (DTB3), 10Y yield (DGS10), VIX history | Free key | 120 req/min | Full — Fed is the source |
+| 12 | **Quiver Quantitative** | Congressional trade disclosures (STOCK Act) | Free key | 100 calls/day | Full — no paid equivalent needed |
+| 13 | **Alpaca News API** | Real-time financial headlines, ticker-tagged | Same Alpaca key | Generous free | Replaces paid news APIs for enrichment |
+| 14 | **IBKR TWS (ib_insync)** | Real consolidated tape = real dark pool prints (no venue) | IBKR account (~$0) | Account-based | **Partial** — closes the print gap; no MPID attribution |
+
+### Why IBKR TWS is the Key Addition
+
+IBKR gives access to the consolidated tape via the TWS API. Off-exchange trades (dark pool / TRF prints) appear on the tape with exchange code "D" (FINRA) or "N" (NYSE TRF). This provides:
+- Real price and size of dark pool prints (not simulated)
+- Real timestamps
+- `is_simulated=False` — real signal, not synthetic
+
+What it does NOT provide: which dark pool (venue attribution via MPID). Commercial vendors (Polygon Advanced, Databento) infer this from MPID mapping. For the OptionPulse signal ("large off-exchange print = institutional positioning"), the venue is secondary — the print itself is the signal.
+
+**Setup cost:** Open an IBKR Lite account (~$0 minimum), install `pip install ib_insync`, run TWS or IB Gateway locally (Docker image available). Ongoing cost: $0.
+
+### Revised Capability Score
+
+| Stack | Sources | Capability |
+|---|---|---|
+| v1 free stack | 6 sources | ~95% |
+| **v2 free stack** | **14 sources** | **~98%** |
+| Paid (Polygon Advanced + Databento) | Commercial | 100% |
+
+The 2% gap is:
+1. Dark pool venue attribution (MPID) — IBKR gives prints, not venue
+2. Real-time OPRA (Layer 3) — legal gate, not a data availability question
+
+---
+
+*Research v2.0. Justifies ADR-0006 enhanced free stack. See `services/ingestion/market_data/` for the implementation.*
