@@ -15,10 +15,17 @@ from abc import ABC, abstractmethod
 from typing import AsyncIterator
 
 from .models import (
+    CongressionalTrade,
     DarkPoolPrint,
     EarningsEvent,
     Form4Filing,
+    InstitutionalHolding,
+    MacroSnapshot,
+    NewsItem,
+    OffExchangeVolume,
     OptionChain,
+    PutCallRatio,
+    ShortInterest,
 )
 
 
@@ -98,4 +105,62 @@ class MarketDataProvider(ABC):
         On the free stack, derived in-process from the options chain
         relative to a 30-day rolling baseline. Accuracy is within ~1
         percentile of dedicated IV feeds at zero incremental cost.
+        """
+
+    # ── Enhanced enrichment (free stack v2) ───────────────────────────────────
+
+    @abstractmethod
+    async def put_call_ratio(self) -> PutCallRatio | None:
+        """
+        CBOE daily put/call ratios (equity, index, total).
+        Market-wide sentiment: high equity P/C + dark pool print = fear + stealth.
+        Source: CBOE official data (free, no auth).
+        """
+
+    @abstractmethod
+    async def short_interest(self, underlying: str) -> ShortInterest | None:
+        """
+        FINRA bi-monthly short interest for the underlying.
+        High short float + large dark pool print = squeeze setup context.
+        Source: FINRA short interest reports (free, bi-monthly).
+        """
+
+    @abstractmethod
+    async def off_exchange_volume(self, underlying: str) -> OffExchangeVolume | None:
+        """
+        FINRA ATS Transparency weekly off-exchange volume for the underlying.
+        Tells us how heavily a stock trades in dark pools vs lit markets.
+        Source: FINRA Rule 4552 ATS data (free, weekly).
+        """
+
+    @abstractmethod
+    async def institutional_holdings(self, underlying: str) -> list[InstitutionalHolding]:
+        """
+        SEC 13F institutional positions for the underlying (most recent quarter).
+        Context: which big funds own this stock — potential source of dark pool prints.
+        Source: SEC EDGAR 13F filings (free, quarterly, T+45 days).
+        """
+
+    @abstractmethod
+    async def congressional_trades(self, lookahead_days: int = 30) -> list[CongressionalTrade]:
+        """
+        Recent House/Senate member trades (legally required disclosure).
+        Strong signal: politician trades + dark pool + options in same ticker.
+        Source: House/Senate disclosure portals via Quiver Quantitative (free).
+        """
+
+    @abstractmethod
+    async def macro_snapshot(self) -> MacroSnapshot | None:
+        """
+        Key macro indicators: risk-free rate, 10Y yield, VIX close.
+        Used for options pricing context and 0DTE fear-gauge enrichment.
+        Source: FRED API (Federal Reserve, free, no auth required).
+        """
+
+    @abstractmethod
+    async def news_stream(self) -> AsyncIterator[NewsItem]:
+        """
+        Real-time financial news headlines with ticker tagging.
+        Correlates unusual flow with news events for narrative enrichment.
+        Source: Alpaca News API (free tier, no credit card).
         """

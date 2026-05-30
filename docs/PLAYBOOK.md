@@ -16,8 +16,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Licensing & Validation** |
-| Current Step | **S0.0 — Evaluate Dark Pool Data Vendors** |
-| Branch | `p0/s00-dark-pool-vendor-eval` |
+| Current Step | **S0.4 — Newsletter Validation Funnel** |
+| Branch | `p0/s04-newsletter-funnel` |
 | Blocked by | — |
 
 ---
@@ -41,7 +41,7 @@
 | S0.0 | Evaluate dark pool data vendors | (vendor calls — no code files) | MEMORY | `chore(research): evaluate dark pool TRF data vendors for redistribution rights` | 🟡 In-Progress |
 | S0.1 | Start OPRA Vendor Agreement | `docs/PROBLEM_LOG.md` (track as PRB) | PROBLEM_LOG, MEMORY | `chore(compliance): kick off OPRA vendor agreement` | 🔲 Pending |
 | S0.2 | Draft research-not-advice ToS | `legal/TOS.md` | DECISIONS (ADR-0002 link), MEMORY | `docs(legal): draft research-not-advice ToS` | 🔲 Pending |
-| S0.3 | Repo + dev stack + CI runner | `docker-compose.yml`, `.gitea/workflows/ci.yml` | ARCHITECTURE, CHANGELOG | `chore(infra): self-hosted dev stack + CI runner` | 🔲 Pending |
+| S0.3 | Repo + dev stack + CI runner | `docker-compose.yml`, `.gitea/workflows/ci.yml` | ARCHITECTURE, CHANGELOG | `chore(infra): self-hosted dev stack + CI runner` | ✅ Done |
 | S0.4 | Newsletter validation funnel (dark pool + delayed options) | `services/newsletter/*` | CHANGELOG, MEMORY | `feat(growth): delayed-data flow-of-the-day newsletter` | 🔲 Pending |
 | S0.5 | Market data abstraction + free stack | `services/ingestion/market_data/`, `config/data_vendors.yml`, `.env.example` | DECISIONS (ADR-0006), ARCHITECTURE, CHANGELOG, MEMORY | `feat(data): vendor-agnostic market data abstraction + free stack` | ✅ Done |
 

@@ -43,15 +43,36 @@ services/ingestion/market_data/registry.py  ← single swap point
      └── intrinio      (DATA_VENDOR=intrinio)        ← production alternative
 ```
 
+**OPRA 15-min delay (Layer 2) — confirmed:** Polygon.io free tier delivers 15-minute delayed
+OPRA options data with no per-user display fee. Layer 2 can be sold to paying subscribers
+today without the OPRA Vendor Agreement. The Vendor Agreement is only required for real-time
+options (Layer 3).
+
 **Swap to production:** set `DATA_VENDOR=polygon_paid` (or `databento`) + the corresponding
 API key in the secret manager + restart the ingestion service. Zero application code changes.
 
-**Capability delta (free vs paid):**
-- Options chain: 15-min delay on free → real-time on paid. No other difference.
-- Dark pool prints: simulated on free → real per-print attributed on paid. The only hard capability gap.
-- Form 4 / earnings / IV percentile: identical on free and paid.
+**Free stack v2 — enhanced enrichment (14 sources total, ~98% of paid):**
 
-See `config/data_vendors.yml` for the full feature matrix and `docs/research/FREE_MARKET_DATA_SOURCES.md` for the vendor selection rationale.
+| Source | Data | Free path |
+|---|---|---|
+| Polygon.io free | Options chains + greeks + equity quotes (15-min delay) | Free signup |
+| Tradier sandbox | Options chain fallback + SSE streaming | Free signup |
+| Alpaca free | Equity quote fallback + news | Free signup |
+| IBKR TWS | Real consolidated tape (real dark pool prints, no venue) | Free IBKR account |
+| SEC EDGAR | Form 4 insider trades + 13F holdings + 8-K alerts | No auth ever |
+| Alpha Vantage free | Earnings calendar | Free signup |
+| CBOE official | Put/call ratios, VIX term structure | No auth, public CSV |
+| FINRA | Short interest (bi-monthly) + ATS off-exchange volume (weekly) | No auth, public |
+| FRED API | Risk-free rate, 10Y yield, VIX historical | Free signup |
+| Quiver Quantitative | Congressional trade disclosures | Free signup, 100/day |
+| Alpaca News | Real-time financial headlines | Same key as equity |
+| Replay sim | Dark pool fallback when IBKR not connected | Local, no cost |
+
+**Hard gaps (2, both fundamental):**
+1. Dark pool venue attribution (MPID) — IBKR gives real prints but not which dark pool
+2. Real-time OPRA (Layer 3) — legal gate, OPRA Vendor Agreement required regardless of vendor
+
+See `config/data_vendors.yml` for the full feature matrix and `docs/research/FREE_MARKET_DATA_SOURCES.md`.
 
 ## Components
 | Component | Tech | Notes |
@@ -62,3 +83,21 @@ See `config/data_vendors.yml` for the full feature matrix and `docs/research/FRE
 | Delivery | Python | idempotent multi-channel fan-out, <1s p95 |
 | State | PostgreSQL | users, billing, append-only compliance tables |
 | Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |
+
+## Dev Stack (docker-compose.yml)
+All services self-hosted in Docker — zero metered caps (ADR-0004).
+
+| Service | Image | Purpose |
+|---|---|---|
+| postgres | postgres:16-alpine | Relational state (users, compliance, billing) |
+| clickhouse | clickhouse-server:24-alpine | Flow event time-series store |
+| valkey | valkey:8-alpine | Hot cache, dedup windows, rate limits |
+| redpanda | redpandadata/redpanda | Kafka-compatible event stream |
+| minio | minio/minio | S3-compatible cold storage (raw-feed archive, replay) |
+| prometheus | prom/prometheus | Metrics scrape + storage |
+| grafana | grafana-oss | Dashboards (flow volume, latency, classifier confidence) |
+| loki | grafana/loki | Log aggregation |
+| authentik | goauthentik/server | Identity provider / SSO (server + worker) |
+| gitea | gitea/gitea | Self-hosted Git + Gitea Actions CI (unlimited minutes) |
+
+Port note: MinIO S3 API exposed on `9002` (not 9000) to avoid collision with ClickHouse native TCP.

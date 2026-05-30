@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P0 — Licensing & Validation |
-| Current Step | S0.0 — Evaluate Dark Pool Data Vendors 🟡 In-Progress |
+| Current Step | S0.4 — Newsletter Validation Funnel 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
@@ -25,3 +25,8 @@
 - **L10:** The market data abstraction single swap point is `DATA_VENDOR=` env var in `services/ingestion/market_data/registry.py`. Changing from `free_stack` to `polygon_paid` or `databento` requires zero application code edits — just the env var + API key + service restart.
 - **L11:** Polygon.io free tier includes greeks (IV, delta, gamma, theta) in the options snapshot endpoint — unusual for a free tier. 5 calls/minute rate limit is workable with Valkey caching (14-min TTL per ticker chain) and staggered per-ticker polling. Upgrade to Starter ($29/mo) only when monitoring more than ~2 tickers/minute.
 - **L12:** SEC EDGAR for Form 4 enrichment is production-quality on the free tier. Official government API, no auth, 10 req/sec limit, T+2 filing availability. This source does not need to be replaced at any production tier.
+- **L13:** MinIO S3 API must be mapped to port 9002 (not 9000) in docker-compose to avoid collision with ClickHouse native TCP. Internal service-to-service traffic uses Docker network names, so only the host-side port mapping is affected.
+- **L14:** OPRA 15-min delayed data confirmed: NO per-user display fee, NO Vendor Agreement required. Layer 2 (delayed options + dark pool prints) is a saleable product today. Only Layer 3 (real-time OPRA) requires the Vendor Agreement (PRB-001).
+- **L15:** IBKR TWS API (ib_insync, open source) gives real consolidated tape data free for any account holder. Off-exchange trades (dark pool TRF prints) appear on the tape as exchange="D" (FINRA). This provides real print data (price/size/ts) at $0 ongoing cost — the only gap vs paid is venue attribution (MPID). Needs ib_insync pip install + TWS/IB Gateway running locally.
+- **L16:** Free stack v2 sources (no cost, no redistribution agreements): CBOE official (put/call ratios, VIX term structure), FINRA (short interest bi-monthly, ATS volume weekly), FRED API (macro: risk-free rate, yields, VIX history), Congressional trades via Quiver free (100 calls/day), Alpaca News API (same Alpaca key), EDGAR extended (13F institutional, 8-K RSS). Enhanced stack reaches ~98% of paid capability.
+- **L17:** OSS-first principle: default all AI to Ollama (self-hosted Llama3/Mistral/Qwen) at zero API cost. Claude API is an optional upgrade, not the default. AI_MODE=ollama in .env.example.

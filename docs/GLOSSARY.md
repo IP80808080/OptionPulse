@@ -33,3 +33,13 @@
 | **is_simulated** | Boolean flag on `DarkPoolPrint`. Always `True` in `free_stack`; must be `False` in production. A `True` flag in production indicates `DATA_VENDOR` is misconfigured. |
 | **Polygon.io** | Primary free-tier data source: 15-min delayed US options chains (includes greeks) + equity quotes. Free signup, 5 calls/min limit on free tier. Also the primary paid-tier upgrade path (Starter $29/mo, Advanced $199+/mo). |
 | **IV percentile** | Implied volatility percentile (0–100) for a given underlying. In `free_stack`, derived in-process by ranking the ATM IV against all IVs across the current options chain. Accuracy: ±2–5 percentile points vs a dedicated rolling-baseline feed. |
+| **CBOE** | Chicago Board Options Exchange — primary US options exchange. Publishes free daily put/call ratios (equity/index/total) and VIX term structure. No auth required. |
+| **FRED** | Federal Reserve Economic Data API. Free, no signup. Provides risk-free rate (DTB3), 10-year yield (DGS10), and VIX historical (VIXCLS). Used for macro enrichment context. |
+| **IBKR TWS** | Interactive Brokers Trader Workstation. Account holders get free access to the TWS API (via ib_insync) which provides the real consolidated tape — including off-exchange (TRF/dark pool) prints at exchange code "D" or "N". No venue attribution, but real print data. |
+| **ib_insync** | Open-source Python library for the IBKR TWS API. MIT license. `pip install ib_insync`. |
+| **Put/call ratio** | Ratio of put option volume to call option volume. High equity P/C (>0.9) = fear/bearish sentiment. CBOE publishes daily equity, index, and total P/C ratios for free. |
+| **13F** | SEC filing by institutional investment managers with >$100M under management. Reports all equity positions quarterly, T+45 days. Free from SEC EDGAR. |
+| **Congressional trades** | Stock trades by US Senators and House members — legally required disclosure under the STOCK Act (2012). Must be disclosed within 45 days. Free data via Quiver Quantitative API or direct House/Senate portals. |
+| **Layer 2** | 15-minute delayed OPRA options data. Confirmed: no per-user display fee, no Vendor Agreement required. Payable to subscribers immediately. Source: Polygon.io free tier. |
+| **Layer 3** | Real-time OPRA options stream. Requires OPRA Vendor Agreement (PRB-001). Gated by B-CMP-1. Not available until license is active. |
+| **Ollama** | Open-source local LLM runtime. Runs Llama3, Mistral, Qwen, and others locally at zero API cost. Default AI backend for OptionPulse dev (`AI_MODE=ollama`). |
