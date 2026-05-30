@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Infrastructure
+- `docker-compose.yml`: full self-hosted dev stack — Postgres 16, ClickHouse 24, Valkey 8, Redpanda, MinIO, Prometheus, Grafana, Loki, Authentik (server + worker), Gitea. Zero metered caps. MinIO S3 API on port 9002 (avoids ClickHouse native TCP collision).
+- `.gitea/workflows/ci.yml`: multi-job CI pipeline — docs invariants (INV-1..12), docker compose validation, ingestion lint (ruff), classifier lint (cargo clippy stub), advice-filter adversarial battery stub.
+
 ### Architecture
 - Added vendor-agnostic market data abstraction layer (ADR-0006): `MarketDataProvider` protocol in `services/ingestion/market_data/`. Application code depends only on the protocol; vendor is selected by `DATA_VENDOR=` env var with zero code changes required to swap.
 - Implemented `free_stack` provider: stacked free sources (Polygon.io free → Tradier sandbox → Alpaca free; SEC EDGAR for Form 4; Alpha Vantage free for earnings calendar; in-process IV percentile computation; replay simulation for dark pool prints).

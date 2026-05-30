@@ -62,3 +62,21 @@ See `config/data_vendors.yml` for the full feature matrix and `docs/research/FRE
 | Delivery | Python | idempotent multi-channel fan-out, <1s p95 |
 | State | PostgreSQL | users, billing, append-only compliance tables |
 | Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |
+
+## Dev Stack (docker-compose.yml)
+All services self-hosted in Docker — zero metered caps (ADR-0004).
+
+| Service | Image | Purpose |
+|---|---|---|
+| postgres | postgres:16-alpine | Relational state (users, compliance, billing) |
+| clickhouse | clickhouse-server:24-alpine | Flow event time-series store |
+| valkey | valkey:8-alpine | Hot cache, dedup windows, rate limits |
+| redpanda | redpandadata/redpanda | Kafka-compatible event stream |
+| minio | minio/minio | S3-compatible cold storage (raw-feed archive, replay) |
+| prometheus | prom/prometheus | Metrics scrape + storage |
+| grafana | grafana-oss | Dashboards (flow volume, latency, classifier confidence) |
+| loki | grafana/loki | Log aggregation |
+| authentik | goauthentik/server | Identity provider / SSO (server + worker) |
+| gitea | gitea/gitea | Self-hosted Git + Gitea Actions CI (unlimited minutes) |
+
+Port note: MinIO S3 API exposed on `9002` (not 9000) to avoid collision with ClickHouse native TCP.
