@@ -1,0 +1,64 @@
+# 🏗 ARCHITECTURE — System Design (What & Why)
+
+> Owns system design. Links ADRs (INV-3).
+
+## Overview
+Event-driven pipeline, partitioned by symbol: Ingestion → Classifier → Enrichment → Delivery,
+on a durable stream, with ClickHouse (flow) + Postgres (state) + Valkey (hot) + MinIO (cold).
+
+```text
+OPRA/TRF → ingestion (py/asyncio) → stream (Redpanda) → classifier (Rust)
+  → ClickHouse (flow.events) → enrichment (IV/earnings/Form4/0DTE + AI narrative)
+  → delivery (filter match → Discord/Telegram/web/API/SMS)
+Postgres holds users/subscriptions/attestations/audit (never on the hot path).
+```
+
+## Key decisions
+- Licensed OPRA redistribution — see ADR-0001.
+- Descriptive-only AI — see ADR-0002.
+- Append-only compliance + status gating — see ADR-0003.
+- Self-hosted zero-cap stack — see ADR-0004.
+- Three-layer data strategy (dark pool + delayed options) — see ADR-0005.
+- Vendor-agnostic market data abstraction + free stack — see ADR-0006.
+
+## Market Data Abstraction Layer
+
+```text
+DATA_VENDOR env var
+     │
+     ▼
+services/ingestion/market_data/registry.py  ← single swap point
+     │  get_provider() → MarketDataProvider (protocol)
+     │
+     ├── free_stack (default)
+     │     ├── options:    Polygon.io free (15-min delayed) → Tradier sandbox fallback
+     │     ├── equities:   Polygon.io free → Alpaca free fallback
+     │     ├── dark_pool:  Replay simulation (is_simulated=True — no free per-print source)
+     │     ├── form4:      SEC EDGAR (free, official, production-quality)
+     │     ├── earnings:   Alpha Vantage free (1 bulk CSV call/day, cached)
+     │     └── iv_pct:     Computed in-process from options chain
+     │
+     ├── polygon_paid  (DATA_VENDOR=polygon_paid)   ← real-time; dark pool on Adv plan
+     ├── databento     (DATA_VENDOR=databento)       ← real-time + TRF dark pool
+     └── intrinio      (DATA_VENDOR=intrinio)        ← production alternative
+```
+
+**Swap to production:** set `DATA_VENDOR=polygon_paid` (or `databento`) + the corresponding
+API key in the secret manager + restart the ingestion service. Zero application code changes.
+
+**Capability delta (free vs paid):**
+- Options chain: 15-min delay on free → real-time on paid. No other difference.
+- Dark pool prints: simulated on free → real per-print attributed on paid. The only hard capability gap.
+- Form 4 / earnings / IV percentile: identical on free and paid.
+
+See `config/data_vendors.yml` for the full feature matrix and `docs/research/FREE_MARKET_DATA_SOURCES.md` for the vendor selection rationale.
+
+## Components
+| Component | Tech | Notes |
+|---|---|---|
+| Ingestion | Python asyncio | validate + dedup (Valkey) |
+| Classifier | Rust | sweep/block (per-ticker normalized)/side (scored)/open-close |
+| Enrichment | Python | context + descriptive AI narrative (non-blocking, B-AI-2) |
+| Delivery | Python | idempotent multi-channel fan-out, <1s p95 |
+| State | PostgreSQL | users, billing, append-only compliance tables |
+| Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |

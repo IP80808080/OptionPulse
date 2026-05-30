@@ -43,6 +43,7 @@
 | S0.2 | Draft research-not-advice ToS | `legal/TOS.md` | DECISIONS (ADR-0002 link), MEMORY | `docs(legal): draft research-not-advice ToS` | 🔲 Pending |
 | S0.3 | Repo + dev stack + CI runner | `docker-compose.yml`, `.gitea/workflows/ci.yml` | ARCHITECTURE, CHANGELOG | `chore(infra): self-hosted dev stack + CI runner` | 🔲 Pending |
 | S0.4 | Newsletter validation funnel (dark pool + delayed options) | `services/newsletter/*` | CHANGELOG, MEMORY | `feat(growth): delayed-data flow-of-the-day newsletter` | 🔲 Pending |
+| S0.5 | Market data abstraction + free stack | `services/ingestion/market_data/`, `config/data_vendors.yml`, `.env.example` | DECISIONS (ADR-0006), ARCHITECTURE, CHANGELOG, MEMORY | `feat(data): vendor-agnostic market data abstraction + free stack` | ✅ Done |
 
 ### Phase 1 — Ingestion & Classifier
 
