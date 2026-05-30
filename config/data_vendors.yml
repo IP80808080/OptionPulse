@@ -1,0 +1,117 @@
+# OptionPulse — Market Data Vendor Configuration
+#
+# Controls which vendor stack the ingestion service uses.
+# The active vendor is selected by the DATA_VENDOR environment variable.
+# Application code never reads this file directly — config.py parses it.
+#
+# SWAP POINT: to change vendors in production, update DATA_VENDOR= in the
+# secret manager and restart the ingestion service. Zero code changes.
+#
+# Valid DATA_VENDOR values:
+#   free_stack    — stacked free sources (default for dev/staging)
+#   polygon_paid  — Polygon.io paid plans (real-time; dark pool on Advanced)
+#   databento     — Databento live feeds (TRF + options)
+#   intrinio      — Intrinio production feeds
+
+# ─── free_stack ──────────────────────────────────────────────────────────────
+# Dev and early-stage default. ~95% pipeline capability at zero vendor cost.
+# The one hard gap: dark pool per-print data → uses replay simulation.
+free_stack:
+  options:
+    primary: polygon_free           # Polygon.io free tier: 15-min delayed, greeks included
+    fallback: tradier_sandbox       # Tradier developer sandbox: fallback when Polygon fails
+    delay_seconds: 900
+  equities:
+    primary: polygon_free
+    fallback: alpaca_free           # Alpaca free tier: IEX data, equity quotes only
+    delay_seconds: 900
+  dark_pool:
+    primary: replay                 # Synthetic simulation — NO free per-print source exists
+    is_simulated: true
+    note: >
+      FINRA Rule 4552 free data is aggregate-weekly only (useless for per-print alerts).
+      Per-print dark pool data requires a commercial vendor. Using replay simulation
+      for dev. Set DATA_VENDOR=polygon_paid (Advanced plan) or databento for real prints.
+  enrichment:
+    form4: sec_edgar                # SEC EDGAR official API — production-quality, no upgrade ever
+    earnings: alpha_vantage_free    # Alpha Vantage free tier: one bulk CSV call/day, cached
+    iv: computed                    # Derived in-process from options chain — zero extra cost
+  rate_limits:
+    polygon_calls_per_minute: 5
+    alpha_vantage_calls_per_day: 25
+    edgar_requests_per_second: 10
+  cache:
+    option_chain_ttl_seconds: 840   # 14 min — just under the 15-min delay, prevents re-fetching stale data
+    earnings_calendar_ttl_seconds: 21600  # 6 hours — one refresh per market session
+
+# ─── polygon_paid ────────────────────────────────────────────────────────────
+# Polygon.io paid plans. Real-time on Options Developer ($79/mo) or Advanced ($199/mo).
+# Dark pool (TRF) data available on Options Advanced ($199/mo) with TRF add-on.
+# Configuration is identical to free_stack — only the plan attached to POLYGON_API_KEY changes.
+polygon_paid:
+  options:
+    primary: polygon_realtime
+    delay_seconds: 0
+  equities:
+    primary: polygon_realtime
+    delay_seconds: 0
+  dark_pool:
+    primary: polygon_trf            # Requires Options Advanced + TRF add-on
+    is_simulated: false
+  enrichment:
+    form4: sec_edgar
+    earnings: alpha_vantage_free
+    iv: computed
+
+# ─── databento ───────────────────────────────────────────────────────────────
+# Databento real-time and historical feeds.
+# Best for: MBO/MBP depth + TRF dark pool prints with MPID attribution.
+# Historical eval: free (pay-per-GB; small pulls are $0 — use for REPLAY_PARQUET_DIR seeding).
+databento:
+  options:
+    primary: databento_feed
+    schema: mbo                     # Market-by-order — full depth
+    dataset: OPRA.PILLAR
+    delay_seconds: 0
+  equities:
+    primary: databento_feed
+    dataset: XNAS.ITCH
+    delay_seconds: 0
+  dark_pool:
+    primary: databento_trf          # TRF prints with MPID attribution
+    is_simulated: false
+  enrichment:
+    form4: sec_edgar
+    earnings: alpha_vantage_free
+    iv: computed
+
+# ─── intrinio ────────────────────────────────────────────────────────────────
+# Intrinio production feeds. Sandbox: 500 calls/day (free).
+intrinio:
+  options:
+    primary: intrinio_feed
+    delay_seconds: 0
+  equities:
+    primary: intrinio_feed
+    delay_seconds: 0
+  dark_pool:
+    primary: intrinio_dark_pool
+    is_simulated: false
+  enrichment:
+    form4: sec_edgar
+    earnings: alpha_vantage_free
+    iv: computed
+
+# ─── Capability matrix (informational — not read by code) ────────────────────
+#
+# | Capability              | free_stack     | polygon_paid   | databento      |
+# |-------------------------|----------------|----------------|----------------|
+# | Options chain           | 15-min delay   | Real-time      | Real-time      |
+# | Options greeks          | Yes (computed) | Yes            | Yes            |
+# | IV percentile           | Yes (computed) | Yes (computed) | Yes (computed) |
+# | Dark pool per-print     | SIMULATED      | Yes (Adv plan) | Yes            |
+# | Dark pool venue         | unknown        | MPID inferred  | MPID attributed|
+# | Form 4 enrichment       | SEC EDGAR      | SEC EDGAR      | SEC EDGAR      |
+# | Earnings calendar       | AV free        | AV free        | AV free        |
+# | WebSocket streaming     | No (REST poll) | Yes            | Yes            |
+# | Monthly cost (approx)   | $0             | $29–$199+      | pay-per-GB     |

@@ -1,0 +1,89 @@
+<div align="center">
+
+# 📓 PLAYBOOK — Step Catalog & Current-Step Pointer
+
+> 🌸 **The 4th brain. Drives `/flow next`.** A flat, ordered list of concrete steps. FLOW reads this to know exactly what to do next, which files to touch, which docs to trigger, and how to commit.
+
+**Owns:** the step catalog + current-step pointer + git conventions &nbsp;•&nbsp; **Version:** `1.0`
+**Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001`
+
+</div>
+
+---
+
+## 📍 Current Position
+
+| Field | Value |
+|---|---|
+| Phase | **P0 — Licensing & Validation** |
+| Current Step | **S0.0 — Evaluate Dark Pool Data Vendors** |
+| Branch | `p0/s00-dark-pool-vendor-eval` |
+| Blocked by | — |
+
+---
+
+## 🧭 Git Conventions (apply to every step)
+
+- One commit per step. Never combine steps.
+- `git add` **only** the files the step lists. Never `git add .` / `-A`.
+- Commit message = the step's template. Never `--no-verify`. Never force-push.
+- Branch name = the step's branch. Base = `main`; rebase if behind.
+- Push: `git push -u origin {branch}`.
+
+---
+
+## 📋 Step Catalog
+
+### Phase 0 — Licensing & Validation
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S0.0 | Evaluate dark pool data vendors | (vendor calls — no code files) | MEMORY | `chore(research): evaluate dark pool TRF data vendors for redistribution rights` | 🟡 In-Progress |
+| S0.1 | Start OPRA Vendor Agreement | `docs/PROBLEM_LOG.md` (track as PRB) | PROBLEM_LOG, MEMORY | `chore(compliance): kick off OPRA vendor agreement` | 🔲 Pending |
+| S0.2 | Draft research-not-advice ToS | `legal/TOS.md` | DECISIONS (ADR-0002 link), MEMORY | `docs(legal): draft research-not-advice ToS` | 🔲 Pending |
+| S0.3 | Repo + dev stack + CI runner | `docker-compose.yml`, `.gitea/workflows/ci.yml` | ARCHITECTURE, CHANGELOG | `chore(infra): self-hosted dev stack + CI runner` | 🔲 Pending |
+| S0.4 | Newsletter validation funnel (dark pool + delayed options) | `services/newsletter/*` | CHANGELOG, MEMORY | `feat(growth): delayed-data flow-of-the-day newsletter` | 🔲 Pending |
+| S0.5 | Market data abstraction + free stack | `services/ingestion/market_data/`, `config/data_vendors.yml`, `.env.example` | DECISIONS (ADR-0006), ARCHITECTURE, CHANGELOG, MEMORY | `feat(data): vendor-agnostic market data abstraction + free stack` | ✅ Done |
+
+### Phase 1 — Ingestion & Classifier
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S1.1 | Event schema + stream topic | `db/clickhouse/init.sql`, `proto/flow.proto` | ARCHITECTURE, DECISIONS | `feat(data): flow event schema + stream topic` | 🔲 Pending |
+| S1.2 | Ingestion skeleton (sample data) | `services/ingestion/*` | CHANGELOG | `feat(ingest): OPRA/TRF consumer skeleton on sample data` | 🔲 Pending |
+| S1.3 | Rust classifier (scored + normalized) | `services/classifier/*` | ARCHITECTURE, CHANGELOG, MEMORY | `feat(classify): sweep/block/side, per-ticker normalized` | 🔲 Pending |
+| S1.4 | ClickHouse persistence | `services/classifier/sink.rs` | CHANGELOG | `feat(data): persist classified flow to ClickHouse` | 🔲 Pending |
+
+### Phase 2 — Enrichment & AI
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S2.1 | Enrichment joins (IV/earnings/Form4/0DTE) | `services/enrichment/*` | CHANGELOG | `feat(enrich): IV/earnings/Form4/0DTE context` | 🔲 Pending |
+| S2.2 | AI narrative (stub/Ollama) descriptive-only | `services/enrichment/narrative.py` | DECISIONS (ADR-0002), CHANGELOG | `feat(ai): descriptive-only narrative service` | 🔲 Pending |
+| S2.3 | Advice-filter + adversarial battery (CI) | `services/enrichment/advice_filter.py`, `tests/` | CHANGELOG, MEMORY | `feat(compliance): deterministic advice-filter + CI battery` | 🔲 Pending |
+
+### Phase 3 — Delivery & Billing
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | 🔲 Pending |
+| S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | 🔲 Pending |
+| S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | 🔲 Pending |
+
+### Phase 4 — Launch (🔴 gated on active OPRA license)
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S4.1 | Confirm license ACTIVE; flip real-time | `config/data_mode.yml` | PROJECT, ROADMAP, MEMORY | `feat(launch): enable real-time data (license active)` | 🔲 Pending |
+| S4.2 | First monthly fee reconciliation | `services/api/compliance/reconcile.py` | CHANGELOG, MEMORY | `feat(compliance): monthly OPRA fee reconciliation` | 🔲 Pending |
+
+### Phase 5 — Scale
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| S5.1 | Compose → K3s; classifier replicas | `infra/k3s/*` | ARCHITECTURE, CHANGELOG | `chore(scale): migrate to K3s, partitioned replicas` | 🔲 Pending |
+| S5.2 | Open Whale-tier API | `services/api/v1/*` | ARCHITECTURE, CHANGELOG | `feat(api): public Whale-tier REST + WebSocket` | 🔲 Pending |
+
+---
+
+*PLAYBOOK v1.0. `/flow next` reads this.*
