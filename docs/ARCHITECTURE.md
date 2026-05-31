@@ -26,10 +26,25 @@ Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 
 | Topic | Producer | Consumer(s) | Retention | Format |
 |---|---|---|---|---|
-| `flow.raw` | Ingestion service (Python) | Classifier (Rust) | No limit | Protobuf `RawEvent` |
-| `flow.events` | Classifier (Rust) | ClickHouse sink, Enrichment | 7 days | Protobuf `FlowEventBatch` |
+| `flow.raw` | Ingestion service (Python) | Classifier (Rust) | No limit | JSON `RawEvent` (proto-compatible shape) |
+| `flow.events` | Classifier (Rust) | ClickHouse sink, Enrichment | 7 days | JSON `FlowEvent` (proto-compatible shape) |
 
-Schema contract: `proto/flow.proto`. See ADR-0007 for engine/partition/ordering rationale.
+Schema contract: `proto/flow.proto`. JSON used in lieu of generated protoc code until codegen is wired in (see `services/ingestion/transform.py`). See ADR-0007 for engine/partition/ordering rationale.
+
+## Classifier Service (`services/classifier/`)
+
+Rust binary (`op-classifier`) that consumes `flow.raw`, scores and classifies each event, and publishes to `flow.events`. Pure-Rust Kafka client (`rskafka`) — no C/cmake dependencies.
+
+**Classification logic (sweep/block/single):**
+- **BLOCK:** `premium_usd ≥ $500k` (absolute) OR normalizer score ≥ 5× ticker EMA
+- **SWEEP:** contracts ≥ 50 AND side_confidence ≥ 0.35 AND normalizer score ≥ 1.5×
+- **SINGLE:** everything else
+
+**Side detection:** inferred from mid-market price vs. trade price at bid/ask spread time.
+
+**Per-ticker normalisation:** exponential moving average (α=0.1) of `premium_usd` per ticker. Warm-up requires 5 samples; returns neutral score (1.0) until then. Makes block/sweep thresholds scale with ticker liquidity — a $100k trade is routine on SPY but significant on a small-cap.
+
+**Downstream stubs:** `iv_percentile = 0.0` and `narrative = ""` are placeholders filled by enrichment (S2.1 and S2.2 respectively). `open_close = "unknown"` until open-interest data is available.
 
 ## Market Data Abstraction Layer
 

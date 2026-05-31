@@ -54,10 +54,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Cargo clippy
+      - name: Install Rust stable
         run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "/root/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Cargo clippy + unit tests
+        run: |
+          export PATH="/root/.cargo/bin:$PATH"
           if [ -f services/classifier/Cargo.toml ]; then
-            cd services/classifier && cargo clippy -- -D warnings
+            cd services/classifier
+            cargo clippy -- -D warnings
+            cargo test
           else
             echo "classifier not yet scaffolded — skipping"
           fi

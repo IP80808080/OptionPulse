@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Classifier
+- **S1.3 — Rust classifier (scored + normalized)** (`services/classifier/`): Rust binary (`op-classifier`) that consumes `RawEvent` JSON from Redpanda `flow.raw`, classifies each event as sweep/block/single with per-ticker EMA normalisation, infers trade side and confidence from bid/ask spread, and publishes `FlowEvent` JSON to `flow.events`. 10 unit tests covering all classification paths and side detection. Pure-Rust `rskafka` client — no C/cmake dependencies. `iv_percentile` and `narrative` left as downstream stubs for enrichment (S2.1/S2.2).
+- Updated `.gitea/workflows/ci.yml` `lint-classifier` job: installs Rust stable via rustup and runs `cargo clippy -- -D warnings` + `cargo test`.
+
 ### Ingestion
 - **S1.2 — Ingestion skeleton (sample data)** (`services/ingestion/`): async Python service that polls option chains via the `MarketDataProvider` abstraction and streams dark pool prints, converts to `RawEvent` JSON (matching `proto/flow.proto`), and publishes to Redpanda topics `flow.raw` (options) and `flow.darkpool` (dark pool). Volume-delta diffing avoids re-emitting cumulative daily volume on every poll — first poll seeds the cache silently; subsequent polls emit only incremental activity above `INGEST_MIN_PREMIUM_USD` ($50k default). Producer falls back to dry-run mode when `aiokafka` is not installed or Redpanda is unreachable. Entry point: `python -m services.ingestion.main`.
 - Added `REDPANDA_BROKERS`, `INGEST_RAW_TOPIC`, `INGEST_DARKPOOL_TOPIC`, `INGEST_POLL_INTERVAL`, `INGEST_MIN_PREMIUM_USD` to `.env.example`.
