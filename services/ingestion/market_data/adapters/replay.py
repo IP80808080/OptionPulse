@@ -124,8 +124,9 @@ class ReplayAdapter:
         Requires pyarrow. Falls back to synthetic if files are unreadable.
         """
         try:
-            import pyarrow.parquet as pq  # type: ignore
             import pathlib
+
+            import pyarrow.parquet as pq  # type: ignore
 
             files = sorted(pathlib.Path(self._parquet_dir).glob("*.parquet"))
             if not files:

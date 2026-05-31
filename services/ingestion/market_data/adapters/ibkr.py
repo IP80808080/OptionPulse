@@ -34,10 +34,9 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
 from typing import AsyncIterator
 
-from ..models import DarkPoolPrint, OptionChain, OptionQuote, OptionRight
+from ..models import DarkPoolPrint, OptionChain
 
 log = logging.getLogger(__name__)
 

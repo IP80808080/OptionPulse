@@ -19,15 +19,15 @@ import os
 from typing import AsyncIterator
 
 from ..base import MarketDataProvider
+from ..free_stack import _compute_iv_percentile
 from ..models import (
     DarkPoolPrint,
     EarningsEvent,
     Form4Filing,
     OptionChain,
 )
-from .sec_edgar import SECEdgarAdapter
 from .alpha_vantage import AlphaVantageAdapter
-from ..free_stack import _compute_iv_percentile
+from .sec_edgar import SECEdgarAdapter
 
 log = logging.getLogger(__name__)
 

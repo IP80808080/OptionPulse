@@ -21,7 +21,6 @@ Rate limit: 10 req/second (same as base EDGAR adapter).
 from __future__ import annotations
 
 import logging
-import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
 import aiohttp

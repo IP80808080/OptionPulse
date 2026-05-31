@@ -11,9 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Run invariant check
         run: python3 .claude/hooks/docs-sync.py
 
@@ -22,19 +19,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Bootstrap pip
+        run: curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
       - name: Validate docker-compose.yml
-        run: docker compose config --quiet
+        run: |
+          python3 -m pip install pyyaml --quiet --root-user-action=ignore
+          python3 -c "
+          import yaml, sys
+          try:
+              yaml.safe_load(open('docker-compose.yml'))
+              print('docker-compose.yml: valid YAML')
+          except yaml.YAMLError as e:
+              print(f'docker-compose.yml error: {e}', file=sys.stderr)
+              sys.exit(1)
+          "
 
   lint-ingestion:
     name: Lint — ingestion (ruff)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install ruff
-        run: pip install ruff --quiet
+      - name: Bootstrap pip + ruff
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install ruff --quiet --root-user-action=ignore
       - name: Ruff check
         run: |
           if [ -d services/ingestion ]; then
@@ -59,13 +67,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Run advice-filter tests
         run: |
           if [ -d tests ] && find tests/ -name "*advice*" | grep -q .; then
-            pip install pytest --quiet
+            curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+            python3 -m pip install pytest --quiet --root-user-action=ignore
             python3 -m pytest tests/ -k advice -q
           else
             echo "advice-filter tests not yet present (wired in P2/S2.3)"

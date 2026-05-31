@@ -108,8 +108,6 @@ class SECEdgarAdapter:
         Returns None if parsing fails or the filing is not a transaction
         type we care about.
         """
-        # Convert accession number format: 0001234567-24-001234 → 0001234567/24/001234
-        accession_path = accession.replace("-", "")
         # EDGAR filing index URL
         cik = src.get("entity_id", "")
         if not cik:

@@ -51,7 +51,7 @@ class FINRAAdapter:
         Fetch the most recent FINRA short interest report for the given ticker.
         Published bi-monthly; cache with 15-day TTL in Valkey.
         """
-        url = f"https://regsho.finra.org/regsho-daily-short-sale-volume.csv"
+        url = "https://regsho.finra.org/regsho-daily-short-sale-volume.csv"
         async with aiohttp.ClientSession(headers=_HEADERS) as session:
             async with session.get(url) as resp:
                 if resp.status != 200:

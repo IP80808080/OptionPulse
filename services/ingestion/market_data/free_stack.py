@@ -60,17 +60,17 @@ class FreeStackProvider(MarketDataProvider):
     data_delay_seconds = 900  # 15-minute delayed options on Polygon free
 
     def __init__(self) -> None:
-        from .adapters.polygon import PolygonFreeAdapter
-        from .adapters.tradier import TradierSandboxAdapter
         from .adapters.alpaca import AlpacaFreeAdapter
         from .adapters.alpaca_news import AlpacaNewsAdapter
-        from .adapters.sec_edgar import SECEdgarAdapter
-        from .adapters.edgar_extended import EDGARExtendedAdapter
-        from .adapters.replay import ReplayAdapter
         from .adapters.cboe import CBOEAdapter
+        from .adapters.congressional import CongressionalAdapter
+        from .adapters.edgar_extended import EDGARExtendedAdapter
         from .adapters.finra import FINRAAdapter
         from .adapters.fred import FREDAdapter
-        from .adapters.congressional import CongressionalAdapter
+        from .adapters.polygon import PolygonFreeAdapter
+        from .adapters.replay import ReplayAdapter
+        from .adapters.sec_edgar import SECEdgarAdapter
+        from .adapters.tradier import TradierSandboxAdapter
 
         self._polygon = PolygonFreeAdapter()
         self._tradier = TradierSandboxAdapter()
