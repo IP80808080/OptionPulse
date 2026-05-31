@@ -215,6 +215,24 @@ services:
       postgres:
         condition: service_healthy
 
+  # ── Gitea act-runner (CI executor for self-hosted Gitea Actions) ───────────
+  # Registers itself against the Gitea instance on first boot.
+  # SETUP: get GITEA_RUNNER_REGISTRATION_TOKEN from Gitea → Site Admin →
+  #        Actions → Runners → Create new runner, then: docker compose up -d act-runner
+  act-runner:
+    image: gitea/act_runner:latest
+    restart: unless-stopped
+    environment:
+      GITEA_INSTANCE_URL: http://gitea:3000
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
+      GITEA_RUNNER_NAME: act-runner-local
+      GITEA_RUNNER_LABELS: "ubuntu-latest:docker://node:20-bullseye,ubuntu-22.04:docker://node:20-bullseye"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - act_runner_data:/data
+    depends_on:
+      - gitea
+
 # ── Volumes ───────────────────────────────────────────────────────────────────
 
 volumes:
@@ -226,3 +244,4 @@ volumes:
   grafanadata: {}
   lokidata: {}
   giteadata: {}
+  act_runner_data: {}
