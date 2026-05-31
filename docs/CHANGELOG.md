@@ -11,6 +11,7 @@
 - Updated `.env.example`: added `LISTMONK_ADMIN_USER`, `LISTMONK_ADMIN_PASSWORD`, `NEWSLETTER_LIST_ID`, `LISTMONK_BASE_URL`.
 
 ### Infrastructure
+- **CI/CD runner wired (Docker):** added `act-runner` service to `docker-compose.yml` (`gitea/act_runner:latest`) — the executor for Gitea Actions. Mounts Docker socket, labels runner as `ubuntu-latest` so all 5 jobs in `.gitea/workflows/ci.yml` are picked up automatically. Added `GITEA_RUNNER_REGISTRATION_TOKEN` to `.env.example` with setup instructions.
 - `docker-compose.yml`: full self-hosted dev stack — Postgres 16, ClickHouse 24, Valkey 8, Redpanda, MinIO, Prometheus, Grafana, Loki, Authentik (server + worker), Gitea. Zero metered caps. MinIO S3 API on port 9002 (avoids ClickHouse native TCP collision).
 - `.gitea/workflows/ci.yml`: multi-job CI pipeline — docs invariants (INV-1..12), docker compose validation, ingestion lint (ruff), classifier lint (cargo clippy stub), advice-filter adversarial battery stub.
 
