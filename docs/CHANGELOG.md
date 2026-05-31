@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Ingestion
+- **S1.2 — Ingestion skeleton (sample data)** (`services/ingestion/`): async Python service that polls option chains via the `MarketDataProvider` abstraction and streams dark pool prints, converts to `RawEvent` JSON (matching `proto/flow.proto`), and publishes to Redpanda topics `flow.raw` (options) and `flow.darkpool` (dark pool). Volume-delta diffing avoids re-emitting cumulative daily volume on every poll — first poll seeds the cache silently; subsequent polls emit only incremental activity above `INGEST_MIN_PREMIUM_USD` ($50k default). Producer falls back to dry-run mode when `aiokafka` is not installed or Redpanda is unreachable. Entry point: `python -m services.ingestion.main`.
+- Added `REDPANDA_BROKERS`, `INGEST_RAW_TOPIC`, `INGEST_DARKPOOL_TOPIC`, `INGEST_POLL_INTERVAL`, `INGEST_MIN_PREMIUM_USD` to `.env.example`.
+
 ### Growth
 - **S0.4 — Flow-of-the-day newsletter service** (`services/newsletter/`): delayed-data validation funnel using 15-min OPRA options + dark-pool context. Scores option flow by notional, vol/OI ratio, IV percentile, and earnings proximity; renders B-AI-1-compliant descriptive email (no LLM — templates only); delivers via Listmonk (self-hosted, MIT). Entry point: `python -m services.newsletter.daily` (cron `0 17 * * 1-5`).
 - Added Listmonk (self-hosted newsletter platform) to `docker-compose.yml` — web UI/API on port 9110, backed by existing Postgres (`listmonk` database).
