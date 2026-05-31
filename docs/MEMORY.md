@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P0 — Licensing & Validation |
-| Current Step | S1.1 — Event Schema + Stream Topic 🔲 Pending |
+| Phase | P1 — Ingestion & Classifier |
+| Current Step | S1.2 — Ingestion Skeleton (sample data) 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 

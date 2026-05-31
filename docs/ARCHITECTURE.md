@@ -20,6 +20,16 @@ Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 - Self-hosted zero-cap stack — see ADR-0004.
 - Three-layer data strategy (dark pool + delayed options) — see ADR-0005.
 - Vendor-agnostic market data abstraction + free stack — see ADR-0006.
+- flow.events ClickHouse schema + Redpanda topic contract — see ADR-0007.
+
+## Stream Topics (Redpanda)
+
+| Topic | Producer | Consumer(s) | Retention | Format |
+|---|---|---|---|---|
+| `flow.raw` | Ingestion service (Python) | Classifier (Rust) | No limit | Protobuf `RawEvent` |
+| `flow.events` | Classifier (Rust) | ClickHouse sink, Enrichment | 7 days | Protobuf `FlowEventBatch` |
+
+Schema contract: `proto/flow.proto`. See ADR-0007 for engine/partition/ordering rationale.
 
 ## Market Data Abstraction Layer
 

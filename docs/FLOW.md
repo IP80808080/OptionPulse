@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `1.0` &nbsp;•&nbsp; **Status:** 🟢 Active
-**Current Phase:** `P0 — Licensing & Validation` &nbsp;•&nbsp; **Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001`
+**Current Phase:** `P1 — Ingestion & Classifier` &nbsp;•&nbsp; **Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001`
 
 </div>
 
@@ -102,11 +102,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P0 — Licensing & Validation** |
+| Phase | **P1 — Ingestion & Classifier** |
 | Version | `0.1.0` |
 | Iteration | `ITER-001` |
-| Next gate | OPRA agreement initiated + ≥1,000 newsletter subs |
-| Critical path | OPRA Vendor Agreement (3–6 months) — start day 0 |
+| Next gate | Sub-second classified flow internally, no drops, confidence labeled |
+| Critical path | OPRA Vendor Agreement (3–6 months) — PRB-001 open, blocks P4 Launch only |
 
 ---
 
