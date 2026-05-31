@@ -4,11 +4,16 @@ on:
   push:
   pull_request:
 
+# Uses self-hosted runner registered from the local act-runner (infra/act-runner-config.yaml).
+# Falls back to ubuntu-latest for any job that can't run self-hosted.
+# To register: gh api repos/IP80808080/OptionPulse/actions/runners/registration-token -X POST
+# then: ./act_runner register --instance <gitea-url> --token <token> (see infra/act-runner-config.yaml)
+
 jobs:
 
   docs:
     name: Docs invariants (INV-1..INV-12)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Run invariant check
@@ -16,12 +21,12 @@ jobs:
 
   infra:
     name: Infra validation
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Validate docker-compose.yml
         run: |
-          pip install pyyaml --quiet
+          pip install pyyaml --quiet 2>/dev/null || pip3 install pyyaml --quiet
           python3 -c "
           import yaml, sys
           try:
@@ -34,19 +39,19 @@ jobs:
 
   lint-ingestion:
     name: Lint — ingestion (ruff)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Ruff check
         run: |
-          pip install ruff --quiet
+          pip install ruff --quiet 2>/dev/null || pip3 install ruff --quiet
           if [ -d services/ingestion ]; then
             ruff check services/ingestion/ --select E,F,I --ignore E501
           fi
 
   lint-classifier:
     name: Lint — classifier (cargo clippy)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Cargo clippy
@@ -59,13 +64,13 @@ jobs:
 
   advice-filter:
     name: Advice-filter adversarial battery
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Run advice-filter tests
         run: |
           if [ -d tests ] && find tests/ -name "*advice*" | grep -q .; then
-            pip install pytest --quiet
+            pip install pytest --quiet 2>/dev/null || pip3 install pytest --quiet
             python3 -m pytest tests/ -k advice -q
           else
             echo "advice-filter tests not yet present (wired in P2/S2.3)"
