@@ -29,7 +29,7 @@ import os
 from collections import defaultdict
 from datetime import date, datetime, timezone
 
-from services.ingestion.market_data.models import DarkPoolPrint, OptionChain
+from services.ingestion.market_data.models import OptionChain
 from services.ingestion.market_data.registry import get_provider
 
 from .formatter import render_html, render_quiet_session, render_text
