@@ -57,10 +57,9 @@ jobs:
       - name: Install Rust stable
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "/root/.cargo/bin" >> "$GITHUB_PATH"
       - name: Cargo clippy + unit tests
         run: |
-          export PATH="/root/.cargo/bin:$PATH"
+          . "$HOME/.cargo/env"
           if [ -f services/classifier/Cargo.toml ]; then
             cd services/classifier
             cargo clippy -- -D warnings
