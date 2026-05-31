@@ -16,8 +16,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Classifier** |
-| Current Step | **S1.3 — Rust classifier (scored + normalized)** |
-| Branch | `p1/s13-rust-classifier` |
+| Current Step | **S1.4 — ClickHouse persistence** |
+| Branch | `p1/s14-clickhouse-sink` |
 | Blocked by | — |
 
 ---
@@ -75,7 +75,7 @@
 |---|---|---|---|---|:---:|
 | S1.1 | Event schema + stream topic | `db/clickhouse/init.sql`, `proto/flow.proto` | ARCHITECTURE, DECISIONS | `feat(data): flow event schema + stream topic` | ✅ Done |
 | S1.2 | Ingestion skeleton (sample data) | `services/ingestion/*` | CHANGELOG | `feat(ingest): OPRA/TRF consumer skeleton on sample data` | ✅ Done |
-| S1.3 | Rust classifier (scored + normalized) | `services/classifier/*` | ARCHITECTURE, CHANGELOG, MEMORY | `feat(classify): sweep/block/side, per-ticker normalized` | 🔲 Pending |
+| S1.3 | Rust classifier (scored + normalized) | `services/classifier/*` | ARCHITECTURE, CHANGELOG, MEMORY | `feat(classify): sweep/block/side, per-ticker normalized` | ✅ Done |
 | S1.4 | ClickHouse persistence | `services/classifier/sink.rs` | CHANGELOG | `feat(data): persist classified flow to ClickHouse` | 🔲 Pending |
 
 ### Phase 2 — Enrichment & AI
