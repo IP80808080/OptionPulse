@@ -33,10 +33,11 @@ When the command is `next`, follow the PLAYBOOK algorithm exactly:
 11. VERIFY CI: `git push gitea-local {branch}` was done in step 9a; check Gitea (http://localhost:3000) for run status. Do not merge if CI is red.
 12. MERGE: `gh pr merge --merge --delete-branch` — merge on GitHub after CI is green; `--delete-branch` removes the remote GitHub branch so no orphaned branches float in the PR tab. Also delete the gitea-local branch: `git push gitea-local --delete {branch}`.
 13. SYNC LOCAL: `git checkout main && git pull && git branch -d {branch}` — bring local main up to date and delete the local branch.
-14. ADVANCE PLAYBOOK: mark step ✅ Done; set next 🔲 Pending; update Current Position.
-15. UPDATE MEMORY current-step row.
-16. RUN `/doctor` → INV-1..INV-12 must pass; fix before reporting.
-17. REPORT: ✅ done · 🔜 next · 🚦 blockers · ℹ️ gate status.
+14. SYNC GITEA MAIN: `git push gitea-local main` — push the updated main to Gitea so both remotes stay in sync. NEVER skip this — merging on GitHub alone leaves Gitea main stale and CI will run against outdated code on the next step.
+15. ADVANCE PLAYBOOK: mark step ✅ Done; set next 🔲 Pending; update Current Position.
+16. UPDATE MEMORY current-step row.
+17. RUN `/doctor` → INV-1..INV-12 must pass; fix before reporting.
+18. REPORT: ✅ done · 🔜 next · 🚦 blockers · ℹ️ gate status.
 
 ### Never during `next`
 Never skip steps; never combine two steps in one commit; never force-push; never `--no-verify`;

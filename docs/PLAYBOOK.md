@@ -16,8 +16,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Classifier** |
-| Current Step | **S1.2 — Ingestion Skeleton (sample data)** |
-| Branch | `p1/s12-ingestion-skeleton` |
+| Current Step | **S1.3 — Rust classifier (scored + normalized)** |
+| Branch | `p1/s13-rust-classifier` |
 | Blocked by | — |
 
 ---
@@ -35,13 +35,21 @@
 1. git checkout -b {branch} origin/main   # base off latest main, never off a prior step branch
 2. # … do the work, one commit …
 3. make doctor                             # invariants must be green before push
-4. git push -u origin {branch}            # push-preflight hook re-checks invariants automatically
-5. gh pr create --base main --head {branch} --title "…" --body "…"
-6. gh pr merge {number} --merge --delete-branch   # --delete-branch removes remote branch on merge
-7. git checkout main && git pull           # sync local main
-8. git branch -d {branch}                 # delete local branch (remote already gone)
+4. git push gitea-local {branch}          # CI trigger: Gitea Actions runs on self-hosted runner
+5. git push -u origin {branch}            # GitHub mirror (PR tracking)
+6. gh pr create --base main --head {branch} --title "…" --body "…"
+7. # WAIT for Gitea CI to go green (check http://localhost:3000)
+8. gh pr merge {number} --merge --delete-branch   # merge on GitHub; deletes GitHub remote branch
+9. git push gitea-local --delete {branch} # delete Gitea feature branch
+10. git checkout main && git pull          # sync local main from GitHub
+11. git push gitea-local main             # ⚠️ CRITICAL: keep Gitea main in sync with GitHub main
+12. git branch -d {branch}               # delete local branch (remote already gone)
 ```
 
+> **Why step 11 is mandatory:** Merging on GitHub updates `origin/main` but never touches Gitea.
+> Without this push, Gitea `main` drifts behind GitHub on every step — breaking any dev who
+> clones from Gitea and causing CI results to reflect stale code. Always push main to both remotes.
+>
 > **Why `--delete-branch` on every merge:** GitHub is also set to auto-delete merged branches
 > (`delete_branch_on_merge = true`), so this is doubly enforced — no stale branches ever float
 > in the Pull Requests tab. Never push intermediate/working branches that aren't the final PR branch.
@@ -66,7 +74,7 @@
 | Step | Title | Files touched | Docs triggered | Commit template | Status |
 |---|---|---|---|---|:---:|
 | S1.1 | Event schema + stream topic | `db/clickhouse/init.sql`, `proto/flow.proto` | ARCHITECTURE, DECISIONS | `feat(data): flow event schema + stream topic` | ✅ Done |
-| S1.2 | Ingestion skeleton (sample data) | `services/ingestion/*` | CHANGELOG | `feat(ingest): OPRA/TRF consumer skeleton on sample data` | 🔲 Pending |
+| S1.2 | Ingestion skeleton (sample data) | `services/ingestion/*` | CHANGELOG | `feat(ingest): OPRA/TRF consumer skeleton on sample data` | ✅ Done |
 | S1.3 | Rust classifier (scored + normalized) | `services/classifier/*` | ARCHITECTURE, CHANGELOG, MEMORY | `feat(classify): sweep/block/side, per-ticker normalized` | 🔲 Pending |
 | S1.4 | ClickHouse persistence | `services/classifier/sink.rs` | CHANGELOG | `feat(data): persist classified flow to ClickHouse` | 🔲 Pending |
 
