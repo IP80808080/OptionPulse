@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P0 — Licensing & Validation |
-| Current Step | S0.4 — Newsletter Validation Funnel 🔲 Pending |
+| Current Step | S1.1 — Event Schema + Stream Topic 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
@@ -30,3 +30,5 @@
 - **L15:** IBKR TWS API (ib_insync, open source) gives real consolidated tape data free for any account holder. Off-exchange trades (dark pool TRF prints) appear on the tape as exchange="D" (FINRA). This provides real print data (price/size/ts) at $0 ongoing cost — the only gap vs paid is venue attribution (MPID). Needs ib_insync pip install + TWS/IB Gateway running locally.
 - **L16:** Free stack v2 sources (no cost, no redistribution agreements): CBOE official (put/call ratios, VIX term structure), FINRA (short interest bi-monthly, ATS volume weekly), FRED API (macro: risk-free rate, yields, VIX history), Congressional trades via Quiver free (100 calls/day), Alpaca News API (same Alpaca key), EDGAR extended (13F institutional, 8-K RSS). Enhanced stack reaches ~98% of paid capability.
 - **L17:** OSS-first principle: default all AI to Ollama (self-hosted Llama3/Mistral/Qwen) at zero API cost. Claude API is an optional upgrade, not the default. AI_MODE=ollama in .env.example.
+- **L18:** Newsletter validation funnel (S0.4) uses Listmonk (self-hosted, MIT license) for subscriber management and campaign delivery. Listmonk runs alongside Gitea in the Docker stack, backed by the same Postgres instance using a `listmonk` database. No SaaS email vendor required at validation stage.
+- **L19:** Flow-of-the-day scoring: the best signal combination for a daily digest is notional × vol/OI ratio boost × IV percentile boost × earnings-proximity boost. Minimum thresholds (100 contracts, $50K notional, $0.10 premium, ≥1 DTE) filter noise. The formatter generates deterministic descriptive templates — no LLM until P2/S2.2.
