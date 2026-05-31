@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P1 — Ingestion & Classifier |
-| Current Step | S1.2 — Ingestion Skeleton (sample data) 🔲 Pending |
+| Current Step | S1.3 — Rust classifier (scored + normalized) 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
