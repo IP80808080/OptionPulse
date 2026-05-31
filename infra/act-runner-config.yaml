@@ -1,0 +1,13 @@
+log:
+  level: info
+runner:
+  name: "act-runner-local"
+  labels:
+    - "ubuntu-latest:docker://node:20-bullseye"
+    - "ubuntu-22.04:docker://node:20-bullseye"
+container:
+  network: "optionpulse_default"
+  options: "--add-host=gitea:host-gateway"
+  valid_volumes:
+    - "**"
+  docker_host: ""
