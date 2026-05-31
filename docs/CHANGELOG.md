@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Growth
+- **S0.4 — Flow-of-the-day newsletter service** (`services/newsletter/`): delayed-data validation funnel using 15-min OPRA options + dark-pool context. Scores option flow by notional, vol/OI ratio, IV percentile, and earnings proximity; renders B-AI-1-compliant descriptive email (no LLM — templates only); delivers via Listmonk (self-hosted, MIT). Entry point: `python -m services.newsletter.daily` (cron `0 17 * * 1-5`).
+- Added Listmonk (self-hosted newsletter platform) to `docker-compose.yml` — web UI/API on port 9110, backed by existing Postgres (`listmonk` database).
+- Added `db/postgres/init.sql`: creates the `listmonk` database on first Postgres start. Added `db/clickhouse/init.sql`: placeholder for P1/S1.1 event schema.
+- Updated `.env.example`: added `LISTMONK_ADMIN_USER`, `LISTMONK_ADMIN_PASSWORD`, `NEWSLETTER_LIST_ID`, `LISTMONK_BASE_URL`.
+
 ### Infrastructure
 - `docker-compose.yml`: full self-hosted dev stack — Postgres 16, ClickHouse 24, Valkey 8, Redpanda, MinIO, Prometheus, Grafana, Loki, Authentik (server + worker), Gitea. Zero metered caps. MinIO S3 API on port 9002 (avoids ClickHouse native TCP collision).
 - `.gitea/workflows/ci.yml`: multi-job CI pipeline — docs invariants (INV-1..12), docker compose validation, ingestion lint (ruff), classifier lint (cargo clippy stub), advice-filter adversarial battery stub.

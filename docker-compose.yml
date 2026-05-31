@@ -172,6 +172,28 @@ services:
       valkey:
         condition: service_healthy
 
+  # ── Newsletter / subscriber delivery ──────────────────────────────────────
+
+  listmonk:
+    image: listmonk/listmonk:latest
+    restart: unless-stopped
+    command: sh -c "./listmonk --install --yes 2>/dev/null; ./listmonk"
+    environment:
+      LISTMONK_app__address: "0.0.0.0:9000"
+      LISTMONK_app__admin_username: ${LISTMONK_ADMIN_USER}
+      LISTMONK_app__admin_password: ${LISTMONK_ADMIN_PASSWORD}
+      LISTMONK_db__host: postgres
+      LISTMONK_db__port: "5432"
+      LISTMONK_db__user: ${POSTGRES_USER}
+      LISTMONK_db__password: ${POSTGRES_PASSWORD}
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__ssl_mode: disable
+    ports:
+      - "9110:9000"    # Listmonk web UI + API on host port 9110
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # ── Source control + CI ────────────────────────────────────────────────────
 
   gitea:
