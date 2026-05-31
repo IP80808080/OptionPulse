@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package flow;
+
+option go_package = "github.com/OptionPulse/proto/flow;flow";
+
+import "google/protobuf/timestamp.proto";
+
+// FlowEvent is the canonical event contract shared across all pipeline stages.
+// Published to Redpanda topic "flow.events" by the Rust classifier.
+// Consumed by: ClickHouse sink, enrichment service, delivery service.
+// Schema mirrors flow.events ClickHouse table — see ADR-0007.
+message FlowEvent {
+    string                    id              = 1;
+    google.protobuf.Timestamp ts              = 2;
+    string                    underlying      = 3;
+    string                    expiry          = 4;   // ISO 8601 date: YYYY-MM-DD
+    bool                      zero_dte        = 5;
+    double                    strike          = 6;
+    Right                     right           = 7;
+    uint32                    contracts       = 8;
+    double                    premium_usd     = 9;
+    Classification            classification  = 10;
+    Side                      side            = 11;
+    float                     side_confidence = 12;
+    OpenClose                 open_close      = 13;
+    float                     iv_percentile   = 14;
+    string                    narrative       = 15;  // empty string until enrichment fills it
+}
+
+// FlowEventBatch is what the classifier publishes in a single Redpanda message.
+message FlowEventBatch {
+    repeated FlowEvent events = 1;
+}
+
+// RawEvent is the ingestion service's output to Redpanda topic "flow.raw".
+// Classifier reads this topic, scores each event, and emits FlowEvent(s).
+message RawEvent {
+    string                    id         = 1;
+    google.protobuf.Timestamp ts         = 2;
+    string                    underlying = 3;
+    string                    expiry     = 4;
+    double                    strike     = 5;
+    Right                     right      = 6;
+    uint32                    contracts  = 7;
+    double                    premium_usd = 8;
+    double                    bid        = 9;
+    double                    ask        = 10;
+    string                    exchange   = 11;
+    string                    condition  = 12;
+    bool                      is_simulated = 13;   // true when sourced from replay, not live feed
+}
+
+enum Right {
+    RIGHT_UNSPECIFIED = 0;
+    CALL              = 1;
+    PUT               = 2;
+}
+
+enum Classification {
+    CLASSIFICATION_UNSPECIFIED = 0;
+    SWEEP                      = 1;
+    BLOCK                      = 2;
+    SINGLE                     = 3;
+}
+
+enum Side {
+    SIDE_UNSPECIFIED = 0;
+    BID              = 1;
+    ASK              = 2;
+    MID              = 3;
+}
+
+enum OpenClose {
+    OPEN_CLOSE_UNSPECIFIED = 0;
+    OPEN                   = 1;
+    CLOSE                  = 2;
+    UNKNOWN                = 3;
+}

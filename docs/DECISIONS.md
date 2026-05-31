@@ -11,6 +11,7 @@
 | ADR-0004 | Self-hosted, zero-cap dev stack | ✅ Accepted |
 | ADR-0005 | Three-Layer Data Strategy — Dark Pool + Delayed Options as Interim Launch Path | ✅ Accepted |
 | ADR-0006 | Vendor-agnostic market data abstraction + free stack composition | ✅ Accepted |
+| ADR-0007 | flow.events ClickHouse schema + Redpanda topic contract | ✅ Accepted |
 
 ---
 
@@ -77,4 +78,16 @@ Research (2026-05-30, `docs/research/FREE_MARKET_DATA_SOURCES.md`) surveyed 10 c
 **Alternatives considered:** yfinance (ToS prohibits redistribution; unstable API); Intrinio sandbox (500 calls/day — too low for ingestion dev); Alpha Vantage as primary options source (25 calls/day limit — inadequate).
 
 **References:** `docs/research/FREE_MARKET_DATA_SOURCES.md` | `services/ingestion/market_data/` | `config/data_vendors.yml`
+**Status:** ✅ Accepted
+
+## ADR-0007 — flow.events ClickHouse schema + Redpanda topic contract
+**Date:** 2026-05-31
+**Deciders:** Founder
+**Context:** P1/S1.1 requires a canonical event schema shared by three pipeline components: ingestion (produces raw events to a stream), classifier (Rust, consumes raw → emits classified events), and the ClickHouse sink (persists classified events). Schema must be agreed before any component is implemented; mismatches discovered later are expensive.
+**Decision:**
+- **ClickHouse table `flow.events`** — `MergeTree` engine (single-node; `ReplicatedMergeTree` deferred to P5/K3s), partitioned by `toYYYYMM(ts)` (monthly keeps part counts low for multi-year retention), ordered by `(underlying, ts)` (primary query pattern: per-ticker time-bounded scans). `LowCardinality(String)` on `underlying` (thousands of tickers compress well). TTL 3 years. Companion `flow.daily_summary` materialized view (`SummingMergeTree`, `TO` target table) for fast per-ticker daily aggregates. `narrative` stored as empty `String` until the enrichment stage fills it.
+- **Redpanda topics:** `flow.raw` (ingestion → classifier; raw OPRA/TRF events; no consumer-group retention limit); `flow.events` (classifier → ClickHouse sink + enrichment; classified `FlowEvent` proto batches; 7-day retention).
+- **Schema contract is `proto/flow.proto`.** Protobuf selected over JSON: enforced schema evolution, backwards compatibility via field numbers, compact binary on the stream, and native Rust codegen for the classifier.
+**Consequences:** ✅ Single source of truth for the event contract across all pipeline stages; ✅ `ORDER BY (underlying, ts)` aligns with dominant access pattern; ✅ Proto field numbers enable forwards/backwards-compatible evolution; ⚠️ Schema changes require proto version increment and coordinated deploy of classifier + sink; ⚠️ `right` is a ClickHouse reserved word — must be backtick-quoted in DDL and queries.
+**Alternatives considered:** JSON on stream (no schema enforcement, expensive at volume); Avro + schema registry (additional infra not yet justified); `ReplicatedMergeTree` now (premature — single-node until P5).
 **Status:** ✅ Accepted

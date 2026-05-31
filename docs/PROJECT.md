@@ -15,7 +15,7 @@ multi-channel alerts, subscription billing + compliance, replay/backtest.
 Trade execution, advice/recommendations, portfolio management, non-US markets at launch, equities/crypto flow at launch.
 
 ## Status
-Phase P0 (Licensing & Validation). Critical path: OPRA Vendor Agreement.
+Phase P1 (Ingestion & Classifier). Critical path: OPRA Vendor Agreement (PRB-001, blocks P4 Launch only).
 
 ## Success criteria
 License active; sub-second alert latency; break-even ~150–200 subs; churn < 8%; compliance reconciles 100%.

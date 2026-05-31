@@ -3,6 +3,10 @@
 .claude/*
 !.claude/hooks/
 !.claude/hooks/*
+!.claude/commands/
+!.claude/commands/*
+!.claude/skills/
+!.claude/skills/*
 *.pyc
 __pycache__/
 node_modules/
