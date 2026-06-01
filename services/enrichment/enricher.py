@@ -34,6 +34,7 @@ from time import monotonic
 
 from .config import EnrichConfig
 from .models import EnrichedEvent
+from .narrative import NarrativeService
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +55,8 @@ class Enricher:
         self._form4_cache: dict[str, tuple[int, int]] = {}
         self._form4_task: asyncio.Task | None = None
         self._form4_reset_task: asyncio.Task | None = None
+
+        self._narrative = NarrativeService()
 
     # ── Lifecycle ──────────────────────────────────────────────────────────────
 
@@ -89,7 +92,7 @@ class Enricher:
         days_to_earnings = self._earnings_lookup.get(underlying)
         buys, sells = self._form4_cache.get(underlying, (0, 0))
 
-        return EnrichedEvent(
+        enriched = EnrichedEvent(
             id=flow_event.get("id", ""),
             ts=flow_event.get("ts", ""),
             underlying=underlying,
@@ -104,12 +107,14 @@ class Enricher:
             side_confidence=float(flow_event.get("side_confidence", 0.0)),
             open_close=flow_event.get("open_close", "unknown"),
             iv_percentile=iv_pct,
-            narrative=flow_event.get("narrative", ""),
+            narrative="",  # filled below (B-AI-2: non-blocking)
             is_simulated=bool(flow_event.get("is_simulated", False)),
             days_to_earnings=days_to_earnings,
             form4_buys_30d=buys,
             form4_sells_30d=sells,
         )
+        enriched.narrative = await self._narrative.generate(enriched)
+        return enriched
 
     # ── IV percentile ──────────────────────────────────────────────────────────
 
