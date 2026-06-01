@@ -38,7 +38,7 @@
 4. git push gitea-local {branch}          # CI trigger: Gitea Actions runs on self-hosted runner
 5. git push -u origin {branch}            # GitHub mirror (PR tracking)
 6. gh pr create --base main --head {branch} --title "…" --body "…"
-7. # WAIT for Gitea CI to go green (check http://localhost:3000)
+7. # WAIT for Gitea CI to go green (check http://localhost:3002)
 8. gh pr merge {number} --merge --delete-branch   # merge on GitHub; deletes GitHub remote branch
 9. git push gitea-local --delete {branch} # delete Gitea feature branch
 10. git checkout main && git pull          # sync local main from GitHub

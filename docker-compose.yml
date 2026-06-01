@@ -205,11 +205,11 @@ services:
       GITEA__database__NAME: ${POSTGRES_DB}
       GITEA__database__USER: ${POSTGRES_USER}
       GITEA__database__PASSWD: ${POSTGRES_PASSWORD}
-      GITEA__server__ROOT_URL: http://localhost:3000/
+      GITEA__server__ROOT_URL: http://localhost:3002/
     volumes:
       - giteadata:/data
     ports:
-      - "3000:3000"
+      - "3002:3000"
       - "2222:22"
     depends_on:
       postgres:

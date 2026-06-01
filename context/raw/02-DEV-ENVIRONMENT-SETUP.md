@@ -203,7 +203,7 @@ services:
       GITEA__database__PASSWD: ${POSTGRES_PASSWORD}
     volumes:
       - giteadata:/data
-    ports: ["3000:3000", "2222:22"]
+    ports: ["3002:3000", "2222:22"]
     depends_on: [postgres]
 
 volumes:
@@ -257,7 +257,7 @@ reset:     ; docker compose down -v && docker compose up -d
 | Grafana | `localhost:3001` | Dashboards |
 | Loki | `localhost:3100` | Logs |
 | Authentik | `localhost:9100` | Auth / SSO |
-| Gitea | `localhost:3000` | Git + CI runner host |
+| Gitea | `localhost:3002` | Git + CI runner host |
 
 ---
 
