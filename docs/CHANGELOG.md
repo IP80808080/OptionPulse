@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Enrichment
+- **S2.1 — Enrichment joins** (`services/enrichment/`): async Python service that consumes classified `FlowEvent` JSON from `flow.events`, enriches each with three context columns — `iv_percentile` (live options-chain computation via `FreeStackProvider`, cached per-ticker with 15-min TTL), `days_to_earnings` (from Alpha Vantage earnings calendar, pre-loaded at start and refreshed every 24 h), `form4_buys_30d`/`form4_sells_30d` (rolling 4-h window driven by a background Form4 stream task) — and publishes `EnrichedEvent` JSON to `flow.enriched`. Falls back to dry-run when aiokafka is unavailable. Added `ENRICHED_TOPIC`, `IV_CACHE_TTL`, `EARNINGS_REFRESH_HOURS`, `FORM4_REFRESH_HOURS` to `.env.example`. Added `lint-enrichment` ruff job to CI.
+
 ### Data
 - **S1.4 — ClickHouse persistence** (`services/classifier/sink.rs`): `ClickHouseSink` struct that inserts each `FlowEvent` into `flow.events` via the ClickHouse HTTP API (JSONEachRow format). Credentials read from `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` env vars. Insert failures log an error but never stop the classifier main loop. Added `CLICKHOUSE_URL` to `.env.example`; added `reqwest 0.12` (rustls-tls, no OpenSSL dep) to `Cargo.toml`.
 
