@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P2 — Enrichment & AI |
-| Current Step | S2.3 — Advice-filter + adversarial battery (CI) 🔲 Pending |
+| Current Step | S2.3 — Advice-filter + adversarial battery (CI) 🟡 In-Progress |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 

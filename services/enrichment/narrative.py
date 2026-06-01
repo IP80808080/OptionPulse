@@ -22,6 +22,8 @@ import logging
 import os
 from typing import TYPE_CHECKING
 
+from .advice_filter import FILTER
+
 if TYPE_CHECKING:
     from .models import EnrichedEvent
 
@@ -129,8 +131,14 @@ class NarrativeService:
                 timeout=self._timeout,
             )
             if text:
-                log.debug("narrative: ollama generated %d chars", len(text))
-                return text
+                result = FILTER.check(text)
+                if result.passed:
+                    log.debug("narrative: ollama generated %d chars", len(text))
+                    return text
+                log.warning(
+                    "narrative: B-AI-1 violation in LLM output %s — stub",
+                    result.violations,
+                )
         except asyncio.TimeoutError:
             log.warning("narrative: ollama timeout (%.1fs) — stub", self._timeout)
         except Exception as exc:

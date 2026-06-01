@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Compliance
+- **S2.3 — Deterministic advice-filter + adversarial CI battery** (`services/enrichment/advice_filter.py`, `tests/test_advice_filter.py`): `AdviceFilter` compiles the canonical B-AI-1 prohibited-phrase list (from BOUNDARIES.md and the NarrativeService system prompt) into a single case-insensitive whole-word regex. `FILTER.check(text)` returns a frozen `FilterResult(passed, violations)` in O(n) time. Wired into `NarrativeService._ollama_generate`: any LLM output that contains prohibited phrases is logged and discarded; the stub narrative is returned instead (B-AI-2 non-blocking preserved). 89 adversarial tests cover every canonical term, all inflected forms, case variants, word-boundary precision (no false positives on prefixed words), and stub-narrative pass-through for five distinct event configurations.
+
 ### AI
 - **S2.2 — Descriptive-only narrative service** (`services/enrichment/narrative.py`): `NarrativeService` generates B-AI-1-compliant narratives for each `EnrichedEvent`. Default backend is `stub` (deterministic template; zero latency; no deps). Set `NARRATIVE_BACKEND=ollama` to use a local Ollama instance (`OLLAMA_URL`, `OLLAMA_MODEL`, `NARRATIVE_TIMEOUT_S` env vars). Ollama backend uses a system prompt that explicitly prohibits all predictive/advisory language; falls back to the stub template on timeout or error (B-AI-2 non-blocking guarantee). Narrative is generated from real event fields only — no fabricated numbers (B-AI-3). S2.3 will add the deterministic advice_filter + CI battery on top.
 
