@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### AI
+- **S2.2 — Descriptive-only narrative service** (`services/enrichment/narrative.py`): `NarrativeService` generates B-AI-1-compliant narratives for each `EnrichedEvent`. Default backend is `stub` (deterministic template; zero latency; no deps). Set `NARRATIVE_BACKEND=ollama` to use a local Ollama instance (`OLLAMA_URL`, `OLLAMA_MODEL`, `NARRATIVE_TIMEOUT_S` env vars). Ollama backend uses a system prompt that explicitly prohibits all predictive/advisory language; falls back to the stub template on timeout or error (B-AI-2 non-blocking guarantee). Narrative is generated from real event fields only — no fabricated numbers (B-AI-3). S2.3 will add the deterministic advice_filter + CI battery on top.
+
 ### Enrichment
 - **S2.1 — Enrichment joins** (`services/enrichment/`): async Python service that consumes classified `FlowEvent` JSON from `flow.events`, enriches each with three context columns — `iv_percentile` (live options-chain computation via `FreeStackProvider`, cached per-ticker with 15-min TTL), `days_to_earnings` (from Alpha Vantage earnings calendar, pre-loaded at start and refreshed every 24 h), `form4_buys_30d`/`form4_sells_30d` (rolling 4-h window driven by a background Form4 stream task) — and publishes `EnrichedEvent` JSON to `flow.enriched`. Falls back to dry-run when aiokafka is unavailable. Added `ENRICHED_TOPIC`, `IV_CACHE_TTL`, `EARNINGS_REFRESH_HOURS`, `FORM4_REFRESH_HOURS` to `.env.example`. Added `lint-enrichment` ruff job to CI.
 
