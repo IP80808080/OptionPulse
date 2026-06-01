@@ -2,6 +2,7 @@ mod classifier;
 mod config;
 mod event;
 mod normalizer;
+mod sink;
 
 use anyhow::{Context, Result};
 use config::ClassifierConfig;
@@ -12,6 +13,7 @@ use rskafka::client::consumer::{StartOffset, StreamConsumerBuilder};
 use rskafka::client::partition::{Compression, UnknownTopicHandling};
 use rskafka::client::ClientBuilder;
 use rskafka::record::Record;
+use sink::ClickHouseSink;
 use std::sync::Arc;
 use tracing::{error, info, warn};
 
@@ -26,6 +28,7 @@ async fn main() -> Result<()> {
         brokers = ?cfg.brokers,
         raw_topic = %cfg.raw_topic,
         events_topic = %cfg.events_topic,
+        clickhouse_url = %cfg.clickhouse_url,
         "classifier starting"
     );
 
@@ -37,6 +40,8 @@ async fn main() -> Result<()> {
 }
 
 async fn run(cfg: &Arc<ClassifierConfig>) -> Result<()> {
+    let ch_sink = ClickHouseSink::new(&cfg.clickhouse_url, &cfg.clickhouse_user, &cfg.clickhouse_password);
+
     let client = ClientBuilder::new(cfg.brokers.clone())
         .build()
         .await
@@ -131,6 +136,10 @@ async fn run(cfg: &Arc<ClassifierConfig>) -> Result<()> {
             .await
         {
             error!("publish FlowEvent failed: {}", e);
+        }
+
+        if let Err(e) = ch_sink.insert(&flow_event).await {
+            error!("clickhouse insert failed: {}", e);
         }
     }
 
