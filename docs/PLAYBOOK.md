@@ -15,9 +15,9 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P1 — Ingestion & Classifier** |
-| Current Step | **S2.1 — Enrichment joins (IV/earnings/Form4/0DTE)** |
-| Branch | `p2/s21-enrichment-joins` |
+| Phase | **P2 — Enrichment & AI** |
+| Current Step | **S2.2 — AI narrative (stub/Ollama) descriptive-only** |
+| Branch | `p2/s22-ai-narrative` |
 | Blocked by | — |
 
 ---
@@ -82,7 +82,7 @@
 
 | Step | Title | Files touched | Docs triggered | Commit template | Status |
 |---|---|---|---|---|:---:|
-| S2.1 | Enrichment joins (IV/earnings/Form4/0DTE) | `services/enrichment/*` | CHANGELOG | `feat(enrich): IV/earnings/Form4/0DTE context` | 🔲 Pending |
+| S2.1 | Enrichment joins (IV/earnings/Form4/0DTE) | `services/enrichment/*` | CHANGELOG | `feat(enrich): IV/earnings/Form4/0DTE context` | ✅ Done |
 | S2.2 | AI narrative (stub/Ollama) descriptive-only | `services/enrichment/narrative.py` | DECISIONS (ADR-0002), CHANGELOG | `feat(ai): descriptive-only narrative service` | 🔲 Pending |
 | S2.3 | Advice-filter + adversarial battery (CI) | `services/enrichment/advice_filter.py`, `tests/` | CHANGELOG, MEMORY | `feat(compliance): deterministic advice-filter + CI battery` | 🔲 Pending |
 

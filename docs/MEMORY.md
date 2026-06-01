@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P1 — Ingestion & Classifier |
-| Current Step | S2.1 — Enrichment joins (IV/earnings/Form4/0DTE) 🔲 Pending |
+| Current Step | S2.2 — AI narrative (stub/Ollama) descriptive-only 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
