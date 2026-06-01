@@ -109,7 +109,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -248,7 +248,7 @@ reset:     ; docker compose down -v && docker compose up -d
 
 | Service | URL / Port | Default purpose |
 |---|---|---|
-| Postgres | `localhost:5432` | Relational state |
+| Postgres | `localhost:5433` | Relational state |
 | ClickHouse HTTP | `localhost:8123` | Flow event queries |
 | Valkey | `localhost:6379` | Cache / dedup |
 | Redpanda (Kafka) | `localhost:9092` | Event stream |
