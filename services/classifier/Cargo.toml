@@ -20,3 +20,6 @@ uuid = { version = "1", features = ["v4"] }
 
 # Pure-Rust Kafka client — no C/cmake deps, compatible with Redpanda
 rskafka = "0.5"
+
+# HTTP client for ClickHouse HTTP API (rustls-tls avoids OpenSSL in Alpine builds)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

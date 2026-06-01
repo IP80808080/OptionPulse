@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Data
+- **S1.4 — ClickHouse persistence** (`services/classifier/sink.rs`): `ClickHouseSink` struct that inserts each `FlowEvent` into `flow.events` via the ClickHouse HTTP API (JSONEachRow format). Credentials read from `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` env vars. Insert failures log an error but never stop the classifier main loop. Added `CLICKHOUSE_URL` to `.env.example`; added `reqwest 0.12` (rustls-tls, no OpenSSL dep) to `Cargo.toml`.
+
 ### Classifier
 - **S1.3 — Rust classifier (scored + normalized)** (`services/classifier/`): Rust binary (`op-classifier`) that consumes `RawEvent` JSON from Redpanda `flow.raw`, classifies each event as sweep/block/single with per-ticker EMA normalisation, infers trade side and confidence from bid/ask spread, and publishes `FlowEvent` JSON to `flow.events`. 10 unit tests covering all classification paths and side detection. Pure-Rust `rskafka` client — no C/cmake dependencies. `iv_percentile` and `narrative` left as downstream stubs for enrichment (S2.1/S2.2).
 - Updated `.gitea/workflows/ci.yml` `lint-classifier` job: installs Rust stable via rustup and runs `cargo clippy -- -D warnings` + `cargo test`.

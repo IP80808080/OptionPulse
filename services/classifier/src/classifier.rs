@@ -97,6 +97,9 @@ mod tests {
             sweep_min_contracts: 50,
             sweep_min_confidence: 0.35,
             sweep_norm_score: 1.5,
+            clickhouse_url: "http://localhost:8123".to_string(),
+            clickhouse_user: "default".to_string(),
+            clickhouse_password: String::new(),
         }
     }
 
