@@ -227,9 +227,11 @@ services:
       GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
       GITEA_RUNNER_NAME: act-runner-local
       GITEA_RUNNER_LABELS: "ubuntu-latest:docker://node:20-bullseye,ubuntu-22.04:docker://node:20-bullseye"
+      CONFIG_FILE: /etc/act_runner/config.yaml
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - act_runner_data:/data
+      - ./infra/act-runner-config.yaml:/etc/act_runner/config.yaml:ro
     depends_on:
       - gitea
 
