@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P1 — Ingestion & Classifier |
-| Current Step | S2.2 — AI narrative (stub/Ollama) descriptive-only 🔲 Pending |
+| Phase | P2 — Enrichment & AI |
+| Current Step | S2.3 — Advice-filter + adversarial battery (CI) 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
