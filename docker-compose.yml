@@ -205,7 +205,7 @@ services:
       GITEA__database__NAME: ${POSTGRES_DB}
       GITEA__database__USER: ${POSTGRES_USER}
       GITEA__database__PASSWD: ${POSTGRES_PASSWORD}
-      GITEA__server__ROOT_URL: http://localhost:3002/
+      GITEA__server__ROOT_URL: http://host.docker.internal:3002/
     volumes:
       - giteadata:/data
     ports:
@@ -223,7 +223,7 @@ services:
     image: gitea/act_runner:latest
     restart: unless-stopped
     environment:
-      GITEA_INSTANCE_URL: http://gitea:3000
+      GITEA_INSTANCE_URL: http://host.docker.internal:3002
       GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
       GITEA_RUNNER_NAME: act-runner-local
       GITEA_RUNNER_LABELS: "ubuntu-latest:docker://node:20-bullseye,ubuntu-22.04:docker://node:20-bullseye"

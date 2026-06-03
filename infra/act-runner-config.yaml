@@ -7,7 +7,7 @@ runner:
     - "ubuntu-22.04:docker://node:20-bullseye"
 container:
   network: "optionpulse_default"
-  options: "--add-host=gitea:host-gateway"
+  options: ""
   valid_volumes:
     - "**"
   docker_host: ""
