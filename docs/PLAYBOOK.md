@@ -15,9 +15,9 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P2 — Enrichment & AI** |
-| Current Step | **S2.3 — Advice-filter + adversarial battery (CI)** |
-| Branch | `p2/s23-advice-filter` |
+| Phase | **P3 — Delivery & Billing** |
+| Current Step | **S3.1 — Alert engine + filters** |
+| Branch | `p3/s31-alert-engine` |
 | Blocked by | — |
 
 ---
@@ -84,13 +84,13 @@
 |---|---|---|---|---|:---:|
 | S2.1 | Enrichment joins (IV/earnings/Form4/0DTE) | `services/enrichment/*` | CHANGELOG | `feat(enrich): IV/earnings/Form4/0DTE context` | ✅ Done |
 | S2.2 | AI narrative (stub/Ollama) descriptive-only | `services/enrichment/narrative.py` | DECISIONS (ADR-0002), CHANGELOG | `feat(ai): descriptive-only narrative service` | ✅ Done |
-| S2.3 | Advice-filter + adversarial battery (CI) | `services/enrichment/advice_filter.py`, `tests/` | CHANGELOG, MEMORY | `feat(compliance): deterministic advice-filter + CI battery` | 🔲 Pending |
+| S2.3 | Advice-filter + adversarial battery (CI) | `services/enrichment/advice_filter.py`, `tests/` | CHANGELOG, MEMORY | `feat(compliance): deterministic advice-filter + CI battery` | ✅ Done |
 
 ### Phase 3 — Delivery & Billing
 
 | Step | Title | Files touched | Docs triggered | Commit template | Status |
 |---|---|---|---|---|:---:|
-| S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | 🔲 Pending |
+| S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | 🟡 In-Progress |
 | S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | 🔲 Pending |
 | S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | 🔲 Pending |
 
