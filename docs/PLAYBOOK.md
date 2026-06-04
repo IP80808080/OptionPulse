@@ -16,8 +16,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** |
-| Current Step | **S3.1 — Alert engine + filters** |
-| Branch | `p3/s31-alert-engine` |
+| Current Step | **S3.2 — Stripe billing + status gating** |
+| Branch | `p3/s32-stripe-billing` |
 | Blocked by | — |
 
 ---
@@ -90,8 +90,8 @@
 
 | Step | Title | Files touched | Docs triggered | Commit template | Status |
 |---|---|---|---|---|:---:|
-| S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | 🟡 In-Progress |
-| S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | 🔲 Pending |
+| S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | ✅ Done |
+| S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | 🟡 In-Progress |
 | S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | 🔲 Pending |
 
 ### Phase 4 — Launch (🔴 gated on active OPRA license)
