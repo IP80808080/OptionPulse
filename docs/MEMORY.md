@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P3 — Delivery & Billing |
-| Current Step | S3.2 — Stripe billing + status gating 🟡 In-Progress |
+| Current Step | S3.3 — Auth (Authentik) + Discord OAuth 🔲 Pending |
 | Version | 0.1.0 |
 | Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
 
