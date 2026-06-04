@@ -57,3 +57,27 @@ CREATE TABLE IF NOT EXISTS user_filters (
 
 CREATE INDEX IF NOT EXISTS idx_uf_user
     ON user_filters (user_id);
+
+-- ── S3.3 — Auth (Authentik) + Discord OAuth linking ──────────────────────────
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id    TEXT         PRIMARY KEY,   -- Authentik subject (sub claim)
+    email      TEXT         NOT NULL,
+    username   TEXT         NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS linked_identities (
+    id          BIGSERIAL    PRIMARY KEY,
+    user_id     TEXT         NOT NULL REFERENCES users (user_id),
+    provider    TEXT         NOT NULL,     -- 'discord'
+    external_id TEXT         NOT NULL,
+    username    TEXT         NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, provider)
+);
+
+CREATE INDEX IF NOT EXISTS idx_li_external
+    ON linked_identities (provider, external_id);
