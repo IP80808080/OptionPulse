@@ -15,10 +15,10 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P3 — Delivery & Billing** |
-| Current Step | **P3 complete — advance to P4 (gated on active OPRA license, B-CMP-1)** |
-| Branch | — |
-| Blocked by | PRB-001 (OPRA Vendor Agreement not yet active) |
+| Phase | **IL — Interim Launch (Layers 1+2)** |
+| Current Step | **IL-1 — Implement IBKR dark pool adapter** |
+| Branch | `il/il1-ibkr-dark-pool` |
+| Blocked by | — |
 
 ---
 
@@ -93,6 +93,18 @@
 | S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | ✅ Done |
 | S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | ✅ Done |
 | S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | ✅ Done |
+
+### Phase IL — Interim Launch (Layers 1+2 — no OPRA required)
+
+> Dark pool prints via IBKR TWS ($0) + 15-min delayed OPRA options (Polygon free) = the combined signal product.
+> **B-CMP-1 does NOT block this phase.** No real-time OPRA; no Vendor Agreement needed.
+> P3 exit gate is met (Discord + Stripe + status-gating in staging ✅). Advancing to IL is valid.
+
+| Step | Title | Files touched | Docs triggered | Commit template | Status |
+|---|---|---|---|---|:---:|
+| IL-1 | Implement IBKR dark pool adapter | `services/ingestion/market_data/adapters/ibkr.py` | CHANGELOG, MEMORY | `feat(data): implement IBKR TWS dark pool stream (real off-exchange prints at zero cost)` | 🔲 Pending |
+| IL-2 | Dark pool × delayed options correlation signal | `services/newsletter/scorer.py`, `services/enrichment/correlation.py` (new) | ARCHITECTURE, CHANGELOG | `feat(signal): dark pool x delayed options combined signal (Layers 1+2)` | 🔲 Pending |
+| IL-3 | Layers 1+2 end-to-end staging validation | `tests/test_il_combined_signal.py` | CHANGELOG, MEMORY | `test(staging): Layers 1+2 IBKR dark pool + delayed options end-to-end validation` | 🔲 Pending |
 
 ### Phase 4 — Launch (🔴 gated on active OPRA license)
 

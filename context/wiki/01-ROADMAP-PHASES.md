@@ -83,6 +83,22 @@ Each phase has an **exit gate**. You do not advance until the gate is met. This 
 
 ---
 
+## 🚦 Phase IL — Interim Launch (Layers 1+2)
+
+> **No OPRA Vendor Agreement required. B-CMP-1 does not block this phase.**
+> Dark pool prints (IBKR TWS, $0) + 15-min delayed OPRA options (Polygon free) = the combined signal product deliverable to paying subscribers today.
+
+| Workstream | Tasks |
+|---|---|
+| Dark pool data | Implement `IBKRAdapter.dark_pool_stream()` — subscribe to consolidated tape via `ib_insync`, filter trades with `exchange="D"` (FINRA TRF), yield `DarkPoolPrint` with `is_simulated=False` |
+| Combined signal | `correlation.py` — when a ticker has a large dark pool print AND unusual delayed options activity in the same session, emit a high-confidence combined signal; boost scorer when dark pool context is present |
+| Staging validation | End-to-end test: IBKR feed → ingestion → classifier → enrichment → combined signal → delivery → Discord alert |
+
+> ✅ **Exit gate**
+> Layers 1+2 alerts generating real (non-simulated) combined signals in staging with live IBKR data. Dark pool prints are `is_simulated=False`.
+
+---
+
 ## 🚀 Phase 4 — Launch
 
 | Workstream | Tasks |
@@ -118,7 +134,8 @@ Each phase has an **exit gate**. You do not advance until the gate is met. This 
 | 0 | License initiated + 1k newsletter | 🔄 |
 | 1 | Sub-second classified flow, no drops | ⏳ |
 | 2 | Narratives 100% pass advice-filter | ⏳ |
-| 3 | Discord + Stripe + gating in staging | ⏳ |
+| 3 | Discord + Stripe + gating in staging | ✅ |
+| IL | Layers 1+2 real signals in staging | 🔄 |
 | 4 | License ACTIVE; first paying subs | ⏳ |
 | 5 | Break-even crossed | ⏳ |
 

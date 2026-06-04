@@ -10,6 +10,7 @@
 | P1 | Ingestion & Classifier | Sub-second classified flow, no drops |
 | P2 | Enrichment & AI | Narratives 100% pass advice-filter |
 | P3 | Delivery & Billing | Discord + Stripe + gating in staging |
+| IL | Interim Launch (Layers 1+2) | Layers 1+2 alerts live in staging — no OPRA required |
 | P4 | Launch | 🔴 License ACTIVE; first paying subs |
 | P5 | Scale | Break-even crossed; stable under 0DTE spikes |
 
@@ -28,6 +29,8 @@
 ---
 
 Milestones: Pre-Launch → Launch → Scale → (future) Enterprise/Expansion.
+
+**IL — Interim Launch:** IBKR TWS adapter provides real dark pool prints at $0 cost. Combined with Polygon 15-min delayed OPRA options, this is the full Layers 1+2 product — deliverable to paying subscribers without the OPRA Vendor Agreement.
 
 **P4 — Layer 3 Activation Note:** Layer 3 (real-time OPRA options) activates here when OPRA Vendor Agreement is confirmed active (PRB-001 resolved). Layers 1+2 remain active and continue to provide the dark pool + delayed options signal stack.
 

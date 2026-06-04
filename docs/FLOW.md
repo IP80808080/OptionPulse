@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `1.0` &nbsp;•&nbsp; **Status:** 🟢 Active
-**Current Phase:** `P3 — Delivery & Billing` &nbsp;•&nbsp; **Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001`
+**Current Phase:** `IL — Interim Launch (Layers 1+2)` &nbsp;•&nbsp; **Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001`
 
 </div>
 
@@ -78,6 +78,7 @@ You → FLOW (this file)
 | **P1** | Ingestion & Classifier | Sub-second classified flow internally, no drops, confidence labeled |
 | **P2** | Enrichment & AI | Narratives 100% pass the advice-filter battery |
 | **P3** | Delivery & Billing | Discord + Stripe + status-gating live in staging |
+| **IL** | Interim Launch (Layers 1+2) | Layers 1+2 alerts live in staging with real data (no OPRA required) |
 | **P4** | Launch | 🔴 OPRA license ACTIVE; first paying subs |
 | **P5** | Scale | Break-even (~150–200 subs) crossed; stable under 0DTE spikes |
 
@@ -102,10 +103,10 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P3 — Delivery & Billing** |
+| Phase | **IL — Interim Launch (Layers 1+2)** |
 | Version | `0.1.0` |
 | Iteration | `ITER-001` |
-| Next gate | Discord + Stripe + status-gating live in staging |
+| Next gate | Layers 1+2 alerts live in staging with real IBKR dark pool data |
 | Critical path | OPRA Vendor Agreement (3–6 months) — PRB-001 open, blocks P4 Launch only |
 
 ---

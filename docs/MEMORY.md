@@ -7,10 +7,10 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P3 — Delivery & Billing |
-| Current Step | S3.3 — Auth (Authentik) + Discord OAuth 🔲 Pending |
+| Phase | IL — Interim Launch (Layers 1+2) |
+| Current Step | IL-1 — Implement IBKR dark pool adapter 🔲 Pending |
 | Version | 0.1.0 |
-| Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch) |
+| Open S1/S2 | PRB-001 (S1 — OPRA Vendor Agreement not active; blocks P4 Launch only — does NOT block IL) |
 
 ## Key Learnings
 - **L1:** OPRA data is not the $550/mo retail tier — redistribution needs a Vendor Agreement ($1,500/mo flat + per-user). Retail tiers forbid resale.
@@ -32,4 +32,7 @@
 - **L17:** OSS-first principle: default all AI to Ollama (self-hosted Llama3/Mistral/Qwen) at zero API cost. Claude API is an optional upgrade, not the default. AI_MODE=ollama in .env.example.
 - **L18:** Newsletter validation funnel (S0.4) uses Listmonk (self-hosted, MIT license) for subscriber management and campaign delivery. Listmonk runs alongside Gitea in the Docker stack, backed by the same Postgres instance using a `listmonk` database. No SaaS email vendor required at validation stage.
 - **L19:** Flow-of-the-day scoring: the best signal combination for a daily digest is notional × vol/OI ratio boost × IV percentile boost × earnings-proximity boost. Minimum thresholds (100 contracts, $50K notional, $0.10 premium, ≥1 DTE) filter noise. The formatter generates deterministic descriptive templates — no LLM until P2/S2.2.
+- **L21:** IL phase (Interim Launch) exists between P3 and P4. It uses IBKR TWS ($0) for real dark pool prints + Polygon 15-min delayed OPRA options (Layer 2). No OPRA Vendor Agreement needed. B-CMP-1 does not block IL. The combined dark pool × delayed options correlation signal is the differentiated free-tier product.
+- **L22:** IBKRAdapter.dark_pool_stream() in `services/ingestion/market_data/adapters/ibkr.py` is a documented stub raising NotImplementedError — implement in IL-1. Steps: `ib = IB(); connectAsync(); reqMktData(contract, 'AllLast'); filter tick.exchange in ('D','N'); yield DarkPoolPrint(is_simulated=False)`.
+- **L23:** Strategic direction (2026-06-04): free tier (Layers 1+2) is the PRIMARY product. OPRA real-time (Layer 3) is deferred until free tier is strong. PRB-001 does not block free-tier work.
 - **L20:** Gitea CI container checkout fix (macOS Docker Desktop): when Gitea's ROOT_URL domain (`localhost`) differs from the act-runner's GITEA_INSTANCE_URL hostname (`gitea`), CI containers fail with `remote: domain not found: gitea`. Fix: set both `GITEA__server__ROOT_URL` and `GITEA_INSTANCE_URL` in `docker-compose.yml` to `http://host.docker.internal:3002`. Docker Desktop injects `host.docker.internal` into every container, routing it to the Mac host gateway and through the port-3002 mapping to Gitea.
