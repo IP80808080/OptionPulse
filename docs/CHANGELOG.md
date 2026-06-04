@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Delivery
+- **S3.1 — Alert engine + filters** (`services/delivery/`): `FilterEngine` matches each `EnrichedEvent` against a list of `AlertFilter` configs (tickers, classification, side, min premium, zero-DTE flag — all criteria AND-ed; empty set = pass-all). `FanOut` broadcasts matches to `DiscordChannel` (webhook embed) and `TelegramChannel` (MarkdownV2 bot message) — non-blocking, failed sends are logged and skipped (mirrors B-AI-2). Filters loaded from `DELIVERY_FILTERS_JSON` env var (JSON array) or single-filter shorthand vars; full per-user persistence lands in S3.2. 25 unit tests cover all filter criteria, boundary values, and multi-filter independence. Added `lint-delivery` ruff + pytest job to CI.
+
 ### Compliance
 - **S2.3 — Deterministic advice-filter + adversarial CI battery** (`services/enrichment/advice_filter.py`, `tests/test_advice_filter.py`): `AdviceFilter` compiles the canonical B-AI-1 prohibited-phrase list (from BOUNDARIES.md and the NarrativeService system prompt) into a single case-insensitive whole-word regex. `FILTER.check(text)` returns a frozen `FilterResult(passed, violations)` in O(n) time. Wired into `NarrativeService._ollama_generate`: any LLM output that contains prohibited phrases is logged and discarded; the stub narrative is returned instead (B-AI-2 non-blocking preserved). 89 adversarial tests cover every canonical term, all inflected forms, case variants, word-boundary precision (no false positives on prefixed words), and stub-narrative pass-through for five distinct event configurations.
 
