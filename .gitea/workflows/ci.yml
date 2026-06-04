@@ -107,6 +107,28 @@ jobs:
             echo "delivery tests not yet present"
           fi
 
+  lint-billing:
+    name: Lint — billing (ruff) + billing tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + ruff + pytest
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest --quiet --root-user-action=ignore
+      - name: Ruff check
+        run: |
+          if [ -d services/api ]; then
+            ruff check services/api/ --select E,F,I --ignore E501
+          fi
+      - name: Billing unit tests
+        run: |
+          if [ -d tests ] && find tests/ -name "test_billing*" | grep -q .; then
+            python3 -m pytest tests/ -k billing -q
+          else
+            echo "billing tests not yet present"
+          fi
+
   advice-filter:
     name: Advice-filter adversarial battery
     runs-on: ubuntu-latest

@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Billing
+- **S3.2 — Stripe tiers + subscriber-status gating** (`services/api/billing/`): `SubscriberGate` reads the latest `status_attestations` row for a user and returns `FREE | NONPRO | PRO`; fails closed on DB error (B-CMP-3). `ComplianceStore` appends to `status_attestations` and `audit_log` — no UPDATE/DELETE path exists (B-CMP-2, ADR-0003). `StripeClient` creates Stripe Checkout sessions (Retail/Whale tiers) and handles `customer.subscription.*` webhooks → attestation records. `FilterStore` provides per-user alert filter persistence in `user_filters` (landing the per-user persistence deferred from S3.1). Postgres schema adds `status_attestations`, `audit_log` (append-only DB rules enforced via `CREATE RULE`), and `user_filters`. 27 unit tests cover status gate logic, append-only invariant, all webhook event types, and filter CRUD. Added `lint-billing` ruff + pytest job to CI.
+
 ### Delivery
 - **S3.1 — Alert engine + filters** (`services/delivery/`): `FilterEngine` matches each `EnrichedEvent` against a list of `AlertFilter` configs (tickers, classification, side, min premium, zero-DTE flag — all criteria AND-ed; empty set = pass-all). `FanOut` broadcasts matches to `DiscordChannel` (webhook embed) and `TelegramChannel` (MarkdownV2 bot message) — non-blocking, failed sends are logged and skipped (mirrors B-AI-2). Filters loaded from `DELIVERY_FILTERS_JSON` env var (JSON array) or single-filter shorthand vars; full per-user persistence lands in S3.2. 25 unit tests cover all filter criteria, boundary values, and multi-filter independence. Added `lint-delivery` ruff + pytest job to CI.
 
