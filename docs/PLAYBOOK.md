@@ -16,9 +16,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** |
-| Current Step | **S3.3 — Auth (Authentik) + Discord OAuth** |
-| Branch | `p3/s33-auth` |
-| Blocked by | — |
+| Current Step | **P3 complete — advance to P4 (gated on active OPRA license, B-CMP-1)** |
+| Branch | — |
+| Blocked by | PRB-001 (OPRA Vendor Agreement not yet active) |
 
 ---
 
@@ -92,7 +92,7 @@
 |---|---|---|---|---|:---:|
 | S3.1 | Alert engine + filters | `services/delivery/*` | ARCHITECTURE, CHANGELOG | `feat(alerts): filter-match + multi-channel fan-out` | ✅ Done |
 | S3.2 | Stripe billing + status gating | `services/api/billing/*` | DECISIONS (ADR-0003), CHANGELOG | `feat(billing): Stripe tiers + subscriber-status gating` | ✅ Done |
-| S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | 🔲 Pending |
+| S3.3 | Auth (Authentik) + Discord OAuth | `services/api/auth/*` | ARCHITECTURE, CHANGELOG | `feat(auth): Authentik + Discord OAuth linking` | ✅ Done |
 
 ### Phase 4 — Launch (🔴 gated on active OPRA license)
 
