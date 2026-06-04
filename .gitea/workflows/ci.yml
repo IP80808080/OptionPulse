@@ -85,6 +85,28 @@ jobs:
             ruff check services/enrichment/ --select E,F,I --ignore E501
           fi
 
+  lint-delivery:
+    name: Lint — delivery (ruff) + filter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + ruff + pytest
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest --quiet --root-user-action=ignore
+      - name: Ruff check
+        run: |
+          if [ -d services/delivery ]; then
+            ruff check services/delivery/ --select E,F,I --ignore E501
+          fi
+      - name: Filter-engine unit tests
+        run: |
+          if [ -d tests ] && find tests/ -name "test_delivery*" | grep -q .; then
+            python3 -m pytest tests/ -k delivery -q
+          else
+            echo "delivery tests not yet present"
+          fi
+
   advice-filter:
     name: Advice-filter adversarial battery
     runs-on: ubuntu-latest

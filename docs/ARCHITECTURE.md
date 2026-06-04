@@ -99,13 +99,44 @@ API key in the secret manager + restart the ingestion service. Zero application 
 
 See `config/data_vendors.yml` for the full feature matrix and `docs/research/FREE_MARKET_DATA_SOURCES.md`.
 
+## Delivery Service (`services/delivery/`)
+
+Python asyncio service that consumes `EnrichedEvent` JSON from `flow.enriched`,
+runs each event through a `FilterEngine`, and fans out matches to configured channels.
+
+**Filter model (`AlertFilter`):**
+- `tickers` — allowlist of underlying symbols (empty = all tickers)
+- `classifications` — allowlist of `sweep`/`block`/`single` (empty = all)
+- `sides` — allowlist of `bid`/`ask`/`mid` (empty = all)
+- `min_premium_usd` — minimum notional threshold (default 0)
+- `zero_dte_only` — restrict to same-day expiry events
+
+All criteria are AND-ed. A filter with all fields empty is a pass-all.
+Multiple filters are evaluated independently; one event can match many filters.
+
+**Channel fan-out (`FanOut`):**
+- `DiscordChannel` — webhook embed with classification emoji, premium, narrative
+- `TelegramChannel` — MarkdownV2 bot message to a specified chat_id
+- Non-blocking: a failing channel send is logged and skipped (mirrors B-AI-2 pattern)
+
+**Filter configuration:**
+Filters are loaded from `DELIVERY_FILTERS_JSON` (JSON array of `AlertFilter` dicts) or
+the single-filter shorthand env vars (`DISCORD_WEBHOOK_URL`, `TELEGRAM_CHAT_ID`,
+`DEFAULT_MIN_PREMIUM_USD`). Full per-user filter persistence lands in S3.2.
+
+**Stream topics (delivery):**
+
+| Topic | Role |
+|---|---|
+| `flow.enriched` | Source — consumed by delivery, produced by enrichment |
+
 ## Components
 | Component | Tech | Notes |
 |---|---|---|
 | Ingestion | Python asyncio | validate + dedup (Valkey) |
 | Classifier | Rust | sweep/block (per-ticker normalized)/side (scored)/open-close |
 | Enrichment | Python | context + descriptive AI narrative (non-blocking, B-AI-2) |
-| Delivery | Python | idempotent multi-channel fan-out, <1s p95 |
+| Delivery | Python | filter-match + idempotent multi-channel fan-out, <1s p95 |
 | State | PostgreSQL | users, billing, append-only compliance tables |
 | Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |
 
