@@ -140,6 +140,31 @@ the single-filter shorthand env vars (`DISCORD_WEBHOOK_URL`, `TELEGRAM_CHAT_ID`,
 | State | PostgreSQL | users, billing, append-only compliance tables |
 | Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |
 
+## Auth Service (`services/api/auth/`)
+
+Authentik is the primary identity provider (docker-compose: `authentik` + `authentik-worker`,
+port 9100). The auth service implements the OIDC authorization code flow against Authentik and
+a Discord OAuth2 identity-linking layer.
+
+**Components:**
+- `AuthentikClient` — builds authorization URLs, exchanges codes for tokens, fetches user claims
+  via the `/application/o/userinfo/` endpoint, and introspects tokens. All network calls use
+  `httpx` with explicit timeouts; introspection returns `False` on any error (fail-closed).
+- `DiscordOAuth` — OAuth2 flow for linking a Discord account to an already-authenticated user.
+  Discord is not the primary IdP — a valid Authentik session is required before linking.
+  Resolves Discord's new unique-username format (`discriminator="0"`) and legacy `user#1234` tags.
+- `SessionStore` — Postgres persistence for `users` and `linked_identities` tables.
+  `get_user_by_discord_id()` lets the delivery service resolve a Discord snowflake to an internal
+  user without a second round-trip.
+
+**Postgres tables (S3.3):**
+- `users` — keyed on Authentik subject (`user_id`); stores email + username.
+- `linked_identities` — one row per `(user_id, provider)` pair; UNIQUE constraint prevents
+  duplicate links; `idx_li_external` on `(provider, external_id)` for inbound Discord lookups.
+
+**State parameter:** both `AuthentikClient.generate_state()` and `DiscordOAuth.generate_state()`
+use `secrets.token_urlsafe(32)` — the caller must verify this round-trip to prevent CSRF.
+
 ## Dev Stack (docker-compose.yml)
 All services self-hosted in Docker — zero metered caps (ADR-0004).
 
