@@ -8,9 +8,12 @@
 | Field | Value |
 |---|---|
 | Phase | P0 — Foundation & Jugaad Stack |
-| Current Step | P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API Layer (Pending) |
+| Current Step | P0.1 — 7-Broker Jugaad Stack + NSE/BSE Hidden APIs + MCX (Pending, not started) |
 | Version | 0.2.0 |
-| Open S1/S2 | PRB-002 (NSE ToS review — open), PRB-003 (Kite ToS review — open) |
+| Iteration | ITER-002 |
+| Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
+| Open S1/S2 | PRB-002 (NSE ToS), PRB-003 (Kite ToS), PRB-004 (Shoonya ToS), PRB-005 (Alice Blue ToS), PRB-006 (BSE hidden API ToS) — all gate Paid Tier; Tier 0 unblocked |
+| ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul) |
 
 ## Key Learnings
 - **L1:** Indian NSE data is accessible free via broker APIs (Zerodha Kite Connect). No redistribution license equivalent. Kite WebSocket provides real-time tick data for any active Zerodha account holder at zero ongoing cost.

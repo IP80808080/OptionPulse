@@ -2,7 +2,7 @@
 
 # ROADMAP — OptionPulse God-Tier Plan
 
-> The canonical phase map. Gated, not date-locked. You advance when the gate is met, not when the calendar says so.
+> The canonical phase map. You advance when each phase exit gate is met, not when the calendar says so.
 > **The founder is the primary product.** Public subscribers are the revenue engine that funds the founder's system.
 > Version: `0.2.0` · Iteration: `ITER-002` · Phase: `P0`
 
@@ -554,7 +554,7 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 | Messaging infra | ₹8,000/month (Confluent Cloud) | Redpanda (Docker) | ₹0 |
 | DB + cache + storage | ₹15,000/month (cloud SaaS) | ClickHouse + Valkey + MinIO (Docker) | ₹0 |
 | LLM API | ₹10,000/month (OpenAI) | Ollama + Qwen2.5 (local) | ₹0 |
-| **TOTAL** | **₹1,33,500+/month** | **Jugaad Stack** | **₹0/month** |
+| *Total* | *₹1,33,500+/month* | *Jugaad Stack* | *₹0/month* |
 
 At ₹999/month subscription, that savings covers 133 paying subscribers — **pure profit margin.**
 

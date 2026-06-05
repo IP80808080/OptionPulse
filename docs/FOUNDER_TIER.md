@@ -815,7 +815,7 @@ analyst accuracy to weight future signals (high-accuracy analysts = higher signa
 
 **Provider options (in order of preference):**
 1. **Gupshup** (Indian provider, ₹0.35/message, 1000 free/month): Lowest latency in India
-2. **WATI** (WhatsApp Business API partner): Better UI/management
+2. WATI (WhatsApp Business API partner): Better UI/management
 3. **Twilio WhatsApp** (global): Higher latency from India, $0.005/message
 
 **Message format:**

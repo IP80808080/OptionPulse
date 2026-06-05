@@ -5,7 +5,7 @@
 > 🌸 **The keystone file.** It governs every other markdown document: what each is for, who owns it, when it must change, and how they stay in sync across every iteration.
 
 **Owns:** the documentation system itself &nbsp;•&nbsp; **Version:** `1.0` &nbsp;•&nbsp; **Status:** 🟢 Active
-**Project Version:** `0.2.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Last Sync:** `2026-06-05`
+**Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Last Sync:** `2026-06-05`
 
 </div>
 
@@ -62,6 +62,7 @@
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, milestones, sequencing (stub; detail in context/wiki) | Re-planning |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Ubiquitous language | New domain term |
 | [`JUGAAD.md`](./JUGAAD.md) | Clever/unconventional data source guide — legal, free, jugaad stack | New data source or legal-risk change |
+| [`FOUNDER_TIER.md`](./FOUNDER_TIER.md) | Founder Tier (Tier 0) personal god-mode specification — all 28 signals, 7 brokers, CLI terminal, backtest, Greeks | FOUNDER phase step or Tier-0 capability change |
 | [`RUNBOOK.md`](./RUNBOOK.md) | Ops procedures summary (stub; detail in context/wiki) | Ops procedure change |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to work in the repo without breaking the docs OS | Process change |
 

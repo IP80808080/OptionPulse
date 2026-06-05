@@ -17,11 +17,14 @@
 | ADR-0010 | Indian data abstraction — KiteAdapter + BhavCopyAdapter | Accepted |
 | ADR-0011 | Frontend-last strategy — backend complete before any frontend work | Accepted |
 | ADR-0012 | Free-first strategy — EOD signals beat incumbents' paid tiers | Accepted |
-| ADR-0013 | Jugaad Multi-Broker Stack (5 simultaneous broker APIs) | Accepted |
+| ADR-0013 | Jugaad Multi-Broker Stack (5 simultaneous broker APIs) | ~~Accepted~~ SUPERSEDED by ADR-0018 |
 | ADR-0014 | NSE Hidden JSON API Integration | Accepted |
 | ADR-0015 | Three-Tier User System (Founder / Paid / Trial) | Accepted |
-| ADR-0016 | All 25 Signal Types in Classifier | Accepted |
+| ADR-0016 | All 25 Signal Types in Classifier | ~~Accepted~~ SUPERSEDED by ADR-0019 |
 | ADR-0017 | GEX + Max Pain as First-Class Signals | Accepted |
+| ADR-0018 | 7-Broker Jugaad Stack (Shoonya + Alice Blue; supersedes ADR-0013) | Accepted |
+| ADR-0019 | 28 Signal Types — 3 Tier-0 Bonus Signals (supersedes ADR-0016) | Accepted |
+| ADR-0020 | Plan Depth Upgrade — God-Tier ITER-002 Overhaul | Accepted |
 
 ---
 
@@ -290,7 +293,7 @@ The paid tier monetizes the latency premium and power-user convenience. It does 
 **Decision:** Run KiteAdapter (primary) + UpstoxAdapter + DhanAdapter + FyersAdapter + AngelOneAdapter simultaneously via MultiProviderRegistry. Round-robin for load distribution across instruments, automatic failover on disconnect. Each adapter implements the `MarketDataProvider` protocol (ADR-0010). The registry handles health-check, reconnect, and event deduplication (same tick arriving from two brokers is deduplicated by `(instrument_token, ts)` composite key before emission to the Redpanda topic).
 **Consequences:** ✅ 5× effective rate limits across broker REST APIs; ✅ Zero downtime on single broker outage — failover in < 5 seconds; ✅ All five broker API accounts are free with a standard brokerage account; ✅ Redundant data cross-validation (tick sanity check across two providers flags data quality issues); ⚠️ Daily session refresh required for Kite Connect (Zerodha requires daily re-authentication outside API session flow); ⚠️ Five separate broker accounts to manage, each with their own token lifecycle; ⚠️ Deduplication logic adds latency (< 50 ms) and must be tested for edge cases (clock skew between broker systems).
 **Alternatives considered:** Single broker (Kite only) with fallback to NSE hidden API on outage — simpler but loses 5× rate limit benefit and leaves a gap during broker maintenance windows; paid consolidated data feed — unnecessary cost given free broker APIs.
-**Status:** Accepted
+**Status:** Superseded by ADR-0018
 
 ---
 
@@ -358,7 +361,7 @@ Signal types that require Python enrichment layer input (YOUTUBE_SENTIMENT, futu
 
 **Consequences:** ✅ Most comprehensive Indian F&O signal engine available; ✅ Founder tier receives all 25 signals — full intelligence terminal; ✅ Signal type taxonomy is stable and extensible (adding a 26th type is a config + code addition, not a schema change); ⚠️ Classifier complexity increases substantially — requires comprehensive unit tests per signal type with fixture data from real NSE sessions; ⚠️ YOUTUBE_SENTIMENT and TELEGRAM_MENTION require the Python enrichment layer to be running — classifier degrades gracefully (skips these signal types) if enrichment is unavailable; ⚠️ Some signal types (GEX_FLIP, GEX_EXTREME) require gamma data — available from Kite option chain API but not from Bhavcopy (Tier 0 and Tier 1 only).
 **Alternatives considered:** Minimum viable classifier (4 signal types) for launch, expand later — acceptable for public tiers but inadequate for Founder tier personal use which is the primary motivation; external signal service (adds latency, cost, and dependency).
-**Status:** Accepted
+**Status:** Superseded by ADR-0019
 
 ---
 
@@ -370,4 +373,74 @@ Signal types that require Python enrichment layer input (YOUTUBE_SENTIMENT, futu
 **Consequences:** ✅ Unique differentiated signal — no free Indian platform offers real-time GEX or Max Pain; ✅ Institutional-grade analytics for Founder tier at zero additional data cost (derived from option chain data already being fetched); ✅ GEX_FLIP has strong empirical backing as a volatility regime signal in global index options literature; ✅ Max Pain is particularly powerful on expiry day (Thursday for BankNifty/Nifty weekly) — highest-value signal window is predictable; ⚠️ Accurate GEX requires gamma values from option chain — available via Kite Connect REST and NSE hidden API option chain response, but gamma may be absent for far OTM strikes (handle gracefully: skip strikes with missing gamma); ⚠️ GEX calculation is computationally light but runs every 3 minutes across ~200 active strikes per expiry — must be async and non-blocking in the enrichment service; ⚠️ 52-week GEX percentile requires storing historical GEX values — `flow.gex_snapshots` table must be retained for at least 52 weeks before GEX_EXTREME signals are reliable.
 **Alternatives considered:** GEX as a display-only metric (no signal emission) — loses the regime-change alerting value; third-party GEX data vendor — no Indian vendor offers this; compute only on expiry day — misses regime-change signals mid-week.
 **References:** GEX literature (Squeezemetrics, SpotGamma methodology); NSE lot size schedule; `services/enrichment/gex.py`; `flow.gex_snapshots` ClickHouse table definition
+**Status:** Accepted
+
+---
+
+## ADR-0018 — 7-Broker Jugaad Stack (Shoonya + Alice Blue added; supersedes ADR-0013)
+**Date:** 2026-06-05
+**Deciders:** Founder
+
+**Context:** ADR-0013 established a 5-broker simultaneous stack (Kite + Upstox + Dhan + Fyers + Angel One). Two additional free Indian broker APIs have been identified that add material value: (1) Shoonya (Finvasia) — zero brokerage on F&O (unique in the market), 500+ WebSocket instrument cap, 30-day persistent token (no daily re-login), and MCX commodity F&O segment support; (2) Alice Blue ANT API — unlimited WebSocket instrument subscriptions (no published cap), MCX segment support, and active community maintenance. Adding these two fills the MCX commodity F&O gap in the data stack (previously only Kite supported MCX segment), adds instrument breadth beyond 3,000 instruments, and provides a 7th failover layer with a persistent-token advantage for unattended deployment. Both accounts are free to open (instant Aadhaar e-KYC). Both broker APIs are subject to the same derived-signal-only redistribution constraint as the existing five brokers (PRB-004, PRB-005 track the ToS review). B-DATA-2 (soft boundary) requires this ADR to expand the primary ingestion source mix.
+
+**Decision:** Expand MultiProviderRegistry to include ShoonyaAdapter (failover #5) and AliceBlueAdapter (failover #6). Priority chain: kite → upstox → dhan → fyers → angel → shoonya → alice. Shoonya is promoted to MCX primary due to zero brokerage (allows test executions at zero cost) and persistent token. Alice Blue serves as the broadest-coverage fallback (unlimited instrument cap). Combined effective WebSocket capacity: 5,000+ simultaneous instruments. MCX commodity F&O (CRUDEOIL, GOLD, GOLDM, SILVER, NATURALGAS, COPPER) streams through a dedicated `MCXCommodityAdapter` backed by Kite MCX segment (primary) and Shoonya MCX segment (failover). COMMODITY_CORRELATION signals derived from MCX OI changes are Tier 0 only pending PRB-004/PRB-005 resolution. ToS for Shoonya and Alice Blue must be reviewed before Tier 1 paid delivery of signals derived from their feeds (PRB-004, PRB-005). Tier 0 (founder internal use, no redistribution) is unblocked immediately.
+
+**Consequences:** ✅ 7× effective rate limits across broker REST APIs; ✅ MCX commodity F&O now fully covered (crude oil, gold, silver, natural gas — market closes 11:55 PM IST, provides overnight context for next-day equity options); ✅ Zero brokerage on Shoonya enables cost-free trade testing; ✅ Persistent tokens on Dhan and Shoonya provide unattended deployment without daily re-auth complexity; ✅ Unlimited WebSocket cap on Alice Blue removes instrument subscription ceiling; ⚠️ PRB-004 (Shoonya) and PRB-005 (Alice Blue) are open — Tier 1 paid signals derived from these feeds are blocked until both are resolved; ⚠️ MCX segment adds extended-hours data (9 AM–11:55 PM IST) — ingestion service must handle commodity market hours separately from equity market hours (9:15 AM–3:30 PM IST).
+
+**Carries forward from ADR-0013:** Round-robin load distribution, automatic failover on disconnect, deduplication by `(instrument_token, ts)` composite key, health-check interval 30 seconds, Prometheus metrics per adapter.
+
+**Alternatives considered:** Keep 5-broker stack, add MCX data via a separate paid commodity vendor — unnecessary cost given Kite already has MCX segment; add only Shoonya (not Alice Blue) — Alice Blue's unlimited instrument cap is a meaningful differentiator worth the minimal setup cost.
+
+**References:** `services/ingestion/market_data/adapters/shoonya.py`; `services/ingestion/market_data/adapters/alice.py`; `services/ingestion/market_data/adapters/mcx.py`; ADR-0013 (Superseded); PRB-004; PRB-005; `docs/JUGAAD.md` §Section 12
+
+**Status:** Accepted
+
+---
+
+## ADR-0019 — 28 Signal Types (3 Tier-0 Bonus Signals; supersedes ADR-0016)
+**Date:** 2026-06-05
+**Deciders:** Founder
+
+**Context:** ADR-0016 established 25 signal types as the complete classifier taxonomy. Three additional Tier-0-only signal types have been identified that materially expand Founder intelligence without affecting any public tier: (1) COMMODITY_CORRELATION — MCX commodity OI spike cross-referenced with equity sector options positioning (crude oil OI surge → ONGC/BPCL equity alert); (2) GAMMA_SQUEEZE — real-time Black-Scholes Greek computation identifies strikes where gamma_per_lot exceeds 2× average, indicating a potential gamma squeeze scenario; (3) PRE_EARNINGS_IV — 5-day pre-results IV expansion tracking with implied move computation (ATM straddle / stock price), flagging when IV is below historical pre-earnings percentile. All three are descriptive signals (observe and report, never advise), Tier 0 only, and are computed in the Python enrichment service (not the Rust classifier). They do not change the Paid or Trial signal set. They do not alter any subscriber-facing contracts.
+
+**Decision:** Add COMMODITY_CORRELATION, GAMMA_SQUEEZE, and PRE_EARNINGS_IV as Tier-0-exclusive signal types. All three are emitted from the Python enrichment service as pre-classified `FlowEvent` records with `tier_min=0` (FOUNDER only). The Rust classifier receives and passes through these events without reprocessing (same pattern as YOUTUBE_SENTIMENT). COMMODITY_CORRELATION requires MCX adapter (ADR-0018) to be running. GAMMA_SQUEEZE requires the real-time Greeks calculator to be running (FOUNDER phase). PRE_EARNINGS_IV requires the earnings_iv_tracker module (FOUNDER phase) and `flow.earnings_iv_history` ClickHouse table. All three signals pass through the SEBI advice filter before delivery — signals describe observed data patterns only (B-AI-1 enforced). The advice filter CI battery is extended to cover descriptions of all three new signal types.
+
+**Consequences:** ✅ Founder intelligence expands from 25 to 28 signals — includes unique signals no public platform provides; ✅ COMMODITY_CORRELATION creates cross-asset signal correlation unavailable on any Indian retail platform; ✅ GAMMA_SQUEEZE is a precursor alert to rapid options market moves; ✅ PRE_EARNINGS_IV quantifies whether options are cheap or expensive ahead of results season (descriptive framing only); ✅ Public tiers are unaffected — no Paid or Trial subscriber receives these signals; ⚠️ COMMODITY_CORRELATION depends on MCX data feed being healthy — if MCX adapter fails, signal is suppressed (not emitted) rather than erroring; ⚠️ GAMMA_SQUEEZE requires Greeks computation — only available when option chain greeks are present (Kite or NSE option chain with gamma field); ⚠️ PRE_EARNINGS_IV requires 2+ historical results cycles per stock before percentile becomes meaningful — new stocks in the universe will have low confidence until they have accumulated history.
+
+**Alternatives considered:** Keep 25 signals and add the new types later — defers founder-tier value with no benefit; publish all 3 signals to Tier 1 (paid) — PRE_EARNINGS_IV and GAMMA_SQUEEZE have ToS implications from the broker feeds they rely on; pre-earnings signal as paid-tier feature — increases PRB-004/005 urgency without meaningful monetization benefit at current subscriber count.
+
+**References:** `services/enrichment/commodity_correlation.py`; `services/enrichment/gamma_squeeze.py`; `services/enrichment/earnings_iv_tracker.py`; ADR-0016 (Superseded); ADR-0017; ADR-0018; `docs/FOUNDER_TIER.md` §Pre-Earnings IV Analysis Engine; `docs/FOUNDER_TIER.md` §Real-Time Options Greeks Dashboard
+
+**Status:** Accepted
+
+---
+
+## ADR-0020 — Plan Depth Upgrade (God-Tier ITER-002 Overhaul)
+**Date:** 2026-06-05
+**Deciders:** Founder
+
+**Context:** The ITER-002 plan (India pivot, established via ADR-0008 through ADR-0017) had correct strategic direction but insufficient depth in several dimensions: (1) broker stack was 5-broker, missing two high-value free additions (Shoonya zero-brokerage + Alice Blue unlimited instruments); (2) MCX commodity F&O was referenced in alt-data but not integrated as a first-class data stream; (3) BSE hidden JSON APIs (bulk deals, insider trading, corporate announcements via api.bseindia.com) were undocumented alongside their NSE equivalents; (4) PLAYBOOK steps for FOUNDER phase lacked full technical specs for three distinct god-tier capabilities (real-time Greeks, pre-earnings IV, Thursday expiry automation); (5) ROADMAP.md was a 51-line stub vs the depth of other planning docs. The founder's principle — build the most powerful personal system first, monetize it second — requires the plan to be elaborated at the depth level that makes each implementation step unambiguous. This /flow-begin resets the PLAYBOOK pointer and re-establishes the full plan with maximum depth.
+
+**Decision:** This ADR formalizes the god-tier depth upgrade applied on 2026-06-05:
+1. 7-broker stack (ADR-0018 supersedes ADR-0013)
+2. 28 signal types — 25 core + 3 Tier-0 bonus (ADR-0019 supersedes ADR-0016)
+3. MCX commodity F&O as first-class data stream (CRUDEOIL, GOLD, SILVER, NATURALGAS, COPPER) via KiteAdapter + ShoonyaAdapter MCX segment
+4. BSE hidden JSON APIs integrated alongside NSE hidden APIs (PRB-006 tracks ToS review)
+5. ROADMAP.md: full 588-line rewrite with all phases, workstreams, exit gates, signal matrix, cost table, financial model
+6. PLAYBOOK.md P0.1 expanded: ShoonyaAdapter + AliceBlueAdapter full technical specs added
+7. FOUNDER phase expanded: real-time Greeks calculator, pre-earnings IV analysis engine, Thursday expiry 15-step automation protocol
+8. JUGAAD.md expanded: MCX section, BSE hidden APIs, Playwright Kite login automation, 7-broker comparison table
+9. FOUNDER_TIER.md expanded: MCX intelligence layer, competitive advantage table (vs Sensibull/Opstra/Quantsapp)
+10. PLAYBOOK position confirmed at P0.1 (unchanged — step not yet started)
+11. Open PRB-004 (Shoonya ToS), PRB-005 (Alice Blue ToS), PRB-006 (BSE hidden API ToS)
+12. No phase shift — still P0, still ITER-002, version stays 0.2.0
+
+**Consequences:**
+**Carries forward:** All 16 Done steps from ITER-001 history (S0.0–S3.3); all step definitions from P0.1 through TRIAL.3; all existing Accepted ADRs (ADR-0001–ADR-0012, ADR-0014, ADR-0015, ADR-0017); all key learnings L1–L35 in MEMORY.md.
+**New work added:** ShoonyaAdapter, AliceBlueAdapter, MCXCommodityAdapter implementations; BSE hidden JSON API integration; COMMODITY_CORRELATION, GAMMA_SQUEEZE, PRE_EARNINGS_IV enrichment services; real-time Greeks calculator; earnings_iv_tracker; Thursday expiry automation in FOUNDER phase; PRB-004/005/006 open for ToS review before Paid Tier launch.
+**Phase shift:** None — P0, ITER-002, version 0.2.0.
+**Risk items:** PRB-004/005/006 block Tier 1 paid delivery from new broker feeds and BSE APIs until resolved. Tier 0 founder use proceeds without restriction.
+
+**References:** ADR-0013 (Superseded), ADR-0016 (Superseded), ADR-0018, ADR-0019; `docs/ROADMAP.md`; `docs/PLAYBOOK.md`; `docs/JUGAAD.md`; `docs/FOUNDER_TIER.md`; PRB-004, PRB-005, PRB-006
+
 **Status:** Accepted

@@ -2,7 +2,7 @@
 
 > Indian F&O intelligence. Weekly-expiry-first, email-native, descriptive-only AI context. We don't trade — revenue is subscription.
 
-**Version:** `0.2.0` · **Phase:** P0 — Foundation & Jugaad Stack · **Iteration:** `ITER-002`
+**Version:** `0.2.0` · **Last Release:** `0.1.0` · **Phase:** P0 — Foundation & Jugaad Stack · **Iteration:** `ITER-002`
 
 ## Quick start
 1. Read [`CLAUDE.md`](../CLAUDE.md) — the operating manual.

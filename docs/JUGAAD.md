@@ -1825,7 +1825,7 @@ alice.subscribe(instruments, LiveFeedType.FULL)
 | Angel One | 500 | 10 | No | ₹20/order | Daily |
 | Shoonya | 500+ | 10 | Yes | ₹0 | ~30 days |
 | Alice Blue | Unlimited | 10 | Yes | ₹15/order | Daily |
-| **TOTAL** | **5,000+** | **63+** | **3× redundant** | — | — |
+| Total | **5,000+** | **63+** | **3× redundant** | — | — |
 
 ### Failover Hierarchy (Updated)
 

@@ -4,8 +4,10 @@
 
 > **The 4th brain. Drives `/flow next`.** A flat, ordered list of concrete steps. FLOW reads this to know exactly what to do next, which files to touch, which docs to trigger, and how to commit.
 
-**Owns:** the step catalog + current-step pointer + git conventions &nbsp;•&nbsp; **Version:** `3.0`
-**Project Version:** `0.2.0` &nbsp;•&nbsp; **Iteration:** `ITER-002`
+**Owns:** the step catalog + current-step pointer + git conventions &nbsp;•&nbsp; **Version:** `3.1`
+**Project Version:** `0.2.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan overhaul:** `ADR-0020 (2026-06-05)`
+
+> **ADR-0020 overhaul applied 2026-06-05.** 7-broker stack (ADR-0018), 28 signal types (ADR-0019), MCX commodity F&O, BSE hidden APIs, god-tier FOUNDER features. All step definitions carry forward; P0.1 position confirmed. Open: PRB-004, PRB-005, PRB-006 (new ToS reviews — gate Paid Tier delivery from new data sources).
 
 </div>
 
@@ -16,9 +18,10 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API Layer** |
+| Current Step | **P0.1 — 7-Broker Jugaad Stack + NSE/BSE Hidden APIs + MCX Commodity Adapter** |
 | Branch | `p0/p01-multi-broker-jugaad-stack` |
-| Blocked by | — |
+| Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
+| Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
 ---
 

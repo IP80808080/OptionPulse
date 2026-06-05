@@ -5,8 +5,8 @@
 > **This is the ONE file you talk to.**
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
-**Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.0` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `P0 — Foundation & Jugaad Stack` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Iteration:** `ITER-002`
+**Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
+**Current Phase:** `P0 — Foundation & Jugaad Stack` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
