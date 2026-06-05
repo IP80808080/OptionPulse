@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API + YouTube/Telegram Intel (2026-06-05)
+
+#### Added
+- `services/ingestion/market_data/base.py` rewritten: new `BaseMarketDataAdapter` ABC (`connect`, `get_instruments`, `tick_count`, `name`) for Indian F&O broker adapters
+- `services/ingestion/market_data/registry.py` rewritten: `MultiProviderRegistry` with 7-adapter priority chain, 30-second health-check loop, `mark_unhealthy`, Pushover founder alert, and `get_primary_provider` failover
+- `services/ingestion/market_data/adapters/kite.py` — Zerodha Kite primary: 3 WebSocket connections (3000 instruments), 100ms Valkey dedup, daily OAuth refresh at 07:00 IST via APScheduler
+- `services/ingestion/market_data/adapters/upstox.py` — Upstox v2 failover #1: 200-instrument WebSocket cap, OAuth2 token
+- `services/ingestion/market_data/adapters/dhan.py` — Dhan failover #2: 30-day persistent token (best for unattended)
+- `services/ingestion/market_data/adapters/fyers.py` — Fyers v3 failover #3: 20-level DOM, NSE symbol format conversion
+- `services/ingestion/market_data/adapters/angel.py` — Angel One SmartAPI failover #4: TOTP-scriptable, SNAP_QUOTE mode (includes OI)
+- `services/ingestion/market_data/adapters/shoonya.py` — Shoonya (Finvasia) failover #5: zero brokerage on F&O, MCX segment (CRUDEOIL/GOLD/SILVER/NATURALGAS/COPPER), 30-day token, no WS cap
+- `services/ingestion/market_data/adapters/alice.py` — Alice Blue ANT API failover #6: unlimited WebSocket instruments, MCX support
+- `services/ingestion/market_data/adapters/nse_hidden.py` — NSE undocumented JSON endpoints: option chain, FII/DII, India VIX, PCR, market status; 1 req/3 min rate-limit (Valkey token bucket); session keepalive every 25 min; 401 auto-retry; 429 exponential backoff
+- `services/ingestion/market_data/adapters/youtube_intel.py` — ET Now / Zee Business / CNBC-TV18 / Bloomberg Quint transcript intel: 24-ticker regex, 0.6/0.9 confidence scoring, 15-min market-hours polling, Valkey dedup
+- `services/ingestion/market_data/adapters/telegram_intel.py` — Public Telegram channel monitor (Telethon): operator-pattern regex, ticker extraction, OPERATOR_PATTERN alert to `flow.events`
+- `tests/ingestion/` — 63 unit tests covering all adapters and registry failover logic (63/63 passing)
+- `.gitea/workflows/ci.yml` — new `ingestion-tests` job: pytest on `tests/ingestion/`
+
 ### India Pivot (ITER-002 — 2026-06-05)
 
 #### Strategic

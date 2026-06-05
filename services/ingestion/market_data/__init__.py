@@ -1,25 +1,15 @@
 """
-Market data abstraction layer.
+Indian F&O market data adapters.
 
-Entry points:
-  from services.ingestion.market_data import get_provider, MarketDataProvider
+Entry point:
+  from services.ingestion.market_data import MultiProviderRegistry, BaseMarketDataAdapter
 
-Application code depends only on MarketDataProvider and calls get_provider()
-once at startup. The active vendor is controlled by DATA_VENDOR= in the
-environment. No application code changes are required to swap vendors.
-
-Vendor values:
-  free_stack     — stacked free sources (Polygon.io free + Tradier sandbox +
-                   SEC EDGAR + Alpha Vantage + replay sim). Default for dev.
-  polygon_paid   — Polygon.io paid plans (real-time, dark pool on Advanced)
-  databento      — Databento real-time feeds (TRF + options)
-  intrinio       — Intrinio production feeds
-
-See docs/research/FREE_MARKET_DATA_SOURCES.md for the full vendor analysis.
-See ADR-0006 in docs/DECISIONS.md for the design rationale.
+Register all 7 broker adapters via MultiProviderRegistry, call start_all() to
+begin streaming ticks to Redpanda flow.raw. Use NSEHiddenAdapter for pull-based
+option chain, VIX, FII/DII, and PCR data.
 """
 
-from .base import MarketDataProvider
-from .registry import get_provider
+from .base import BaseMarketDataAdapter
+from .registry import MultiProviderRegistry
 
-__all__ = ["MarketDataProvider", "get_provider"]
+__all__ = ["BaseMarketDataAdapter", "MultiProviderRegistry"]

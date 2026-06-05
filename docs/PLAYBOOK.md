@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.1 — 7-Broker Jugaad Stack + NSE/BSE Hidden APIs + MCX Commodity Adapter** |
-| Branch | `p0/p01-multi-broker-jugaad-stack` |
+| Current Step | **P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline** |
+| Branch | `p0/p02-bhavcopy-pipeline` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -91,7 +91,7 @@
 
 ### Phase P0 — Foundation & Jugaad Stack
 
-#### P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API Layer
+#### P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API Layer ✅ Done (2026-06-05)
 
 **Goal:** Wire all 5 broker APIs simultaneously plus NSE's undocumented JSON endpoints, YouTube transcript intelligence, and Telegram public channel monitoring into a single `MultiProviderRegistry` with auto-failover — this is the entire data acquisition foundation that every subsequent phase depends on.
 

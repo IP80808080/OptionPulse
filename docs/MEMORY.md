@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P0 — Foundation & Jugaad Stack |
-| Current Step | P0.1 — 7-Broker Jugaad Stack + NSE/BSE Hidden APIs + MCX (Pending, not started) |
+| Current Step | P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline (P0.1 Done ✅ 2026-06-05) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

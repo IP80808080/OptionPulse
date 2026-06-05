@@ -18,12 +18,14 @@ EOD only). No OPRA. No paid vendor license. SEBI governs; data is descriptive on
 ┌─────────────────────────────────────────────────────────────────────┐
 │  DATA SOURCES (JUGAAD STACK)                                        │
 │                                                                     │
-│  5 Broker APIs ─────────────────────────────────────────┐          │
-│    Kite WebSocket (primary)                             │          │
-│    Upstox API v2 (failover #1)                          │          │
-│    Dhan API (failover #2)                               ├─→ Multi-Provider │
-│    Fyers API (failover #3)                              │     Registry     │
-│    Angel One SmartAPI (failover #4)                     │          │
+│  7 Broker APIs ─────────────────────────────────────────┐          │
+│    Kite WebSocket (primary, 3 connections × 1000 instr) │          │
+│    Upstox API v2 (failover #1, 200 instruments)         │          │
+│    Dhan API (failover #2, 30-day token)                 ├─→ Multi-Provider │
+│    Fyers API v3 (failover #3, 20-level DOM)             │     Registry     │
+│    Angel One SmartAPI (failover #4, TOTP scriptable)    │          │
+│    Shoonya/Finvasia (failover #5, MCX, zero brokerage)  │          │
+│    Alice Blue ANT (failover #6, unlimited WS instruments)│          │
 │                                                         │          │
 │  NSE Hidden JSON APIs ──────────────────────────────────┤          │
 │    option-chain-indices, fiidiiTradeReact,               │          │
