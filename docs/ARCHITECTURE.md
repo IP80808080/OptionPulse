@@ -1,26 +1,254 @@
-# 🏗 ARCHITECTURE — System Design (What & Why)
+# ARCHITECTURE — System Design (What & Why)
 
 > Owns system design. Links ADRs (INV-3).
 
 ## Overview
+
 Event-driven pipeline, partitioned by symbol: Ingestion → Classifier → Enrichment → Delivery,
 on a durable stream, with ClickHouse (flow) + Postgres (state) + Valkey (hot) + MinIO (cold).
 
+Indian market context: NSE F&O is the primary universe (Nifty 50, Bank Nifty, Nifty Fin Service,
+Nifty Midcap Select, stock F&O). Two permanent data layers: real-time via multi-broker API
+(Kite primary + Upstox/Dhan/Fyers/Angel One failover), EOD via NSE Bhavcopy CSV (public domain).
+Three delivery tiers: FOUNDER TIER (Tier 0 — you, real-time, all signals), PAID TIER (Tier 1 —
+public subscribers, near-real-time, core signals), FREE TRIAL (Tier 2 — 7-day acquisition funnel,
+EOD only). No OPRA. No paid vendor license. SEBI governs; data is descriptive only (ADR-0002).
+
 ```text
-OPRA/TRF → ingestion (py/asyncio) → stream (Redpanda) → classifier (Rust)
-  → ClickHouse (flow.events) → enrichment (IV/earnings/Form4/0DTE + AI narrative)
-  → delivery (filter match → Discord/Telegram/web/API/SMS)
+┌─────────────────────────────────────────────────────────────────────┐
+│  DATA SOURCES (JUGAAD STACK)                                        │
+│                                                                     │
+│  5 Broker APIs ─────────────────────────────────────────┐          │
+│    Kite WebSocket (primary)                             │          │
+│    Upstox API v2 (failover #1)                          │          │
+│    Dhan API (failover #2)                               ├─→ Multi-Provider │
+│    Fyers API (failover #3)                              │     Registry     │
+│    Angel One SmartAPI (failover #4)                     │          │
+│                                                         │          │
+│  NSE Hidden JSON APIs ──────────────────────────────────┤          │
+│    option-chain-indices, fiidiiTradeReact,               │          │
+│    liveanalysis-pcr, allIndices, marketStatus           │          │
+│                                                         │          │
+│  NSE Bhavcopy CSV (EOD, public domain) ─────────────────┤          │
+│  NSE/BSE Bulk & Block Deals (public) ───────────────────┤          │
+│  BSE Insider Disclosures (public XML) ──────────────────┤          │
+│  NSE Corporate Announcements ───────────────────────────┤          │
+│                                                         │          │
+│  YouTube Intel (youtube-transcript-api) ────────────────┤          │
+│    ET Now · Zee Business · CNBC-TV18 · Bloomberg Quint  │          │
+│                                                         │          │
+│  Telegram Intel (Telethon, public channels only) ───────┤          │
+│                                                         │          │
+│  Reddit Sentiment (PRAW) ───────────────────────────────┤          │
+│    r/IndianStreetBets · r/DalalStreetTalks              │          │
+│                                                         │          │
+│  Alternative Data ──────────────────────────────────────┘          │
+│    POSOCO · IMD · NPCI · gem.gov.in · MarineTraffic                │
+└─────────────────────────────────────────────────────────────────────┘
+                               │
+                               ▼
+              ┌─────────────────────────────┐
+              │  MultiProviderRegistry      │
+              │  (failover chain, hot-swap) │
+              └──────────────┬──────────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Redpanda       │
+                    │  flow.raw       │
+                    └────────┬────────┘
+                             │
+                             ▼
+              ┌──────────────────────────────┐
+              │  Classifier (Rust)           │
+              │  25 signal types             │
+              │  lot-size aware, EMA-scored  │
+              └──────────────┬───────────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Redpanda       │
+                    │  flow.events    │
+                    └────────┬────────┘
+                             │
+              ┌──────────────┴───────────────┐
+              │                              │
+              ▼                              ▼
+    ┌──────────────────┐          ┌──────────────────────┐
+    │  ClickHouse sink │          │  Enrichment (Python) │
+    │  (12 tables)     │          │  GEX · Max Pain ·    │
+    └──────────────────┘          │  IV · VIX · FII/DII  │
+                                  │  AI narrative        │
+                                  └──────────┬───────────┘
+                                             │
+                                             ▼
+                                    ┌─────────────────┐
+                                    │  Redpanda       │
+                                    │  flow.enriched  │
+                                    └────────┬────────┘
+                                             │
+                              ┌──────────────┴───────────────┐
+                              │  Delivery Router (3-tier)    │
+                              │                              │
+                  ┌───────────┼───────────────┐             │
+                  ▼           ▼               ▼             │
+           Tier 0          Tier 1          Tier 2           │
+          FOUNDER          PAID          FREE TRIAL         │
+        WhatsApp +      Email +         Email only          │
+         Personal       Public          (EOD only,          │
+        Telegram +      Telegram        7-day limit)        │
+         Desktop        channel                             │
+         (all 25        (filtered,                          │
+        signals,        15-min delay,                       │
+        real-time)      confidence>60)                      │
+              └──────────────┴───────────────┘             │
+
 Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 ```
 
-## Key decisions
-- Licensed OPRA redistribution — see ADR-0001.
-- Descriptive-only AI — see ADR-0002.
+## Key Decisions
+
+- Indian market pivot, no OPRA license needed — see ADR-0008.
+- Descriptive-only AI narratives — see ADR-0002.
 - Append-only compliance + status gating — see ADR-0003.
 - Self-hosted zero-cap stack — see ADR-0004.
-- Three-layer data strategy (dark pool + delayed options) — see ADR-0005.
-- Vendor-agnostic market data abstraction + free stack — see ADR-0006.
-- flow.events ClickHouse schema + Redpanda topic contract — see ADR-0007.
+- Indian two-layer data strategy (live broker API + EOD Bhavcopy) — see ADR-0009.
+- Indian data abstraction layer (multi-broker + NSE direct) — see ADR-0010.
+- flow.events ClickHouse schema + Redpanda topic contract (Indian F&O fields) — see ADR-0007.
+- Frontend-last strategy (backend complete before any frontend work) — see ADR-0011.
+- Free-first strategy (free tier is primary product, paid is enhancement) — see ADR-0012.
+
+---
+
+## JUGAAD Data Architecture
+
+The JUGAAD STACK replicates what commercial platforms spend ₹1–2L/month on, at near-zero cost.
+See `docs/JUGAAD.md` for legal risk analysis and implementation notes for each source.
+
+### MultiProviderRegistry
+
+```text
+services/ingestion/market_data/registry.py
+│
+├── Primary: KiteAdapter (DATA_VENDOR=kite)
+│     WebSocket tick stream (LTP, bid, ask, OI, volume, greeks)
+│     REST snapshots (option chain, instrument master)
+│     Historical candles (60d intraday, 20yr EOD)
+│     Failover trigger: connection drop, auth failure, rate limit
+│
+├── Failover #1: UpstoxAdapter (DATA_VENDOR=upstox)
+│     Upstox API v2 WebSocket — 200 instruments per connection
+│     Automatic promotion when Kite is unavailable
+│
+├── Failover #2: DhanAdapter (DATA_VENDOR=dhan)
+│     Persistent token — no daily re-login required
+│     Useful for unattended overnight sessions
+│
+├── Failover #3: FyersAdapter (DATA_VENDOR=fyers)
+│     Secondary live feed; same normalization interface
+│
+├── Failover #4: AngelOneAdapter (DATA_VENDOR=angel)
+│     SmartAPI; requires TOTP for session renewal
+│
+├── Failover #5: ShoonyaAdapter (DATA_VENDOR=shoonya)
+│     Finvasia Shoonya API — zero brokerage F&O
+│     500+ WebSocket instruments (no stated cap)
+│     MCX segment supported (commodity F&O via same adapter)
+│     Persistent session (30-day token, no daily re-login)
+│
+├── Failover #6: AliceBlueAdapter (DATA_VENDOR=alice)
+│     Alice Blue ANT API — unlimited WebSocket instruments
+│     Broadest instrument coverage in the failover chain
+│     MCX segment supported
+│
+├── Always-on: MCXCommodityAdapter
+│     Kite/Shoonya MCX segment for commodity F&O
+│     Instruments: CRUDEOIL, GOLD, GOLDM, SILVER, NATURALGAS, COPPER
+│     Correlation signals: commodity OI → equity sector context
+│     Runs 9:00 AM - 11:55 PM IST (MCX extended hours)
+│
+├── Always-on: NSEHiddenAPIAdapter
+│     Runs independently alongside any broker adapter
+│     Rate-limited (1 req/3 min per endpoint, polite)
+│     Provides: option chain, FII/DII, PCR, allIndices, VIX, market status
+│
+├── Always-on: BhavCopyAdapter (DATA_VENDOR=nse_free)
+│     Downloads and parses daily F&O Bhavcopy after market close
+│     Normalized to FlowEvent with is_eod=True flag
+│
+├── Always-on: BulkBlockAdapter
+│     NSE + BSE Bulk/Block Deal CSV files (intraday + EOD)
+│     No rate limit — static file downloads
+│
+├── Async: YouTubeIntelAdapter
+│     youtube-transcript-api (MIT license)
+│     Channels: ET Now, Zee Business, CNBC-TV18, Bloomberg Quint
+│     Extracts: ticker mentions, analyst calls, price targets
+│     Produces YOUTUBE_SENTIMENT events to flow.raw
+│
+├── Async: TelegramIntelAdapter
+│     Telethon library, public channels only (legal)
+│     Produces TELEGRAM_MENTION events to flow.raw
+│     Requires: TELEGRAM_API_ID + TELEGRAM_API_HASH (free, my.telegram.org)
+│
+└── Async: RedditSentimentAdapter
+      PRAW library, r/IndianStreetBets + r/DalalStreetTalks
+      Produces REDDIT_MENTION context events
+      Free tier: 100 requests/minute
+```
+
+### NSE Hidden JSON API Endpoints
+
+All endpoints are at `https://www.nseindia.com/api/`. These are publicly accessible, used by
+dozens of OSS projects (nsepython, nsetools, nsepy). No authentication required beyond a session
+cookie obtained from an initial GET to `nseindia.com`.
+
+| Endpoint | Path | Data | Rate |
+|---|---|---|---|
+| Option chain | `/option-chain-indices?symbol=NIFTY` | Full option chain OI/LTP/greeks | 1 req/3 min |
+| FII/DII trade | `/fiidiiTradeReact` | Daily FII + DII net flows | 1 req/3 min |
+| PCR data | `/liveanalysis-pcr-allcombined` | Put/call ratio by symbol | 1 req/3 min |
+| All indices | `/allIndices` | India VIX + all index LTPs | 1 req/3 min |
+| Market status | `/marketStatus` | Exchange open/close status | 1 req/10 min |
+| Bhavcopy F&O | (static URL, post-close) | Full EOD F&O OI/price/volume | 1×/day |
+
+**Required headers:**
+
+```python
+headers = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+    "Referer": "https://www.nseindia.com/",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive",
+}
+# Session cookie obtained via:
+# session = requests.Session()
+# session.get("https://www.nseindia.com", headers=headers, timeout=10)
+```
+
+### Alternative Data Sources
+
+| Source | Data | Proxy signal |
+|---|---|---|
+| POSOCO (power.gov.in) | Daily electricity generation by regional grid | Industrial activity → metals, cement, power stocks |
+| IMD (imd.gov.in) | Monsoon rainfall data | Agriculture stocks, FMCG rural sentiment |
+| MarineTraffic (free tier) | Ship movements at Indian ports | Adani Ports, JSW Steel, NMDC volumes |
+| FlightRadar24 (free tier) | Indian domestic aviation traffic | IndiGo, SpiceJet load factor proxy |
+| NPCI UPI stats (npci.org.in) | Monthly UPI transaction volumes | Fintech, payments sector sentiment |
+| gem.gov.in | Government procurement tenders awarded | Infra, defence, IT services order flow |
+
+### Free API Tier Multiplier
+
+Where free tier has per-account call limits, multiple free accounts are used legally:
+
+| Provider | Per account | 3 accounts | Usage |
+|---|---|---|---|
+| Alpha Vantage | 5 calls/min, 500/day | 15 calls/min, 1500/day | Earnings calendar, fundamentals |
+| Twelve Data | 800/day | 2400/day | Historical option chains |
+| Finnhub | 60 calls/min | 180 calls/min | Corporate events, insider data |
+
+---
 
 ## Stream Topics (Redpanda)
 
@@ -28,157 +256,531 @@ Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 |---|---|---|---|---|
 | `flow.raw` | Ingestion service (Python) | Classifier (Rust) | No limit | JSON `RawEvent` (proto-compatible shape) |
 | `flow.events` | Classifier (Rust) | ClickHouse sink, Enrichment | 7 days | JSON `FlowEvent` (proto-compatible shape) |
+| `flow.enriched` | Enrichment service (Python) | Delivery | 7 days | JSON `EnrichedEvent` |
 
-Schema contract: `proto/flow.proto`. JSON used in lieu of generated protoc code until codegen is wired in (see `services/ingestion/transform.py`). See ADR-0007 for engine/partition/ordering rationale.
+Schema contract: `proto/flow.proto`. JSON used in lieu of generated protoc code until codegen
+is wired in (see `services/ingestion/transform.py`). See ADR-0007 for engine/partition/ordering
+rationale and Indian F&O field additions.
+
+---
+
+## All 25 Signal Types
+
+Classified by the Rust classifier from `flow.raw` events. Each signal maps to one of the 25 types;
+`SINGLE` is the catch-all for unclassified events.
+
+### OI & Positioning Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 1 | **OI_SPIKE** | OI addition > 5× 5-day average OI addition for that strike | Bhavcopy / Kite OI feed |
+| 2 | **OI_VELOCITY** | OI adding at > 1 lakh contracts/minute (urgent intraday) | Kite WebSocket (live only) |
+| 3 | **OI_DRAIN** | OI falling at > 2× 5-day average drain rate (position unwinding) | Bhavcopy / Kite OI |
+| 4 | **PCR_EXTREME** | Put/Call Ratio < 0.5 (extreme call skew) or > 1.5 (extreme put skew) | NSE hidden API / Kite |
+| 5 | **PCR_TREND** | PCR moves from neutral zone (0.6–1.2) to extreme in < 30 minutes | NSE hidden API |
+
+### Order Flow Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 6 | **SWEEP** | ≥ 3 rapid fills across different strikes/expiries of same underlying within 60 seconds | Kite WebSocket |
+| 7 | **BLOCK_DEAL** | Trade in block deal window (8:45–9:00 AM IST), notional ≥ ₹5 Cr or lot-normalized score ≥ 5× EMA | NSE/BSE Bulk-Block CSV |
+| 8 | **BULK_DEAL** | Single transaction > 0.5% of total shares of a listed company | NSE/BSE Bulk-Block CSV |
+
+### GEX (Gamma Exposure) Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 9 | **GEX_FLIP** | Net GEX crosses zero (dealer gamma regime change) | Computed from option chain |
+| 10 | **GEX_EXTREME** | Net GEX at 52-week high (positive) or low (negative) | Computed from option chain |
+
+### Max Pain Signal
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 11 | **MAX_PAIN_DIVERGENCE** | Spot price > 200 points from max pain strike for Nifty/BankNifty | Computed from option chain |
+
+### Volatility Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 12 | **INDIA_VIX_SPIKE** | India VIX rises > 10% in 15 minutes | NSE allIndices API |
+| 13 | **INDIA_VIX_THRESHOLD** | India VIX crosses 15, 20, or 25 (regime threshold crossings) | NSE allIndices API |
+| 14 | **IV_PERCENTILE_EXTREME** | IV rank > 80% or < 20% for index options (vs 30-day IV history) | Kite greeks / computed |
+
+### Options Writing / Unwinding Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 15 | **PUT_WRITING** | PE OI adding AND PE premium rising simultaneously (support being written) | Kite WebSocket + option chain |
+| 16 | **CALL_WRITING** | CE OI adding AND CE premium rising simultaneously (resistance being sold) | Kite WebSocket + option chain |
+| 17 | **SHORT_COVER** | OI falling AND price rising (short sellers buying back) | Kite WebSocket + OI |
+| 18 | **LONG_UNWIND** | OI falling AND price falling (longs exiting) | Kite WebSocket + OI |
+
+### Institutional Flow Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 19 | **FII_CAPITULATION** | FII net sell > ₹3,000 Cr in a single trading day | NSE FII/DII API / SEBI FPI stats |
+| 20 | **FII_ACCUMULATION** | FII net buy > ₹2,000 Cr on a day when index is down | NSE FII/DII API / SEBI FPI stats |
+| 21 | **INSIDER_BUY** | Director or promoter purchases company stock (from BSE insider disclosures) | BSE insider XML |
+| 22 | **DELIVERY_SPIKE** | Delivery % > 2× 30-day average for the equity leg (institutional accumulation) | Bhavcopy delivery data |
+| 23 | **SECTOR_ROTATION** | FII simultaneously net-selling one NSE sector while net-buying another | NSE FII/DII + sector mapping |
+
+### Expiry & Intelligence Signals
+
+| # | Signal | Threshold / Formula | Source |
+|---|---|---|---|
+| 24 | **EXPIRY_SETUP** | Unusual OI or PCR extreme in 24 hours before Thursday expiry (BankNifty Wed night / Nifty Thu) | Kite + option chain |
+| 25 | **YOUTUBE_SENTIMENT** | ET Now / Zee Business / CNBC-TV18 transcript contains NSE symbol + analyst call + catalyst | YouTube transcript API |
+
+---
+
+## GEX Calculator
+
+Gamma Exposure (GEX) measures the net dealer gamma position. When dealers are net long gamma
+(positive GEX), they suppress volatility by selling into rallies and buying dips. When net short
+gamma (negative GEX), they amplify moves. The GEX flip from positive to negative is a regime
+change signal.
+
+**Formula:**
+
+```
+GEX_per_strike = gamma_i × OI_i × lot_size_i × (spot²/100)
+
+  where:
+    gamma_i   = option gamma at strike i (from Kite greeks or Black-Scholes)
+    OI_i      = open interest in contracts at strike i
+    lot_size_i = NSE lot size for the underlying (e.g., 75 for Nifty, 30 for BankNifty)
+    spot       = current index level
+
+Net GEX = Σ(GEX_CE_i) - Σ(GEX_PE_i)   for all strikes i in the option chain
+
+  Call options: dealers sold calls → dealers are short gamma → subtract
+  Put options:  dealers sold puts → dealers are long gamma → add
+  
+  Convention: positive net GEX = dealer long gamma (vol suppression)
+              negative net GEX = dealer short gamma (vol amplification)
+```
+
+**Implementation:**
+
+- Computed every 3 minutes from each full NSE option chain snapshot
+- Stored in `flow.gex_snapshots` ClickHouse table
+- `GEX_FLIP`: previous snapshot net GEX sign ≠ current snapshot net GEX sign
+- `GEX_EXTREME`: current |net GEX| >= 90th percentile of rolling 52-week GEX history
+- Requires option greeks; for free tier (no Kite), Black-Scholes greeks are computed
+  in-process from the NSE option chain prices (spot, strike, TTM, estimated IV)
+
+---
+
+## ClickHouse Tables (flow schema)
+
+All tables use `MergeTree` engine on single-node; deferred to `ReplicatedMergeTree` at P5/K3s scale.
+Partitioned by `toYYYYMM(ts)` (monthly partitions) unless noted. See `context/technical/06-DATA-MODEL.md`
+for full DDL.
+
+| Table | Engine | Ordered By | TTL | Purpose |
+|---|---|---|---|---|
+| `flow.events` | MergeTree | `(underlying_index, ts)` | 3 years | All classified signal events, 25 types |
+| `flow.daily_summary` | SummingMergeTree (MV) | `(underlying_index, date, signal_type)` | 3 years | Per-ticker daily aggregates (fast query) |
+| `flow.bhavcopy_daily` | MergeTree | `(symbol, date)` | 5 years | NSE Bhavcopy EOD: OHLCV, OI, delivery % |
+| `flow.oi_snapshots` | MergeTree | `(underlying_index, strike, expiry, ts)` | 90 days | Live OI every 3 min from NSE option chain |
+| `flow.gex_snapshots` | MergeTree | `(underlying_index, ts)` | 1 year | GEX per strike + net GEX, every 3 min |
+| `flow.max_pain_history` | MergeTree | `(underlying_index, expiry, ts)` | 1 year | Max pain strike computed per option chain snapshot |
+| `flow.fii_dii_daily` | MergeTree | `(date, segment)` | 5 years | FII + DII net equity + derivative flows |
+| `flow.alternative_data` | MergeTree | `(source, ts)` | 2 years | POSOCO, IMD, NPCI, gem.gov.in ingested rows |
+| `flow.youtube_mentions` | MergeTree | `(symbol, ts)` | 1 year | YouTube transcript intelligence events |
+| `flow.telegram_mentions` | MergeTree | `(channel, symbol, ts)` | 90 days | Telegram public channel mention events |
+| `flow.pcr_history` | MergeTree | `(underlying_index, ts)` | 1 year | PCR time series for trend detection |
+| `flow.iv_history` | MergeTree | `(underlying_index, expiry, ts)` | 1 year | ATM IV for IV percentile computation |
+
+### flow.events Indian F&O Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `signal_type` | LowCardinality(String) | One of the 25 signal type names (e.g. `OI_SPIKE`) |
+| `underlying_index` | LowCardinality(String) | `NIFTY`, `BANKNIFTY`, `FINNIFTY`, `MIDCPNIFTY`, or stock symbol |
+| `lot_size` | UInt32 | NSE lot size for the contract |
+| `expiry_series` | LowCardinality(String) | `weekly` or `monthly` |
+| `expiry_date` | Date | Contract expiry date |
+| `strike` | Float64 | Strike price in INR |
+| `option_type` | LowCardinality(String) | `CE` (call) or `PE` (put) |
+| `is_index` | Bool | True for index options, False for stock F&O |
+| `oi_change` | Float64 | OI change vs prior session |
+| `oi_5d_avg` | Float64 | 5-day average OI addition (denominator for OI_SPIKE) |
+| `pcr` | Float64 | Put/call ratio for underlying at event time |
+| `delivery_pct` | Float64 | Delivery % from Bhavcopy (equity leg) |
+| `gex_net` | Float64 | Net GEX at time of signal (0 if not applicable) |
+| `max_pain_strike` | Float64 | Max pain strike at time of signal |
+| `india_vix` | Float64 | India VIX reading at time of signal |
+| `confidence` | Float32 | Classifier confidence 0.0–1.0 |
+| `tier_mask` | UInt8 | Bitmask: bit 0 = FOUNDER, bit 1 = PAID, bit 2 = TRIAL |
+| `narrative` | String | Descriptive AI narrative (filled by enrichment; never directive) |
+| `is_eod` | Bool | True if sourced from Bhavcopy (not real-time) |
+
+---
 
 ## Classifier Service (`services/classifier/`)
 
-Rust binary (`op-classifier`) that consumes `flow.raw`, scores and classifies each event, and publishes to `flow.events`. Pure-Rust Kafka client (`rskafka`) — no C/cmake dependencies.
+Rust binary (`op-classifier`). Consumes `flow.raw`, scores and classifies each event against the
+25 signal type rules, emits to `flow.events`. Pure-Rust Kafka client (`rskafka`) — no C/cmake.
 
-**Classification logic (sweep/block/single):**
-- **BLOCK:** `premium_usd ≥ $500k` (absolute) OR normalizer score ≥ 5× ticker EMA
-- **SWEEP:** contracts ≥ 50 AND side_confidence ≥ 0.35 AND normalizer score ≥ 1.5×
-- **SINGLE:** everything else
+**Classification logic:**
 
-**Side detection:** inferred from mid-market price vs. trade price at bid/ask spread time.
+- **OI_SPIKE / OI_DRAIN / OI_VELOCITY**: OI threshold comparison against per-strike 5-day EMA.
+- **PCR_EXTREME / PCR_TREND**: PCR value from NSE hidden API or option chain snapshot vs thresholds.
+- **SWEEP**: Time-window scan — ≥ 3 fills across strikes/expiries of same underlying within 60s.
+- **BLOCK_DEAL / BULK_DEAL**: Notional or share-fraction threshold from bulk/block deal feed.
+- **GEX_FLIP / GEX_EXTREME**: Computed in enrichment, not classifier (requires full chain snapshot).
+- **MAX_PAIN_DIVERGENCE**: Computed in enrichment (requires full option chain + max pain calc).
+- **INDIA_VIX_SPIKE / INDIA_VIX_THRESHOLD**: VIX delta or threshold comparison.
+- **IV_PERCENTILE_EXTREME**: IV rank against 30-day IV history.
+- **PUT_WRITING / CALL_WRITING**: OI direction + premium direction concordance check.
+- **SHORT_COVER / LONG_UNWIND**: OI direction + price direction discordance check.
+- **FII_CAPITULATION / FII_ACCUMULATION**: FII net daily flow vs threshold (₹3000 Cr / ₹2000 Cr).
+- **INSIDER_BUY**: Any insider purchase from BSE disclosure feed.
+- **DELIVERY_SPIKE**: Delivery % vs 30-day delivery average.
+- **SECTOR_ROTATION**: FII net sell in sector A + FII net buy in sector B in same session.
+- **EXPIRY_SETUP**: OI or PCR extreme detected within 24h window before Thursday expiry.
+- **YOUTUBE_SENTIMENT**: Ticker mention + analyst qualifier in transcript.
+- **SINGLE**: All events not matching any of the above (catch-all).
 
-**Per-ticker normalisation:** exponential moving average (α=0.1) of `premium_usd` per ticker. Warm-up requires 5 samples; returns neutral score (1.0) until then. Makes block/sweep thresholds scale with ticker liquidity — a $100k trade is routine on SPY but significant on a small-cap.
+**Per-underlying normalization:** EMA (alpha=0.1) of notional per underlying. Warm-up requires
+5 samples; returns neutral score (1.0) until then. Ensures a 100-lot Nifty trade is scored
+differently from a 100-lot small-cap stock.
 
-**Downstream stubs:** `iv_percentile = 0.0` and `narrative = ""` are placeholders filled by enrichment (S2.1 and S2.2 respectively). `open_close = "unknown"` until open-interest data is available.
+**`tier_mask` assignment:**
+- FOUNDER (bit 0): all signals, always set.
+- PAID (bit 1): set if `confidence >= 0.60` AND signal type is in the PAID tier allowlist AND `!is_eod` or `is_eod` per signal rules.
+- TRIAL (bit 2): set if `confidence >= 0.80` AND `is_eod == true` AND `underlying_index IN ('NIFTY','BANKNIFTY')`.
+
+---
+
+## Enrichment Service (`services/enrichment/`)
+
+Python asyncio service. Consumes `flow.events`, enriches each event, publishes `EnrichedEvent`
+to `flow.enriched`.
+
+**Enrichment pipeline:**
+
+| Enricher | Source | Data added |
+|---|---|---|
+| OI enricher | Bhavcopy + Kite OI | `oi_change`, `oi_5d_avg`, open/close flag |
+| GEX enricher | NSE option chain (every 3 min) | `gex_net`, `gex_per_strike`, flip/extreme detection |
+| Max pain enricher | NSE option chain (every 3 min) | `max_pain_strike`, `max_pain_divergence_pts` |
+| IV enricher | Kite greeks / Black-Scholes | `iv_percentile` vs 30-day IV history |
+| PCR enricher | NSE hidden API | `pcr`, `pcr_signal`, `pcr_trend_15m` |
+| VIX enricher | NSE allIndices API | `india_vix`, `vix_percentile`, `vix_delta_15m` |
+| Corporate enricher | NSE announcements | Upcoming earnings, results, board meetings within 7 days |
+| FII/DII enricher | NSE FII/DII API + SEBI FPI stats | Net flow context, FII activity classification |
+| Bulk/Block enricher | NSE/BSE CSV | Recent bulk/block activity for same underlying (7 days) |
+| Insider enricher | BSE insider disclosures | Insider buy/sell activity in prior 30 days |
+| YouTube enricher | flow.youtube_mentions | Recent analyst mentions for same symbol |
+| Telegram enricher | flow.telegram_mentions | Telegram channel activity for same symbol |
+| AI narrative | Gemma/Llama (Ollama local) or Groq (free) | Descriptive narrative — never directive (ADR-0002) |
+
+**AI narrative guardrail (ADR-0002, SEBI-framed):** Narrative describes observed data — OI buildup,
+strike activity, PCR shift — and never predicts direction, names targets, or uses terms like
+"bullish", "bearish", "smart money", "target", "buy", "sell". Deterministic word-list filter
+(`services/advice_filter/`) blocks any directive language before publish. This is a hard
+compliance requirement under SEBI IA Regulations 2013 and SEBI RA Regulations 2014.
+
+---
+
+## Three-Tier Delivery Architecture
+
+### Tier 0 — FOUNDER TIER (you, the developer)
+
+The maximum-power configuration. All data, all signals, no restrictions, sub-500ms latency.
+
+| Parameter | Value |
+|---|---|
+| Signals | All 25 signal types |
+| Data source | All 5 broker APIs simultaneously + NSE hidden APIs |
+| Latency | Sub-500ms (WebSocket) |
+| Channels | Personal WhatsApp + Personal Telegram bot + Desktop (Pushover) |
+| Filters | None — receive everything |
+| Identified by | `FOUNDER_USER_IDS` env var (comma-separated internal user IDs) |
+
+**Channel stack for FOUNDER TIER:**
+1. **Personal Telegram bot** — `TelegramChannel` with personal `chat_id`. Instant.
+2. **Desktop notification** — Pushover API (`PUSHOVER_USER_KEY`, `PUSHOVER_APP_TOKEN`). Sub-second.
+3. **WhatsApp** — Twilio WhatsApp Business API (`WHATSAPP_ACCOUNT_SID`, `WHATSAPP_AUTH_TOKEN`).
+
+**Founder terminal** (`services/terminal/`) — Rich-library Python CLI dashboard:
+- Live panels: OI heatmap by strike, signal feed (real-time), FII/DII net flow bar, India VIX gauge, PCR dial
+- WebSocket consumer subscribed to `flow.enriched` Redpanda topic
+- Keyboard shortcuts: filter by underlying, signal type, toggle enrichment depth
+- Run: `python -m services.terminal` (docker-compose profile: `founder`)
+
+### Tier 1 — PUBLIC PAID TIER (₹499–999/month)
+
+Near-real-time, core signals, confidence-filtered.
+
+| Parameter | Value |
+|---|---|
+| Signals | Core 12 signals (see matrix below) |
+| Data source | Kite WebSocket (single broker, via OptionPulse's account) |
+| Latency | ~15 minutes delay on options tick data |
+| Channels | Email (Listmonk transactional) + Public Telegram channel |
+| Filters | Custom filters allowed (limited) |
+| Confidence gate | `confidence >= 0.60` |
+| Billing | Razorpay subscription (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`) |
+
+### Tier 2 — FREE TRIAL (7 days only, then hard paywall)
+
+EOD signals only, Nifty + BankNifty only, top 3 signals/day, acquisition funnel.
+
+| Parameter | Value |
+|---|---|
+| Signals | EOD-sourced only: OI_SPIKE, BULK_DEAL, BLOCK_DEAL |
+| Underlyings | NIFTY and BANKNIFTY only |
+| Max signals/day | Top 3 by confidence |
+| Channels | Email only (Listmonk daily digest) — no Telegram |
+| Filters | None — fixed default filter |
+| Confidence gate | `confidence >= 0.80` |
+| Duration | 7 days from signup, then hard paywall via Postgres `trial_expires_at` |
+
+---
+
+## Signal-to-Tier Matrix
+
+| # | Signal | FOUNDER | PAID | FREE TRIAL |
+|---|---|---|---|---|
+| 1 | OI_SPIKE | Yes (real-time) | Yes (EOD+RT) | Yes (EOD, NIFTY+BN only) |
+| 2 | OI_VELOCITY | Yes | Yes | No |
+| 3 | OI_DRAIN | Yes | Yes | No |
+| 4 | PCR_EXTREME | Yes (real-time) | Yes (15-min delay) | No |
+| 5 | PCR_TREND | Yes | No | No |
+| 6 | SWEEP | Yes | No | No |
+| 7 | BLOCK_DEAL | Yes | Yes (T+0) | Yes (EOD, NIFTY+BN only) |
+| 8 | BULK_DEAL | Yes | Yes (T+0) | Yes (EOD, NIFTY+BN only) |
+| 9 | GEX_FLIP | Yes | No | No |
+| 10 | GEX_EXTREME | Yes | No | No |
+| 11 | MAX_PAIN_DIVERGENCE | Yes | Yes (expiry day only) | No |
+| 12 | INDIA_VIX_SPIKE | Yes | Yes | No |
+| 13 | INDIA_VIX_THRESHOLD | Yes | Yes | No |
+| 14 | IV_PERCENTILE_EXTREME | Yes | Yes | No |
+| 15 | PUT_WRITING | Yes | Yes | No |
+| 16 | CALL_WRITING | Yes | Yes | No |
+| 17 | SHORT_COVER | Yes | Yes | No |
+| 18 | LONG_UNWIND | Yes | Yes | No |
+| 19 | FII_CAPITULATION | Yes | Yes | No |
+| 20 | FII_ACCUMULATION | Yes | Yes | No |
+| 21 | INSIDER_BUY | Yes | Yes (weekly digest) | No |
+| 22 | DELIVERY_SPIKE | Yes | Yes (EOD) | No |
+| 23 | SECTOR_ROTATION | Yes | No | No |
+| 24 | EXPIRY_SETUP | Yes | Yes (Thu only) | No |
+| 25 | YOUTUBE_SENTIMENT | Yes | No | No |
+
+---
+
+## Delivery Service (`services/delivery/`)
+
+Python asyncio service. Consumes `EnrichedEvent` JSON from `flow.enriched`, checks `tier_mask`,
+applies per-tier `AlertFilter`, fans out to tier-appropriate channels.
+
+**Routing logic:**
+
+```python
+if event.user_id in FOUNDER_USER_IDS:
+    route → TelegramChannel(personal) + PushoverChannel + WhatsAppChannel
+elif user.tier == PAID and not trial_expired:
+    route → ListmonkChannel(transactional) + TelegramPublicChannel
+    apply: confidence >= 0.60, 15-min timestamp gate, PAID signal allowlist
+elif user.tier == TRIAL and not trial_expired:
+    route → ListmonkChannel(daily_digest)
+    apply: is_eod==True, underlying IN (NIFTY, BANKNIFTY), top 3 by confidence, confidence >= 0.80
+else:
+    route → hard paywall (no delivery)
+```
+
+**Filter model (`AlertFilter`):**
+
+- `underlyings` — allowlist of underlying symbols
+- `signal_types` — allowlist of the 25 signal type names
+- `option_types` — allowlist of `CE`/`PE` (empty = both)
+- `expiry_series` — `weekly`, `monthly`, or empty (both)
+- `min_confidence` — minimum classifier confidence (tier default or custom)
+- `is_index_only` — restrict to index F&O only
+- `is_eod_only` — if true, only pass Bhavcopy-sourced events
+- `max_per_day` — daily signal cap (Trial = 3, Paid = unlimited, Founder = unlimited)
+
+**Channel implementations:**
+
+| Channel | Class | Transport |
+|---|---|---|
+| Personal Telegram | `TelegramChannel` | Bot API, `TELEGRAM_CHAT_ID` = personal chat |
+| Public Telegram | `TelegramPublicChannel` | Bot API, `TELEGRAM_PUBLIC_CHANNEL_ID` = public channel |
+| Email | `ListmonkChannel` | HTTP POST to Listmonk `/api/tx` |
+| Desktop | `PushoverChannel` | Pushover HTTP API |
+| WhatsApp | `WhatsAppChannel` | Twilio WhatsApp Business API |
+
+Non-blocking: a failing channel send is logged and skipped. Channels are retried once with
+exponential backoff before being marked failed for that event.
+
+**Listmonk integration:**
+- Daily digest template: top signals, OI summary, bulk/block highlights, India VIX.
+- Real-time template: single event card with underlying, strike, signal type, OI change, narrative.
+- Trial users: daily digest only (scheduled, not event-driven).
+- Paid users: real-time transactional emails per matched filter.
+
+---
+
+## Auth Service (`services/api/auth/`)
+
+Authentik is the primary identity provider (docker-compose: `authentik` + `authentik-worker`, port 9100).
+
+**Components:**
+
+- `AuthentikClient` — OIDC authorization code flow; exchanges codes for tokens; fetches user claims via `/application/o/userinfo/`; introspects tokens. Fail-closed on error.
+- `DiscordOAuth` — OAuth2 for linking Discord account to an already-authenticated Authentik user. Discord is not the primary IdP. Resolves both new unique-username format and legacy `user#1234`.
+- `SessionStore` — Postgres persistence for `users` and `linked_identities`.
+
+**Postgres tables:**
+
+- `users` — keyed on Authentik subject (`user_id`); stores email, username, tier, `trial_expires_at`.
+- `linked_identities` — one row per `(user_id, provider)` pair; UNIQUE constraint prevents duplicate links.
+- `status_attestations` — append-only subscriber status audit (B-CMP-2).
+- `audit_log` — append-only event audit (B-CMP-2).
+
+---
+
+## Components
+
+| Component | Tech | Notes |
+|---|---|---|
+| Ingestion | Python asyncio | MultiProviderRegistry: 7-broker stack (Kite primary + 6 failover brokers incl. Shoonya/AliceBlue) + MCX commodity adapter + NSE hidden APIs + YouTube/Telegram/Reddit adapters |
+| Classifier | Rust | 25 signal types; lot-size aware; per-underlying EMA normalisation; `tier_mask` assignment |
+| Enrichment | Python | GEX + max pain + OI/IV/PCR/VIX/corporate/FII + YouTube/Telegram context + descriptive AI narrative |
+| Delivery | Python | 3-tier routing (FOUNDER/PAID/TRIAL); multi-channel fan-out; idempotent; Razorpay billing gate |
+| Founder terminal | Python (Rich) | Live CLI dashboard; Redpanda WebSocket consumer; OI heatmap, signal feed, FII/DII, VIX, PCR panels |
+| State | PostgreSQL | users, billing, trial expiry, append-only compliance tables |
+| Flow store | ClickHouse | 12 MergeTree tables; partitioned by month; ordered by (underlying_index, ts) |
+| Email | Listmonk (self-hosted) | Daily digest (Trial) + real-time transactional (Paid) + Founder digest |
+| Hot cache | Valkey | NSE API response cache, dedup windows, rate limit counters |
+| Cold storage | MinIO | Raw event archive, Bhavcopy archive, replay buffer |
+| Stream | Redpanda | flow.raw → flow.events → flow.enriched; Kafka-compatible |
+| Auth / SSO | Authentik | OIDC provider; Discord linking; session management |
+| Metrics | Prometheus + Grafana | Pipeline throughput, signal counts, classifier latency, delivery success rates |
+| Logs | Loki | Aggregated logs from all services |
+| CI | Gitea Actions | Self-hosted; zero metered minutes |
+
+---
+
+## SEBI Compliance (replaces OPRA compliance)
+
+| Guardrail | Rule | Enforcement |
+|---|---|---|
+| Descriptive-only AI | SEBI IA Regs 2013 — data product, NOT investment adviser | `advice_filter` service; deterministic word-list block |
+| No research report framing | SEBI RA Regs 2014 — narratives describe data, not analyse securities | Prompt template; filter block |
+| Append-only audit | ADR-0003 — `status_attestations` + `audit_log` never UPDATE/DELETE | Postgres trigger + CI lint |
+| Subscriber gating | ADR-0003 — tier enforced at delivery layer via `tier_mask` + Postgres tier field | `subscriber_status` check at delivery |
+| Trial expiry | `trial_expires_at` in Postgres; hard paywall at 7 days | Checked at every delivery routing decision |
+| No standing credentials | ADR-0004 — secrets via secret manager | CI secret scan |
+
+NSE Bhavcopy: public domain — no redistribution license required.
+Zerodha Kite API: personal and commercial use permitted per Zerodha ToS for subscribers.
+NSE Hidden APIs: used by dozens of OSS projects; publicly accessible; no auth required.
+
+---
+
+## Docker Compose Services
+
+All services self-hosted in Docker — zero metered caps (ADR-0004).
+
+| Service | Image | Purpose |
+|---|---|---|
+| postgres | postgres:16-alpine | Relational state: users, billing, trial expiry, compliance tables |
+| clickhouse | clickhouse-server:24-alpine | 12-table flow event time-series store |
+| valkey | valkey:8-alpine | Hot cache (NSE API TTL), dedup windows, rate limit counters |
+| redpanda | redpandadata/redpanda | Kafka-compatible stream (flow.raw / flow.events / flow.enriched) |
+| minio | minio/minio | S3-compatible cold storage (Bhavcopy archive, raw feed, replay) |
+| listmonk | listmonk/listmonk | Self-hosted email: daily digest (Trial) + transactional (Paid) |
+| prometheus | prom/prometheus | Metrics scrape + storage |
+| grafana | grafana-oss | Dashboards: signal volume, OI heatmap, classifier confidence, delivery rates |
+| loki | grafana/loki | Log aggregation |
+| authentik | goauthentik/server | Identity provider + SSO (server + worker), port 9100 |
+| gitea | gitea/gitea | Self-hosted Git + Gitea Actions CI |
+| ollama | ollama/ollama | Local LLM runtime for AI narrative generation (Llama3 / Gemma) |
+
+Port notes: MinIO S3 API on `9002` (avoids ClickHouse native TCP on 9000).
+Listmonk default on `9003` (avoids MinIO). Authentik on `9100`.
+
+### Key Environment Variables
+
+```env
+# Broker APIs (5-broker jugaad stack)
+KITE_API_KEY=           KITE_API_SECRET=
+UPSTOX_API_KEY=         UPSTOX_SECRET=
+DHAN_CLIENT_ID=         DHAN_TOKEN=
+FYERS_CLIENT_ID=        FYERS_SECRET=
+ANGEL_API_KEY=          ANGEL_CLIENT_ID=       ANGEL_TOTP_SECRET=
+
+# Broker APIs — Extended jugaad stack
+SHOONYA_USER=           SHOONYA_PASSWORD=      SHOONYA_TOTP_SECRET=
+ALICE_USER_ID=          ALICE_API_KEY=         ALICE_PASSWORD=
+
+# MCX Commodity F&O
+MCX_BROKER=kite         # or shoonya — which broker to use for MCX segment
+
+# Intelligence adapters
+TELEGRAM_API_ID=        TELEGRAM_API_HASH=
+YOUTUBE_CHANNEL_IDS=UC...,...   # comma-separated YouTube channel IDs
+
+# Delivery channels — Founder Tier
+FOUNDER_USER_IDS=       # comma-separated internal user IDs
+TELEGRAM_CHAT_ID=       # personal Telegram chat ID
+PUSHOVER_USER_KEY=      PUSHOVER_APP_TOKEN=
+WHATSAPP_ACCOUNT_SID=   WHATSAPP_AUTH_TOKEN=
+
+# Delivery channels — Paid/Trial Tier
+TELEGRAM_PUBLIC_CHANNEL_ID=
+LISTMONK_URL=           LISTMONK_USERNAME=     LISTMONK_PASSWORD=
+
+# Billing
+RAZORPAY_KEY_ID=        RAZORPAY_KEY_SECRET=
+
+# AI narrative
+AI_MODE=ollama          # or "groq"
+GROQ_API_KEY=           # if AI_MODE=groq
+OLLAMA_MODEL=llama3.2
+
+# Data source selection
+DATA_VENDOR=kite        # or "nse_free" for EOD-only mode
+```
+
+---
 
 ## Market Data Abstraction Layer
 
 ```text
 DATA_VENDOR env var
-     │
-     ▼
+     |
+     v
 services/ingestion/market_data/registry.py  ← single swap point
-     │  get_provider() → MarketDataProvider (protocol)
-     │
-     ├── free_stack (default)
-     │     ├── options:    Polygon.io free (15-min delayed) → Tradier sandbox fallback
-     │     ├── equities:   Polygon.io free → Alpaca free fallback
-     │     ├── dark_pool:  Replay simulation (is_simulated=True — no free per-print source)
-     │     ├── form4:      SEC EDGAR (free, official, production-quality)
-     │     ├── earnings:   Alpha Vantage free (1 bulk CSV call/day, cached)
-     │     └── iv_pct:     Computed in-process from options chain
-     │
-     ├── polygon_paid  (DATA_VENDOR=polygon_paid)   ← real-time; dark pool on Adv plan
-     ├── databento     (DATA_VENDOR=databento)       ← real-time + TRF dark pool
-     └── intrinio      (DATA_VENDOR=intrinio)        ← production alternative
+     |
+     +-- MultiProviderRegistry (default for FOUNDER TIER)
+     |     Primary: KiteAdapter (kite)
+     |     Failover chain: upstox → dhan → fyers → angel_one
+     |     Always-on: NSEHiddenAPIAdapter (independent, rate-limited)
+     |     Always-on: BhavCopyAdapter (EOD, post-market)
+     |     Always-on: BulkBlockAdapter (intraday + EOD)
+     |     Async: YouTubeIntelAdapter
+     |     Async: TelegramIntelAdapter
+     |     Async: RedditSentimentAdapter
+     |
+     +-- nse_free (DATA_VENDOR=nse_free, Trial/development mode)
+           BhavCopyAdapter + NSEHiddenAPIAdapter + BulkBlockAdapter only
 ```
 
-**OPRA 15-min delay (Layer 2) — confirmed:** Polygon.io free tier delivers 15-minute delayed
-OPRA options data with no per-user display fee. Layer 2 can be sold to paying subscribers
-today without the OPRA Vendor Agreement. The Vendor Agreement is only required for real-time
-options (Layer 3).
+**Two-layer data strategy (ADR-0009):**
 
-**Swap to production:** set `DATA_VENDOR=polygon_paid` (or `databento`) + the corresponding
-API key in the secret manager + restart the ingestion service. Zero application code changes.
+| Layer | Source | Latency | Cost | Tier |
+|---|---|---|---|---|
+| Layer 1: EOD | NSE Bhavcopy + NSE hidden APIs + Bulk/Block | T+0 to T+1 | Free | Trial + Paid (supplement) |
+| Layer 2: Real-time | 5 broker APIs (Kite primary + failover) | Sub-500ms | Free (account) | FOUNDER + Paid |
 
-**Free stack v2 — enhanced enrichment (14 sources total, ~98% of paid):**
-
-| Source | Data | Free path |
-|---|---|---|
-| Polygon.io free | Options chains + greeks + equity quotes (15-min delay) | Free signup |
-| Tradier sandbox | Options chain fallback + SSE streaming | Free signup |
-| Alpaca free | Equity quote fallback + news | Free signup |
-| IBKR TWS | Real consolidated tape (real dark pool prints, no venue) | Free IBKR account |
-| SEC EDGAR | Form 4 insider trades + 13F holdings + 8-K alerts | No auth ever |
-| Alpha Vantage free | Earnings calendar | Free signup |
-| CBOE official | Put/call ratios, VIX term structure | No auth, public CSV |
-| FINRA | Short interest (bi-monthly) + ATS off-exchange volume (weekly) | No auth, public |
-| FRED API | Risk-free rate, 10Y yield, VIX historical | Free signup |
-| Quiver Quantitative | Congressional trade disclosures | Free signup, 100/day |
-| Alpaca News | Real-time financial headlines | Same key as equity |
-| Replay sim | Dark pool fallback when IBKR not connected | Local, no cost |
-
-**Hard gaps (2, both fundamental):**
-1. Dark pool venue attribution (MPID) — IBKR gives real prints but not which dark pool
-2. Real-time OPRA (Layer 3) — legal gate, OPRA Vendor Agreement required regardless of vendor
-
-See `config/data_vendors.yml` for the full feature matrix and `docs/research/FREE_MARKET_DATA_SOURCES.md`.
-
-## Delivery Service (`services/delivery/`)
-
-Python asyncio service that consumes `EnrichedEvent` JSON from `flow.enriched`,
-runs each event through a `FilterEngine`, and fans out matches to configured channels.
-
-**Filter model (`AlertFilter`):**
-- `tickers` — allowlist of underlying symbols (empty = all tickers)
-- `classifications` — allowlist of `sweep`/`block`/`single` (empty = all)
-- `sides` — allowlist of `bid`/`ask`/`mid` (empty = all)
-- `min_premium_usd` — minimum notional threshold (default 0)
-- `zero_dte_only` — restrict to same-day expiry events
-
-All criteria are AND-ed. A filter with all fields empty is a pass-all.
-Multiple filters are evaluated independently; one event can match many filters.
-
-**Channel fan-out (`FanOut`):**
-- `DiscordChannel` — webhook embed with classification emoji, premium, narrative
-- `TelegramChannel` — MarkdownV2 bot message to a specified chat_id
-- Non-blocking: a failing channel send is logged and skipped (mirrors B-AI-2 pattern)
-
-**Filter configuration:**
-Filters are loaded from `DELIVERY_FILTERS_JSON` (JSON array of `AlertFilter` dicts) or
-the single-filter shorthand env vars (`DISCORD_WEBHOOK_URL`, `TELEGRAM_CHAT_ID`,
-`DEFAULT_MIN_PREMIUM_USD`). Full per-user filter persistence lands in S3.2.
-
-**Stream topics (delivery):**
-
-| Topic | Role |
-|---|---|
-| `flow.enriched` | Source — consumed by delivery, produced by enrichment |
-
-## Components
-| Component | Tech | Notes |
-|---|---|---|
-| Ingestion | Python asyncio | validate + dedup (Valkey) |
-| Classifier | Rust | sweep/block (per-ticker normalized)/side (scored)/open-close |
-| Enrichment | Python | context + descriptive AI narrative (non-blocking, B-AI-2) |
-| Delivery | Python | filter-match + idempotent multi-channel fan-out, <1s p95 |
-| State | PostgreSQL | users, billing, append-only compliance tables |
-| Flow store | ClickHouse | MergeTree partitioned by month, ordered by (underlying, ts) |
-
-## Auth Service (`services/api/auth/`)
-
-Authentik is the primary identity provider (docker-compose: `authentik` + `authentik-worker`,
-port 9100). The auth service implements the OIDC authorization code flow against Authentik and
-a Discord OAuth2 identity-linking layer.
-
-**Components:**
-- `AuthentikClient` — builds authorization URLs, exchanges codes for tokens, fetches user claims
-  via the `/application/o/userinfo/` endpoint, and introspects tokens. All network calls use
-  `httpx` with explicit timeouts; introspection returns `False` on any error (fail-closed).
-- `DiscordOAuth` — OAuth2 flow for linking a Discord account to an already-authenticated user.
-  Discord is not the primary IdP — a valid Authentik session is required before linking.
-  Resolves Discord's new unique-username format (`discriminator="0"`) and legacy `user#1234` tags.
-- `SessionStore` — Postgres persistence for `users` and `linked_identities` tables.
-  `get_user_by_discord_id()` lets the delivery service resolve a Discord snowflake to an internal
-  user without a second round-trip.
-
-**Postgres tables (S3.3):**
-- `users` — keyed on Authentik subject (`user_id`); stores email + username.
-- `linked_identities` — one row per `(user_id, provider)` pair; UNIQUE constraint prevents
-  duplicate links; `idx_li_external` on `(provider, external_id)` for inbound Discord lookups.
-
-**State parameter:** both `AuthentikClient.generate_state()` and `DiscordOAuth.generate_state()`
-use `secrets.token_urlsafe(32)` — the caller must verify this round-trip to prevent CSRF.
-
-## Dev Stack (docker-compose.yml)
-All services self-hosted in Docker — zero metered caps (ADR-0004).
-
-| Service | Image | Purpose |
-|---|---|---|
-| postgres | postgres:16-alpine | Relational state (users, compliance, billing) |
-| clickhouse | clickhouse-server:24-alpine | Flow event time-series store |
-| valkey | valkey:8-alpine | Hot cache, dedup windows, rate limits |
-| redpanda | redpandadata/redpanda | Kafka-compatible event stream |
-| minio | minio/minio | S3-compatible cold storage (raw-feed archive, replay) |
-| prometheus | prom/prometheus | Metrics scrape + storage |
-| grafana | grafana-oss | Dashboards (flow volume, latency, classifier confidence) |
-| loki | grafana/loki | Log aggregation |
-| authentik | goauthentik/server | Identity provider / SSO (server + worker) |
-| gitea | gitea/gitea | Self-hosted Git + Gitea Actions CI (unlimited minutes) |
-
-Port note: MinIO S3 API exposed on `9002` (not 9000) to avoid collision with ClickHouse native TCP.
+**Production swap:** `DATA_VENDOR=kite` + Kite API credentials in secret manager + restart ingestion.
+Zero application code changes required.

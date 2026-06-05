@@ -1,8 +1,34 @@
-# 📋 CHANGELOG
+# CHANGELOG
 
 > Owns the project **version** (SemVer). All notable changes, per version.
 
 ## [Unreleased]
+
+### India Pivot (ITER-002 — 2026-06-05)
+
+#### Strategic
+- **ITER-002 India Pivot (complete):** Full strategic rewrite from US/OPRA to Indian NSE/BSE F&O market. Version bumped to 0.2.0. PRB-001 (OPRA Vendor Agreement) closed as Won't-Fix — no equivalent license needed for Indian market. NSE Bhavcopy is public domain; Zerodha Kite API is free for account holders.
+- **Three-tier system (ADR-0015):** FOUNDER tier (developer, all 25 signals, real-time, free), PUBLIC PAID (₹499-999/mo, 15-min delay, filtered), FREE TRIAL (7 days only, EOD, Nifty+BankNifty, hard paywall on Day 8).
+- **Jugaad stack (ADR-0013):** 5 broker APIs simultaneously (Kite + Upstox + Dhan + Fyers + Angel One), NSE hidden JSON APIs, YouTube transcript intelligence, Telegram public channel monitoring, alternative data (POSOCO/IMD/MarineTraffic/NPCI).
+- **25 signal types (ADR-0016):** Full Indian F&O signal suite: OI_SPIKE, OI_VELOCITY, OI_DRAIN, PCR_EXTREME, PCR_TREND, SWEEP, BLOCK_DEAL, BULK_DEAL, GEX_FLIP, GEX_EXTREME, MAX_PAIN_DIVERGENCE, INDIA_VIX_SPIKE, INDIA_VIX_THRESHOLD, IV_PERCENTILE_EXTREME, PUT_WRITING, CALL_WRITING, SHORT_COVER, LONG_UNWIND, FII_CAPITULATION, FII_ACCUMULATION, INSIDER_BUY, DELIVERY_SPIKE, SECTOR_ROTATION, EXPIRY_SETUP, YOUTUBE_SENTIMENT.
+- **GEX + Max Pain as first-class signals (ADR-0017):** GEX = Σ(gamma × OI × lot_size × spot²/100). Live update every option chain snapshot (3 minutes). GEX_FLIP signal on zero-crossing. Max Pain updated every 3 minutes. No Indian retail platform provides this free.
+- **Frontend-last (ADR-0011):** No frontend code until PAID phase exit gate confirmed. Backend Part 1 (P0→TRIAL) must be complete first.
+- **Free-first (ADR-0012):** Free tier = 7-day trial only for public. Founder tier = permanent full access (developer owns the code).
+
+#### New Files
+- Added `docs/FOUNDER_TIER.md` (1,373 lines): complete personal god-mode specification — all 25 signals with formulas and examples, daily routine 8am-8pm, WhatsApp/Telegram/Desktop alert architecture, CLI dashboard layout, backtest engine.
+- Added `docs/JUGAAD.md` (1,242 lines): complete legal unconventional data guide — 7-broker multiplier, NSE hidden JSON API endpoints with session setup, free API tier stacking, YouTube transcript intel, Telegram monitoring, alternative data sources, ₹0 vs ₹1.75L/month cost comparison.
+- Added `docs/research/INDIAN_MARKET_DATA_SOURCES.md` (1,257 lines): comprehensive Indian market data reference with 17 sections, priority matrix, SEBI compliance notes, jugaad stack.
+
+#### Updated Planning Docs
+- `docs/PLAYBOOK.md` rewritten to v3.0 (4,556 lines): 36 ultra-detailed steps across P0-P1-P2-P3-FOUNDER-PAID-TRIAL phases. Each step has Goal, Branch, Technical Spec (class-level), Files to Create, Acceptance Criteria, Docs Triggered, Commit Template.
+- `docs/ARCHITECTURE.md` updated: full jugaad pipeline diagram, all 25 signal types with thresholds, 12 ClickHouse tables, 3-tier delivery matrix, GEX formula.
+- `docs/DECISIONS.md`: ADR-0001/0005/0006 superseded. ADR-0008 through ADR-0017 added.
+- `docs/GLOSSARY.md`: all US terms removed, 30+ Indian market terms added.
+- `CLAUDE.md`, `docs/FLOW.md`, `docs/ROADMAP.md`, `docs/PROJECT.md`, `docs/BLUEPRINT.md`, `docs/BOUNDARIES.md`, `docs/MEMORY.md`, `docs/PROBLEM_LOG.md` all updated for India pivot.
+- `context/wiki/00-PROJECT-CHARTER.md`, `context/wiki/01-ROADMAP-PHASES.md`, `context/wiki/04-COMPLIANCE-PLAYBOOK.md` all updated.
+
+---
 
 ### Auth
 - **S3.3 — Authentik OIDC + Discord OAuth linking** (`services/api/auth/`): `AuthentikClient` implements the OIDC authorization code flow against the self-hosted Authentik IdP — builds authorization URLs, exchanges codes for tokens, fetches user claims via userinfo, and introspects tokens (fails closed on any error). `DiscordOAuth` handles the Discord OAuth2 identity-linking flow (Discord is not the primary IdP — a valid Authentik session is required before linking); resolves new-style unique usernames and legacy `user#discriminator` tags. `SessionStore` persists `users` and `linked_identities` in Postgres; `get_user_by_discord_id()` lets the delivery service resolve a Discord snowflake to an internal user. Postgres schema adds `users` and `linked_identities` tables with a UNIQUE constraint on `(user_id, provider)` and an index on `(provider, external_id)` for inbound Discord lookups. Added `AUTHENTIK_URL`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` to `.env.example`. 27 unit tests cover config loading, model defaults, URL construction, claim parsing, introspection, Discord tag formatting, identity mapping, and all SessionStore read/write paths. Added `lint-auth` ruff + pytest job to CI.
@@ -68,10 +94,10 @@
 - Updated `docs/ROADMAP.md`: interim launch path and Layer 3 activation milestone.
 - Updated `.env.example`: DATA_VENDOR + all free vendor keys documented.
 
-### ✨ Added
+### Added
 - Documentation operating system (.claude orchestration: FLOW, CONTROLLER, BOUNDARIES, PLAYBOOK).
 - Compliance guard hooks + compliance-auditor agent.
 
 ## [0.1.0] — 2026-05-30
-### ✨ Added
+### Added
 - Initial project charter, roadmap, and governance docs.

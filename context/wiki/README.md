@@ -1,6 +1,6 @@
-# 📚 context/wiki/ — Project Knowledge Base
+# context/wiki/ — Project Knowledge Base
 
-> Strategy, compliance, operations, and process docs. The human-facing layer of OptionPulse.
+> Strategy, compliance, operations, and process docs. The human-facing layer of OptionPulse (India pivot, ITER-002).
 
 ---
 
@@ -9,10 +9,10 @@
 | # | Document | What it's for | Read when |
 |---|---|---|---|
 | 00 | [Project Charter](./00-PROJECT-CHARTER.md) | The "WH questions" — what/why/who/scope/success | **Start here** |
-| 01 | [Roadmap & Phases](./01-ROADMAP-PHASES.md) | Gated phases 0→5 with exit criteria and workstreams | Planning the build |
-| 03 | [Initialization Checklist](./03-INITIALIZATION-CHECKLIST.md) | Day 0→30 ordered tasks | First month |
-| 04 | [Compliance Playbook](./04-COMPLIANCE-PLAYBOOK.md) | OPRA + subscriber-status + AI advice-line | **Existential — read early** |
-| 07 | [Operations Runbook](./07-RUNBOOK.md) | Deploy, rollback, recovery, incidents | Running it |
+| 01 | [Roadmap & Phases](./01-ROADMAP-PHASES.md) | Gated phases P0→TRIAL + FE1→P5 with exit criteria and workstreams | Planning the build |
+| 03 | [Initialization Checklist](./03-INITIALIZATION-CHECKLIST.md) | Day 0→30 ordered tasks (broker accounts first — they take 2-5 days) | First month |
+| 04 | [Compliance Playbook](./04-COMPLIANCE-PLAYBOOK.md) | SEBI IA/RA Regs + tier gating + AI advice-line | **Existential — read early** |
+| 07 | [Operations Runbook](./07-RUNBOOK.md) | Deploy, rollback, Kite reconnect, Bhavcopy gap recovery, incidents | Running it |
 
 > **Technical specifications** (dev setup, data model, API spec) are in [`../technical/`](../technical/README.md).
 
@@ -47,9 +47,9 @@ When a fact is in both, **`docs/` is the single source of truth for that fact**.
 
 | Risk | Hard boundary |
 |---|---|
-| Showing real-time OPRA data to paying users before the Vendor Agreement is ACTIVE | B-CMP-1 — legal hard stop |
-| AI narrative reading as investment advice | B-AI-1 — regulatory hard stop |
+| AI narrative or signal output reading as investment advice under SEBI (IA) Regulations 2013 | B-CMP-1 — SEBI regulatory hard stop |
+| Commercially redistributing raw NSE/broker data without verified ToS compliance | B-DATA-1 — PRB-002 (NSE ToS) + PRB-003 (Kite ToS) open |
 
 ---
 
-*context/wiki/ — living knowledge base. Keep in sync with `docs/` on every phase action.*
+*context/wiki/ v2.0 — India pivot (ITER-002, 2026-06-05). Supersedes v1.0 (US/OPRA).*
