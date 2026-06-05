@@ -102,8 +102,8 @@ need("[Unreleased]" in T.get("docs/CHANGELOG.md", ""), "INV-10 CHANGELOG.md miss
 bnd = T.get("docs/BOUNDARIES.md", "")
 need("B-AI-1" in bnd, "INV-11 B-AI-1 (descriptive-only AI) missing from BOUNDARIES.md")
 
-# INV-12 (OptionPulse): OPRA-license boundary must be present and referenced as critical path
-need("B-CMP-1" in bnd, "INV-12 B-CMP-1 (OPRA license required before redistribution) missing from BOUNDARIES.md")
+# INV-12 (OptionPulse): SEBI compliance boundary B-CMP-1 must be present (no advice/IA crossing)
+need("B-CMP-1" in bnd, "INV-12 B-CMP-1 (SEBI IA/RA advice line — no investment advice output) missing from BOUNDARIES.md")
 
 fails = [x for x in fails if x]
 if fails:

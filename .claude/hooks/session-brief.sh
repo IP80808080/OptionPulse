@@ -15,6 +15,6 @@ if [ -f docs/PROBLEM_LOG.md ]; then
   open=$(grep -c '🔴 Open' docs/PROBLEM_LOG.md 2>/dev/null || echo 0)
   echo "  Open problems: $open"
 fi
-echo "  Critical-path reminder: OPRA license (3–6mo) — see context/wiki/04-COMPLIANCE-PLAYBOOK.md"
+echo "  Critical-path reminder: PRB-002 (NSE ToS) + PRB-003 (Kite ToS) must resolve before PAID launch — see docs/PROBLEM_LOG.md"
 echo "  Talk to FLOW: 'FLOW: status' | 'FLOW: next'"
 exit 0

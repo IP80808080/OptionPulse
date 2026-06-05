@@ -5,7 +5,7 @@
 > 🌸 **The keystone file.** It governs every other markdown document: what each is for, who owns it, when it must change, and how they stay in sync across every iteration.
 
 **Owns:** the documentation system itself &nbsp;•&nbsp; **Version:** `1.0` &nbsp;•&nbsp; **Status:** 🟢 Active
-**Project Version:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-001` &nbsp;•&nbsp; **Last Sync:** `2026-05-30`
+**Project Version:** `0.2.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Last Sync:** `2026-06-05`
 
 </div>
 
@@ -61,6 +61,7 @@
 | [`DECISIONS.md`](./DECISIONS.md) | Architecture Decision Records | Any significant decision |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, milestones, sequencing (stub; detail in context/wiki) | Re-planning |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Ubiquitous language | New domain term |
+| [`JUGAAD.md`](./JUGAAD.md) | Clever/unconventional data source guide — legal, free, jugaad stack | New data source or legal-risk change |
 | [`RUNBOOK.md`](./RUNBOOK.md) | Ops procedures summary (stub; detail in context/wiki) | Ops procedure change |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to work in the repo without breaking the docs OS | Process change |
 
@@ -75,7 +76,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | [`context/wiki/00-PROJECT-CHARTER.md`](../context/wiki/00-PROJECT-CHARTER.md) | What/why/who narrative; scope detail | Vision/scope amend |
 | [`context/wiki/01-ROADMAP-PHASES.md`](../context/wiki/01-ROADMAP-PHASES.md) | Roadmap detail — workstreams, gates, philosophy | Re-planning |
 | [`context/wiki/03-INITIALIZATION-CHECKLIST.md`](../context/wiki/03-INITIALIZATION-CHECKLIST.md) | Day 0→30 ordered task list | Phase 0 process change |
-| [`context/wiki/04-COMPLIANCE-PLAYBOOK.md`](../context/wiki/04-COMPLIANCE-PLAYBOOK.md) | OPRA redistribution + subscriber-status + AI advice-line | Compliance rule change |
+| [`context/wiki/04-COMPLIANCE-PLAYBOOK.md`](../context/wiki/04-COMPLIANCE-PLAYBOOK.md) | SEBI IA/RA compliance + tier gating + AI advice-line | Compliance rule change |
 | [`context/wiki/07-RUNBOOK.md`](../context/wiki/07-RUNBOOK.md) | Full ops procedures (deploy, rollback, feed-gap, incidents) | Ops procedure change |
 | [`context/technical/02-DEV-ENVIRONMENT-SETUP.md`](../context/technical/02-DEV-ENVIRONMENT-SETUP.md) | Self-hosted docker-compose stack, env vars, ports | Stack change |
 | [`context/technical/05-API-SPEC.md`](../context/technical/05-API-SPEC.md) | Whale-tier REST + WebSocket API contract | API change |
@@ -87,6 +88,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 
 | Fact | Owning Document |
 |---|---|
+| Jugaad data source strategy & legal risk table | `JUGAAD.md` |
 | Project version (SemVer) | `CHANGELOG.md` |
 | Iteration id (ITER-NNN) | `CONTROLLER.md` |
 | Current phase | `FLOW.md` |
@@ -97,7 +99,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | Domain terms | `GLOSSARY.md` |
 | Roadmap phase (stub + gate table) | `ROADMAP.md` |
 | Roadmap detail (workstreams, philosophy) | `context/wiki/01-ROADMAP-PHASES.md` |
-| Compliance Playbook (OPRA + AI advice-line) | `context/wiki/04-COMPLIANCE-PLAYBOOK.md` |
+| Compliance Playbook (SEBI IA/RA + AI advice-line) | `context/wiki/04-COMPLIANCE-PLAYBOOK.md` |
 | Project Charter (what/why/who narrative) | `context/wiki/00-PROJECT-CHARTER.md` |
 | Operations Runbook (full procedures) | `context/wiki/07-RUNBOOK.md` |
 | Data Model (Postgres + ClickHouse + Valkey schemas) | `context/technical/06-DATA-MODEL.md` |
@@ -123,7 +125,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | INV-9 | Every docs/*.md is registered here |
 | INV-10 | CHANGELOG has an [Unreleased] section |
 | INV-11 | B-AI-1 (descriptive-only AI) present in BOUNDARIES |
-| INV-12 | B-CMP-1 (OPRA license) present in BOUNDARIES |
+| INV-12 | B-CMP-1 (SEBI IA/RA advice line) present in BOUNDARIES |
 
 ---
 

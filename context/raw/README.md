@@ -22,7 +22,7 @@
 | `01-ROADMAP-PHASES.md` | `Wiki/01-ROADMAP-PHASES.md` | Phase 0→5 with exit gates and workstreams |
 | `02-DEV-ENVIRONMENT-SETUP.md` | `Wiki/02-DEV-ENVIRONMENT-SETUP.md` | Full docker-compose stack, env vars, service ports |
 | `03-INITIALIZATION-CHECKLIST.md` | `Wiki/03-INITIALIZATION-CHECKLIST.md` | Day 0→30 ordered task list |
-| `04-COMPLIANCE-PLAYBOOK.md` | `Wiki/04-COMPLIANCE-PLAYBOOK.md` | OPRA + subscriber-status + AI advice-line guard rail |
+| `04-COMPLIANCE-PLAYBOOK.md` | `Wiki/04-COMPLIANCE-PLAYBOOK.md` | SEBI IA/RA compliance + tier gating + AI advice-line guard rail |
 | `05-API-SPEC.md` | `Wiki/05-API-SPEC.md` | Whale-tier REST + WebSocket spec |
 | `06-DATA-MODEL.md` | `Wiki/06-DATA-MODEL.md` | Postgres + ClickHouse + Valkey schemas |
 | `07-RUNBOOK.md` | `Wiki/07-RUNBOOK.md` | Deploy, rollback, feed-gap, incidents |
