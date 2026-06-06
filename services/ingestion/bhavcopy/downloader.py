@@ -7,7 +7,7 @@ from pathlib import Path
 
 import aiohttp
 import yaml
-from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_exception_type
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_fixed
 
 logger = logging.getLogger(__name__)
 

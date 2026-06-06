@@ -1,5 +1,4 @@
 """Orchestrate Bhavcopy download → parse → load; schedule daily 18:30 IST cron."""
-import asyncio
 import logging
 from datetime import date, timedelta
 from pathlib import Path
