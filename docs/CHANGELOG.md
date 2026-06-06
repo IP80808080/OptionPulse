@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline
+
+#### Added
+- `services/ingestion/bhavcopy/downloader.py` — `BhavcopyCDownloader`: downloads F&O, CM, and delivery Bhavcopy ZIPs from NSE archives; supports both new daily-URL format and legacy archive-URL format; idempotent (skips already-downloaded files); async with `asyncio.Semaphore(5)` for backfill; tenacity 3-attempt retry on HTTP errors
+- `services/ingestion/bhavcopy/parser.py` — `BhavcopyCParser`: parses F&O CSV (columns → snake_case rename, filter to OPTIDX/OPTSTK/FUTIDX/FUTSTK, datetime parse, lot_size lookup from config), CM CSV (EQ series filter, volume/delivery columns), delivery merge (left-join on symbol, zero-fill missing); computes `oi_5d_avg`/`oi_5d_std` and `delivery_30d_avg` from ClickHouse history
+- `services/ingestion/bhavcopy/loader.py` — `BhavcopyLoader`: batch insert F&O and equity rows into `flow.bhavcopy_daily` via `clickhouse_client.insert_df`; enforces exact column set (no extras, no missing); derives `date` from `trade_date` automatically
+- `services/ingestion/bhavcopy/pipeline.py` — `BhavcopyCPipeline`: orchestrates download → parse → load; APScheduler `CronTrigger(18:30 Asia/Kolkata)` for daily runs; `run_backfill(years=5)` for 5-year history load; `most_recent_trading_day()` skips weekends + NSE holidays from YAML config
+- `config/nse_holidays.yml` — NSE trading holiday calendar 2021–2026 (updated annually from NSE circular)
+- `config/nse_lot_sizes.yml` — NSE F&O lot sizes for indices + Nifty 50 + mid-cap F&O stocks (updated quarterly)
+- `tests/ingestion/test_bhavcopy_parser.py` — 17 unit tests: FO parse (column rename, instrument filter, OI values, expiry datetime, oi_change), CM parse (EQ filter, row count, close price), delivery merge (pct values, missing file defaults to 0), OI/delivery moving average attachment and CH exception handling
+- `tests/ingestion/test_bhavcopy_loader.py` — 13 unit tests: `load_fo` and `load_cm` verify `insert_df` called once with `flow.bhavcopy_daily`, exact `_FO_COLUMNS`/`_CM_COLUMNS` sets, `instrument_type=EQ` on CM rows, empty-df short-circuit
+- `tests/ingestion/test_bhavcopy_pipeline.py` — 8 unit tests: `most_recent_trading_day()` weekend/holiday skipping, `run_daily()` end-to-end with mocked downloader, `run_backfill()` trading-day iteration
+
 ### P0.1 — Multi-Broker Jugaad Stack + NSE Hidden API + YouTube/Telegram Intel (2026-06-05)
 
 #### Added
