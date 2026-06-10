@@ -23,7 +23,9 @@ def _get_client():
 
 
 def _split_statements(sql: str) -> list:
-    return [s.strip() for s in sql.split(";") if s.strip() and not s.strip().startswith("--")]
+    # Strip comment lines first so blocks that START with -- are not incorrectly filtered.
+    clean = "\n".join(ln for ln in sql.splitlines() if not ln.strip().startswith("--"))
+    return [s.strip() for s in clean.split(";") if s.strip()]
 
 
 @pytest.fixture(scope="module")
