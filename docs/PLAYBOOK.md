@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline** |
-| Branch | `p0/p02-bhavcopy-pipeline` |
+| Current Step | **P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto)** |
+| Branch | `p0/p03-indian-fo-schema` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -476,7 +476,7 @@ BaseMarketDataAdapter(ABC):
 
 ---
 
-#### P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline
+#### P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline ✅ Done (2026-06-10)
 
 **Goal:** Download 5 years of NSE F&O and equity Bhavcopy archives, parse them into ClickHouse `flow.bhavcopy_daily`, and run an incremental daily update at 18:30 IST — establishing the EOD baseline that every signal threshold (OI_SPIKE 5-day avg, DELIVERY_SPIKE 30-day avg) depends on.
 
