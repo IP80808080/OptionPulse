@@ -1,79 +1,68 @@
-syntax = "proto3";
+// ITER-002 India F&O proto contracts (supersedes ITER-001 US/OPRA schema — ADR-0007 amendment)
+// See: db/clickhouse/migrations/002_indian_fo_schema.sql for the matching ClickHouse schema.
 
+syntax = "proto3";
 package flow;
 
-option go_package = "github.com/OptionPulse/proto/flow;flow";
-
-import "google/protobuf/timestamp.proto";
-
-// FlowEvent is the canonical event contract shared across all pipeline stages.
-// Published to Redpanda topic "flow.events" by the Rust classifier.
-// Consumed by: ClickHouse sink, enrichment service, delivery service.
-// Schema mirrors flow.events ClickHouse table — see ADR-0007.
-message FlowEvent {
-    string                    id              = 1;
-    google.protobuf.Timestamp ts              = 2;
-    string                    underlying      = 3;
-    string                    expiry          = 4;   // ISO 8601 date: YYYY-MM-DD
-    bool                      zero_dte        = 5;
-    double                    strike          = 6;
-    Right                     right           = 7;
-    uint32                    contracts       = 8;
-    double                    premium_usd     = 9;
-    Classification            classification  = 10;
-    Side                      side            = 11;
-    float                     side_confidence = 12;
-    OpenClose                 open_close      = 13;
-    float                     iv_percentile   = 14;
-    string                    narrative       = 15;  // empty string until enrichment fills it
-}
-
-// FlowEventBatch is what the classifier publishes in a single Redpanda message.
-message FlowEventBatch {
-    repeated FlowEvent events = 1;
-}
-
-// RawEvent is the ingestion service's output to Redpanda topic "flow.raw".
-// Classifier reads this topic, scores each event, and emits FlowEvent(s).
+// Raw tick from any broker WebSocket (Kite, Upstox, Dhan, Fyers, Angel, Shoonya, Alice Blue)
+// or NSE hidden JSON API. Published to Redpanda topic "flow.raw".
 message RawEvent {
-    string                    id         = 1;
-    google.protobuf.Timestamp ts         = 2;
-    string                    underlying = 3;
-    string                    expiry     = 4;
-    double                    strike     = 5;
-    Right                     right      = 6;
-    uint32                    contracts  = 7;
-    double                    premium_usd = 8;
-    double                    bid        = 9;
-    double                    ask        = 10;
-    string                    exchange   = 11;
-    string                    condition  = 12;
-    bool                      is_simulated = 13;   // true when sourced from replay, not live feed
+  string instrument_token = 1;
+  string tradingsymbol    = 2;
+  string exchange         = 3;   // NFO, BFO, NSE, BSE, MCX
+  double last_price       = 4;
+  int64  open_interest    = 5;
+  int64  volume           = 6;
+  int64  timestamp_ms     = 7;
+  string source           = 8;   // kite, upstox, dhan, fyers, angel, shoonya, alice, nse_hidden
 }
 
-enum Right {
-    RIGHT_UNSPECIFIED = 0;
-    CALL              = 1;
-    PUT               = 2;
+// Classified + scored event. Published to "flow.events" by the classifier.
+// Consumed by: ClickHouse sink, enrichment service, delivery service.
+// Schema mirrors flow.events ClickHouse table + Indian F&O columns (ADR-0007 amendment).
+message FlowEvent {
+  string event_id        = 1;   // UUID v4
+  int64  timestamp_ms    = 2;
+  string symbol          = 3;
+  string underlying_index = 4;  // NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, or stock ticker
+  int32  lot_size        = 5;
+  string expiry_series   = 6;   // weekly, monthly
+  string expiry_date     = 7;   // YYYY-MM-DD
+  double strike          = 8;
+  string option_type     = 9;   // CE, PE, or empty for futures/equity
+  bool   is_index        = 10;
+  int64  oi_change       = 11;
+  double oi_5d_avg       = 12;
+  double pcr             = 13;
+  double iv_rank         = 14;
+  string signal_type     = 15;  // OI_SPIKE, PCR_EXTREME, SWEEP, etc. (25 signal types)
+  double confidence      = 16;  // 0–100
+  double india_vix       = 17;
+  double fii_net_today   = 18;  // crores INR, negative = net sell
+  double max_pain        = 19;
+  double gex_total       = 20;
+  int32  days_to_expiry  = 21;
+  double notional_inr    = 22;  // premium * lot_size * contracts in INR
+  string narrative       = 23;  // descriptive-only (B-AI-1); empty until enrichment fills it
+  int32  tier_min        = 24;  // 0=founder, 1=paid, 2=trial
 }
 
-enum Classification {
-    CLASSIFICATION_UNSPECIFIED = 0;
-    SWEEP                      = 1;
-    BLOCK                      = 2;
-    SINGLE                     = 3;
-}
-
-enum Side {
-    SIDE_UNSPECIFIED = 0;
-    BID              = 1;
-    ASK              = 2;
-    MID              = 3;
-}
-
-enum OpenClose {
-    OPEN_CLOSE_UNSPECIFIED = 0;
-    OPEN                   = 1;
-    CLOSE                  = 2;
-    UNKNOWN                = 3;
+// Enriched event with full context attached. Published to "flow.enriched".
+// Consumed by: delivery service for alert formatting.
+message EnrichedEvent {
+  FlowEvent base                  = 1;
+  double    india_vix_at_signal   = 2;
+  double    nifty_level_at_signal = 3;
+  double    pcr_at_signal         = 4;
+  double    fii_net_today         = 5;
+  int32     days_to_expiry        = 6;
+  double    max_pain_at_signal    = 7;
+  double    iv_rank_at_signal     = 8;
+  int32     earnings_proximity_days = 9;
+  string    insider_activity_30d  = 10;  // JSON string
+  double    sector_fii_net_today  = 11;
+  double    delivery_pct_30d_avg  = 12;
+  int32     youtube_mentions_7d   = 13;
+  string    bulk_block_7d         = 14;  // JSON string
+  string    narrative             = 15;  // descriptive-only (B-AI-1)
 }

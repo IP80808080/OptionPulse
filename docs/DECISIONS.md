@@ -118,6 +118,8 @@ Research (2026-05-30, `docs/research/FREE_MARKET_DATA_SOURCES.md`) surveyed 10 c
 **Alternatives considered:** JSON on stream (no schema enforcement, expensive at volume); Avro + schema registry (additional infra not yet justified); `ReplicatedMergeTree` now (premature — single-node until P5).
 **Status:** Accepted (updated for Indian F&O fields — lot_size, expiry_series, underlying_index, exchange)
 
+**Amendment (P0.3 — 2026-06-10):** `db/clickhouse/migrations/002_indian_fo_schema.sql` is the canonical DDL. `flow.events` extended with 18 additional columns (underlying_index, lot_size, expiry_series, expiry_date, strike, option_type, is_index, oi_change, oi_5d_avg, pcr, iv_rank, signal_type, confidence, india_vix, fii_net_today, max_pain, gex_total, days_to_expiry). `proto/flow.proto` updated: `RawEvent` (8 fields), `FlowEvent` (24 fields, tier_min for 3-tier routing), `EnrichedEvent` (15 fields). Rollback path: `002_indian_fo_schema_down.sql`.
+
 ---
 
 ## ADR-0008 — Indian market pivot — no redistribution license required
