@@ -50,6 +50,7 @@ class BhavcopyCParser:
     def parse_fo_bhavcopy(self, csv_path: Path) -> pd.DataFrame:
         df = pd.read_csv(
             csv_path,
+            na_values=["-", " -", "- "],
             dtype={
                 "STRIKE_PR": float,
                 "OPEN_INT": "Int64",
@@ -120,13 +121,17 @@ class BhavcopyCParser:
             sym_col = next(
                 (c for c in del_df.columns if "symbol" in c.lower()), None
             )
+            # Prefer "Delivery_to_Traded_Qty" (percentage) over raw "Delivery_Qty"
             pct_col = next(
-                (
-                    c
-                    for c in del_df.columns
-                    if "delivery" in c.lower() and "qty" in c.lower()
+                (c for c in del_df.columns if "traded" in c.lower()),
+                next(
+                    (
+                        c
+                        for c in del_df.columns
+                        if "delivery" in c.lower() and "qty" in c.lower()
+                    ),
+                    None,
                 ),
-                None,
             )
 
             if sym_col and pct_col:
