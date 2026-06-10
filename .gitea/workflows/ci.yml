@@ -102,7 +102,7 @@ jobs:
       - name: Filter-engine unit tests
         run: |
           if [ -d tests ] && find tests/ -name "test_delivery*" | grep -q .; then
-            python3 -m pytest tests/ -k delivery -q
+            python3 -m pytest tests/ -k delivery -q --ignore=tests/ingestion
           else
             echo "delivery tests not yet present"
           fi
@@ -124,7 +124,7 @@ jobs:
       - name: Billing unit tests
         run: |
           if [ -d tests ] && find tests/ -name "test_billing*" | grep -q .; then
-            python3 -m pytest tests/ -k billing -q
+            python3 -m pytest tests/ -k billing -q --ignore=tests/ingestion
           else
             echo "billing tests not yet present"
           fi
@@ -146,7 +146,7 @@ jobs:
       - name: Auth unit tests
         run: |
           if [ -d tests ] && find tests/ -name "test_auth*" | grep -q .; then
-            python3 -m pytest tests/ -k auth -q
+            python3 -m pytest tests/ -k auth -q --ignore=tests/ingestion
           else
             echo "auth tests not yet present"
           fi
@@ -159,7 +159,10 @@ jobs:
       - name: Bootstrap pip + test deps
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
-          python3 -m pip install pytest pytest-asyncio --quiet --root-user-action=ignore
+          python3 -m pip install \
+            pytest pytest-asyncio \
+            pandas aiohttp tenacity "apscheduler>=3.10" pyyaml \
+            --quiet --root-user-action=ignore
       - name: Run ingestion tests
         run: |
           if [ -d tests/ingestion ]; then
@@ -178,7 +181,7 @@ jobs:
           if [ -d tests ] && find tests/ -name "*advice*" | grep -q .; then
             curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
             python3 -m pip install pytest httpx --quiet --root-user-action=ignore
-            python3 -m pytest tests/ -k advice -q
+            python3 -m pytest tests/ -k advice -q --ignore=tests/ingestion
           else
             echo "advice-filter tests not yet present (wired in P2/S2.3)"
           fi
