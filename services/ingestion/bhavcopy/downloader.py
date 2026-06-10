@@ -1,4 +1,6 @@
 """Download NSE F&O, cash-market, and delivery Bhavcopy files."""
+from __future__ import annotations
+
 import asyncio
 import logging
 import zipfile
