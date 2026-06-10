@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto)
+
+#### Added
+- `db/clickhouse/migrations/002_indian_fo_schema.sql` — creates `flow.bhavcopy_daily` (ReplacingMergeTree, 23 columns), `flow.oi_snapshots` (90-day TTL), `flow.gex_snapshots` (30-day TTL), `flow.max_pain_history` (30-day TTL), `flow.fii_dii_daily`, `flow.youtube_mentions` (90-day TTL), `flow.telegram_mentions` (30-day TTL), `flow.alternative_data`; extends `flow.events` with 18 Indian F&O columns (ADR-0007 amendment)
+- `db/clickhouse/migrations/002_indian_fo_schema_down.sql` — rollback: drops all new tables + removes added columns from `flow.events` (B-OPS-1)
+- `db/postgres/migrations/003_india_three_tier.sql` — extends `users` with tier/trial columns (CHECK founder/paid/trial); adds `founder_alerts`, `subscriptions` (Razorpay), `api_keys` (SHA-256 hashed); replaces ITER-001 user_filters with structured three-tier version (instruments[], signal_types[], min_confidence)
+- `proto/flow.proto` — supersedes ITER-001 US/OPRA schema; new `RawEvent` (8 fields, broker source tag), `FlowEvent` (24 fields, Indian F&O + tier_min), `EnrichedEvent` (15 fields, full context for alert delivery)
+- `tests/db/test_clickhouse_migrations.py` — verifies all 8 new CH tables exist, bhavcopy_daily has 23 columns, oi_snapshots TTL is 90 days, flow.events has all 18 new columns, rollback removes tables and columns
+- `tests/db/test_postgres_migrations.py` — verifies tier column added to users, CHECK constraint rejects 'whale', founder_alerts/subscriptions/api_keys/user_filters tables exist, audit_log and status_attestations UPDATE blocked (append-only, B-CMP-2)
+
 ### P0.2 — NSE Bhavcopy Historical Loader + Daily Pipeline
 
 #### Added

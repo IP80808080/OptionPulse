@@ -379,8 +379,7 @@ Net GEX = Σ(GEX_CE_i) - Σ(GEX_PE_i)   for all strikes i in the option chain
 ## ClickHouse Tables (flow schema)
 
 All tables use `MergeTree` engine on single-node; deferred to `ReplicatedMergeTree` at P5/K3s scale.
-Partitioned by `toYYYYMM(ts)` (monthly partitions) unless noted. See `context/technical/06-DATA-MODEL.md`
-for full DDL.
+Canonical DDL: `db/clickhouse/init.sql` (base tables) + `db/clickhouse/migrations/002_indian_fo_schema.sql` (P0.3 — all India F&O tables). Rollback: `002_indian_fo_schema_down.sql`.
 
 | Table | Engine | Ordered By | TTL | Purpose |
 |---|---|---|---|---|
