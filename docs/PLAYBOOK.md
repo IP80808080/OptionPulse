@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto)** |
-| Branch | `p0/p03-indian-fo-schema` |
+| Current Step | **P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots)** |
+| Branch | `p0/p04-option-chain-scraper` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -662,7 +662,7 @@ holidays_2025:
 
 ---
 
-#### P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto)
+#### P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto) ✅ Done (2026-06-11)
 
 **Goal:** Define all ClickHouse tables, Postgres tables, and proto contracts needed by every downstream phase — doing this once now prevents schema migration pain across 15+ subsequent steps.
 

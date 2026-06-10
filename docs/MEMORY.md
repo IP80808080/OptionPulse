@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P0 — Foundation & Jugaad Stack |
-| Current Step | P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto) (P0.2 Done ✅ 2026-06-10) |
+| Current Step | P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots) (P0.3 Done ✅ 2026-06-11) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
