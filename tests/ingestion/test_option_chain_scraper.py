@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date, datetime, time
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
-
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -200,7 +199,6 @@ def test_compute_gex_zero_when_no_oi():
 
 
 def _make_snapshot(symbol="NIFTY", ts=None, strike=22500, ce_oi=100_000, pe_oi=80_000):
-    from services.ingestion.option_chain.scraper import _next_weekly_expiry
     from datetime import date
     ts = ts or datetime(2026, 6, 9, 10, 0, 0)
     return {
@@ -320,17 +318,6 @@ async def test_poll_all_symbols_semaphore_limits_concurrency():
 
 
 def test_is_market_open_false_on_saturday():
-    from services.ingestion.option_chain.scraper import OptionChainScraper
-    scraper = OptionChainScraper()
-    # 2026-06-13 is a Saturday
-    with patch("services.ingestion.option_chain.scraper.datetime") as mock_dt:
-        mock_dt.now.return_value = datetime(2026, 6, 13, 11, 0, 0)
-        # weekday() must be reachable — patch the class used in is_market_open
-        # Simpler: test via weekday check directly
-        pass
-
-    # Direct Saturday check using real datetime
-    # 2026-06-13 = Saturday. Create scraper and override IST-aware call
     result = _is_open_on(weekday=5, h=11, m=0)
     assert result is False
 
@@ -366,7 +353,9 @@ def test_is_market_open_false_on_holiday():
 def _is_open_on(weekday: int, h: int, m: int, ref_date: "date | None" = None) -> bool:
     """Helper: create a fake 'now' with given weekday+time and call is_market_open."""
     from services.ingestion.option_chain.scraper import (
-        MARKET_CLOSE, MARKET_OPEN, OptionChainScraper, _NSE_HOLIDAYS, IST,
+        _NSE_HOLIDAYS,
+        MARKET_CLOSE,
+        MARKET_OPEN,
     )
     t = time(h, m)
     if ref_date is None:

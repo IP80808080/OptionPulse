@@ -7,7 +7,9 @@ MAX_PAIN_DIVERGENCE confidence scaling + tier_min.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
+
+import pytest
 
 
 def _emitter(kafka=None):
@@ -208,6 +210,3 @@ def test_max_pain_divergence_no_kafka_does_not_raise():
     # Should not raise even without kafka wired
     event = emitter.emit_max_pain_divergence("NIFTY", 22000.0, 22500.0, snap)
     assert event["signal_type"] == "MAX_PAIN_DIVERGENCE"
-
-
-import pytest

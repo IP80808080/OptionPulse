@@ -14,7 +14,6 @@ import json
 import logging
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
 
 try:
     from zoneinfo import ZoneInfo  # type: ignore[import]
@@ -55,9 +54,9 @@ class OptionChainSignalEmitter:
         Confidence scales with magnitude relative to threshold.
         """
         from services.ingestion.option_chain.scraper import (
-            INDEX_SYMBOLS,
             _INDEX_VELOCITY_THRESHOLD,
             _STOCK_VELOCITY_THRESHOLD,
+            INDEX_SYMBOLS,
         )
 
         threshold = (

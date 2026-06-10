@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-import os
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -438,8 +437,12 @@ class OptionChainScraper:
 
     def run(self) -> None:
         try:
-            from apscheduler.schedulers.blocking import BlockingScheduler  # type: ignore[import]
-            from apscheduler.triggers.interval import IntervalTrigger  # type: ignore[import]
+            from apscheduler.schedulers.blocking import (
+                BlockingScheduler,  # type: ignore[import]
+            )
+            from apscheduler.triggers.interval import (
+                IntervalTrigger,  # type: ignore[import]
+            )
         except ImportError:
             log.error("apscheduler not installed — cannot start scheduler")
             return
