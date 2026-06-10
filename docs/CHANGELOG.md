@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots)
+
+#### Added
+- `services/ingestion/option_chain/scraper.py` — `OptionChainScraper`: polls NSE hidden API every 3 minutes during market hours for 4 indices + 20 top stock F&O; `parse_option_chain` enriches each strike with Black-Scholes gamma + delta (math stdlib, no scipy); `compute_snapshot_metrics` computes PCR, max pain (option-seller loss minimization), ATM IV, and total GEX per snapshot; `_compute_max_pain` O(n²) strike enumeration verified by hand against 5-strike symmetric test case; `_compute_gex` uses B-S gamma so sign correctly reflects dealer net long/short gamma; `check_velocity_signal` emits `OI_VELOCITY` when OI grows > 100K lots/min (indices) or > 10K lots/min (stocks); `store_snapshot` inserts per-(symbol, expiry, strike, option_type) rows into `flow.oi_snapshots`; `is_market_open` checks weekday + NSE holiday calendar + 09:15–15:30 IST window; APScheduler `BlockingScheduler` runs at 180-second intervals
+- `services/ingestion/option_chain/signals.py` — `OptionChainSignalEmitter`: `emit_oi_velocity` (tier_min=0, founder-only, confidence scales with velocity/threshold ratio); `emit_pcr_extreme` (extreme PCR <0.4/>1.6 → tier_min=0 confidence=80; high <0.5/>1.5 → tier_min=1 confidence=60; normal band → empty return); `emit_max_pain_divergence` (tier_min=1, confidence scales with divergence/threshold); all events are full FlowEvent dicts matching proto/flow.proto 24-field layout; Kafka publish to `flow.events` with graceful no-op when kafka_producer is None
+- `services/ingestion/option_chain/__init__.py` — package init
+- `tests/ingestion/test_option_chain_scraper.py` — 22 tests: parse_option_chain field correctness, gamma > 0 for IV > 0, gamma = 0 for IV = 0, delta signs, timestamp parse, max_pain hand-verified 5-strike case (expected 120.0), single-strike and empty edge cases, GEX sign tests, velocity threshold (120K/min triggers, 3.3K/min does not, first-snapshot no-emit, stock lower threshold), Semaphore(3) concurrency limit, is_market_open weekend/holiday/before-open/after-close/during-hours
+- `tests/ingestion/test_option_chain_signals.py` — 22 tests: OI_VELOCITY all 24 FlowEvent fields present, tier_min=0, signal_type, confidence capping, oi_change arithmetic, is_index flag, symbol format, Kafka send; PCR_EXTREME confidence/tier_min at extreme/high/normal levels, put-side equivalents; MAX_PAIN_DIVERGENCE confidence scaling, 100-cap, tier_min=1, NIFTY vs BANKNIFTY threshold, no-kafka graceful
+
 ### P0.3 — Indian F&O Schema Upgrade (ClickHouse + Postgres + Proto)
 
 #### Added

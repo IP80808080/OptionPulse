@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots)** |
-| Branch | `p0/p04-option-chain-scraper` |
+| Current Step | **P0.5 — GEX Calculator + Max Pain Engine** |
+| Branch | `p0/p05-gex-max-pain` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1003,7 +1003,7 @@ message EnrichedEvent {
 
 ---
 
-#### P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots)
+#### P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots) ✅ Done (2026-06-11)
 
 **Goal:** Poll NSE's hidden option chain API every 3 minutes during market hours for NIFTY, BANKNIFTY, and top-20 stock F&O, compute per-snapshot PCR + max pain + OI velocity, store in `flow.oi_snapshots`, and emit `OI_VELOCITY` signals to Redpanda when the rate threshold is breached — this is the real-time heartbeat of the entire signal engine.
 
