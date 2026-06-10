@@ -26,6 +26,22 @@ def _get_conn():
         return None
 
 
+def _split_pg_statements(sql: str) -> list:
+    # Strip comment lines and psql meta-commands (lines starting with \).
+    # Also drops the SELECT that feeds \gexec (it has no ; before the meta-cmd).
+    result = []
+    for stmt in sql.split(";"):
+        lines = [ln for ln in stmt.splitlines() if not ln.strip().startswith("--")]
+        content = "\n".join(lines).strip()
+        if not content:
+            continue
+        # Skip any statement block that contains a psql meta-command
+        if any(ln.strip().startswith("\\") for ln in content.splitlines()):
+            continue
+        result.append(content)
+    return result
+
+
 @pytest.fixture(scope="module")
 def pg_conn():
     conn = _get_conn()
@@ -39,7 +55,8 @@ def pg_conn():
 def apply_migrations(pg_conn):
     cur = pg_conn.cursor()
     for sql_file in (INIT_SQL, MIGRATION_SQL):
-        cur.execute(sql_file.read_text())
+        for stmt in _split_pg_statements(sql_file.read_text()):
+            cur.execute(stmt)
     cur.close()
 
 

@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS flow.bhavcopy_daily
 )
 ENGINE = ReplacingMergeTree(ingested_at)
 PARTITION BY toYYYYMM(date)
-ORDER BY (date, symbol, instrument_type, expiry_date, strike, option_type);
+ORDER BY (date, symbol, instrument_type, expiry_date, strike, option_type)
+SETTINGS allow_nullable_key = 1;
 
 -- Live OI per strike — 3-minute snapshots during market hours
 CREATE TABLE IF NOT EXISTS flow.oi_snapshots
