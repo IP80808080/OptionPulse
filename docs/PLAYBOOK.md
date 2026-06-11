@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.5 — GEX Calculator + Max Pain Engine** |
-| Branch | `p0/p05-gex-max-pain` |
+| Current Step | **P0.6 — Personal Founder Terminal (CLI Dashboard)** |
+| Branch | `p0/p06-founder-terminal` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1154,7 +1154,7 @@ OptionChainSignalEmitter:
 
 ---
 
-#### P0.5 — GEX Calculator + Max Pain Engine
+#### P0.5 — GEX Calculator + Max Pain Engine ✅ Done (2026-06-11)
 
 **Goal:** Implement a standalone Gamma Exposure calculator and Max Pain engine that runs on every option chain snapshot, tracks GEX over time to detect `GEX_FLIP` and `GEX_EXTREME` signals, and maintains `flow.gex_snapshots` + `flow.max_pain_history` — giving the founder the dealer positioning lens that institutional traders use but retail never sees.
 

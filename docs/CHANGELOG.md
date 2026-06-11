@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### P0.5 — GEX Calculator + Max Pain Engine
+
+#### Added
+- `services/signals/gex/calculator.py` — `GEXCalculator`: `compute_gex_profile` builds per-strike GEX (ce_gex = gamma × OI × lot × spot² / 100, net = CE − PE) and totals across all strikes; `find_zero_crossing` sorts strikes, accumulates cumulative GEX, and linearly interpolates the exact price where dealer gamma flips sign; `detect_gex_flip` reads/writes previous GEX from Valkey (`gex:prev:{symbol}`) and returns True on sign change; `compute_gex_percentile` queries 252-day history from `flow.gex_snapshots` and returns rank 0–100; `is_gex_extreme` threshold 90th/10th; lot sizes loaded from `config/nse_lot_sizes.yml` at import time with fallback=100 for unknown symbols
+- `services/signals/gex/signal_emitter.py` — `GEXSignalEmitter`: `process_snapshot` orchestrates profile → store → flip-check → percentile → emit; `_emit_gex_flip` (signal_type=GEX_FLIP, confidence=90, tier_min=0 FOUNDER-only); `_emit_gex_extreme` (signal_type=GEX_EXTREME, confidence = `|pct−50|×2`, tier_min=0); stores per-strike rows to `flow.gex_snapshots` via ClickHouse insert; graceful no-ops when CH/Kafka unavailable
+- `services/signals/max_pain/engine.py` — `MaxPainEngine`: `compute_and_store` O(n²) enumeration of all candidate strikes minimising total option-seller loss (CE: max(0,K−P)×OI×lot, PE: max(0,P−K)×OI×lot); stores result to `flow.max_pain_history`; `check_max_pain_divergence` thresholds: NIFTY 200 pts, BANKNIFTY 300 pts, others 150 pts; emits MAX_PAIN_DIVERGENCE (tier_min=1 paid tier); confidence = min(100, divergence/threshold×55)
+- `services/signals/__init__.py`, `services/signals/gex/__init__.py`, `services/signals/max_pain/__init__.py` — package inits
+- `tests/signals/test_gex_calculator.py` — 19 tests: hand-calculated total_gex (±0.1%), per-strike count, CE-heavy positive sign, fallback lot size; zero-crossing interpolation (2-strike, none-for-single, empty, 10-strike actual sign-change); detect_gex_flip pos→neg/neg→pos/same-sign/zero-prev/no-valkey/valkey-set-call; percentile above-90/below-10/median/no-history/no-clickhouse
+- `tests/signals/test_max_pain_engine.py` — 12 tests: symmetric OI → ATM max pain, PE-heavy shift, single-strike, float type, CH insert table name; divergence emit/no-emit for NIFTY (threshold 200) and BANKNIFTY (threshold 300), confidence scaling to 100, no-producer no-crash; hand-verified 3-strike calculation (P=110 minimises seller loss)
+- `tests/signals/__init__.py` — package init
+
 ### P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots)
 
 #### Added
