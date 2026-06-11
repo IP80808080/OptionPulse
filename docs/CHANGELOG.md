@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### P0.6 — Personal Founder Terminal (CLI Dashboard)
+
+#### Added
+- `services/terminal/dashboard.py` — `FounderDashboard`: Rich-based terminal dashboard with 4-panel layout (topbar / OI heatmap / signal feed / bottombar); `render_topbar` fetches Nifty spot, BankNifty spot, India VIX, PCR from Valkey with color-coded markup (VIX>20=red, 15-20=yellow, <15=green; PCR<0.7=red, >1.3=green); `render_oi_heatmap` queries `flow.oi_snapshots` for latest 100 rows, sorts top 12 by max(|ce_delta|,|pe_delta|), ATM strike bolded/underlined, CE delta>0 highlighted `on bright_red`, PE delta>0 highlighted `on bright_green`; `render_signal_feed` queries last N signals from `flow.events WHERE tier_min=0`, per-type color map (OI_VELOCITY=red, GEX_FLIP=magenta, VIX_SPIKE=bright_red, PCR_EXTREME=yellow, BLOCK_DEAL=cyan, FII_CAPITULATION=bright_red); `render_bottombar` reads FII/DII net from `flow.fii_dii_daily`, positive=green/negative=red markup; `_is_market_hours` uses IST timezone (UTC+5:30) 9:15–15:30 window; refresh 30s market hours / 300s outside; module-level helper functions `_vix_style`, `_pcr_style`, `_ce_delta_style`, `_pe_delta_style`, `_net_style`, `_days_to_next_thursday` for testable color logic
+- `services/terminal/cli.py` — `main` click command with `--symbol` (default NIFTY) and `--signals` (default 20) options; `python -m services.terminal` entry point via `__main__.py`
+- `services/terminal/__init__.py`, `services/terminal/__main__.py` — package init and module entry point
+- `docker/Dockerfile.terminal` — Python 3.11-slim, installs rich + click + pyyaml; `CMD python -m services.terminal`
+- `docker/compose-terminal.yml` — `founder-terminal` service, `network_mode: host`, passes `VALKEY_URL` and `CLICKHOUSE_HOST`, `stdin_open: true`, `tty: true`
+- `tests/terminal/test_dashboard.py` — 36 tests: `_vix_style` 4 cases (>20=red, =20=yellow, 15-20=yellow, <15=green); `_pcr_style` 3 cases (<0.7=red, >1.3=green, neutral=white); `_ce_delta_style`/`_pe_delta_style` positive/zero; `_net_style` positive/negative/zero; `_days_to_next_thursday` returns correct `Xd Yh` format and 7d on Thursday; `render_topbar` returns Panel with/without Valkey; `render_oi_heatmap` returns Panel, queries `flow.oi_snapshots`, handles no-CH, top-12 limit, sort by |delta|; `render_signal_feed` returns Panel, queries `flow.events`, signal color map; `render_bottombar` Panel with green on positive FII / red on negative FII; `build_layout` returns Layout; `_refresh_interval` returns one of two constants
+- `tests/terminal/__init__.py` — package init
+- `.gitea/workflows/ci.yml` — added `terminal-tests` job (pytest rich click pyyaml); added `rich click` to delivery/billing/auth/advice-filter pip installs (those jobs scan all of tests/ during collection)
+
 ### P0.5 — GEX Calculator + Max Pain Engine
 
 #### Added

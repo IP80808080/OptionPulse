@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.6 — Personal Founder Terminal (CLI Dashboard)** |
-| Branch | `p0/p06-founder-terminal` |
+| Current Step | **P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop)** |
+| Branch | `p0/p07-founder-alerts` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1298,7 +1298,7 @@ MaxPainEngine:
 
 ---
 
-#### P0.6 — Personal Founder Terminal (CLI Dashboard)
+#### P0.6 — Personal Founder Terminal (CLI Dashboard) ✅ Done (2026-06-11)
 
 **Goal:** Build a Rich-based terminal dashboard that gives the founder a real-time god-mode view of the entire options market — OI heatmap, live signal feed, FII/DII net, VIX, PCR — refreshing every 30 seconds during market hours, pulling from ClickHouse and Valkey cache.
 
