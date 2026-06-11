@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop)** |
-| Branch | `p0/p07-founder-alerts` |
+| Current Step | **P0.8 — SEBI Compliance + Multi-Broker ToS Audit** |
+| Branch | `p0/p08-sebi-tos-audit` |
 | Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1432,7 +1432,7 @@ services:
 
 ---
 
-#### P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop)
+#### P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop) ✅ Done (2026-06-12)
 
 **Goal:** Route founder-tier signals to three personal channels simultaneously — WhatsApp for urgent alerts, personal Telegram bot for all signals, and Pushover desktop notifications for high-priority — with priority queuing in Valkey and deduplication to prevent alert fatigue.
 
