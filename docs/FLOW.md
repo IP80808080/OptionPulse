@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `P0 — Foundation & Jugaad Stack` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `P1 — Ingestion & Full Classifier` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,15 +167,15 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P0 — Foundation & Jugaad Stack** |
+| Phase | **P1 — Ingestion & Full Classifier** |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P0.1 — Multi-broker jugaad stack (Kite + Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue) |
-| Next Gate | All 7 broker APIs running; NSE hidden API layer live; Bhavcopy pipeline daily; personal alerts reaching founder's WhatsApp |
+| Current Step | P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout |
+| Next Gate | All 25 signal types firing on real data; GEX + Max Pain live; YouTube transcript intelligence integrated; Telegram public channel monitoring live; alternative data integrated |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |
-| Compliance | SEBI — descriptive-only AI (B-AI-1); subscriber gating per tier (B-CMP-3); no standing credentials (B-SEC-1) |
+| Compliance | SEBI — descriptive-only AI (B-AI-1, 30-case CI battery added P0.8); subscriber gating per tier (B-CMP-3); no standing credentials (B-SEC-1); broker ToS audit complete (ADR-0021); PRB-003 closed |
 | Prior Pivot | ITER-001 was US market (OPRA). Superseded by ADR-0008, ADR-0009, ADR-0010. |
 
 ---

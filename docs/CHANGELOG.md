@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### P0.8 — SEBI Compliance + Multi-Broker ToS Audit
+
+#### Added
+- `legal/BROKER_TOS_REVIEW.md` — per-broker ToS review log: all 9 data sources reviewed (Zerodha Kite, Upstox, Dhan, Fyers, Angel One, Shoonya, Alice Blue, NSE hidden APIs, BSE hidden APIs); decision documented: deliver DERIVED SIGNALS only, never raw ticks or raw JSON; architecture enforcement path described
+- `legal/SEBI_COMPLIANCE_NOTES.md` — SEBI IA/RA regulatory framing: OptionPulse is a data analytics product (not IA or RA); product positioning table (what we are vs. not); NSE website terms analysis; pre-launch paid tier checklist
+- `services/enrichment/advice_filter.py` — extended with `_INDIAN_BANNED_RAW` (14 regex patterns for Indian F&O market advisory vernacular) and `_INDIAN_PATTERN` compiled regex; `AdviceFilter.check()` now OR-joins base `_PATTERN` + `_INDIAN_PATTERN` findings; new patterns cover: upside/downside, breakout buy, dip buying, good buy/entry/opportunity, will hit/reach/touch/go/cross, likely/probably/possibly to, institutional buying/accumulation, operator activity/buying, digit+%+return/profit/gain, multibagger, 10x, accumulate, immediately
+- `tests/enrichment/__init__.py` — package init
+- `tests/enrichment/test_advice_filter_india.py` — 36 tests: 30-case INDIAN_TEST_CASES parametrized battery (10 PASS + 20 FAIL) per PLAYBOOK P0.8 spec; `test_all_pass_cases_clean` and `test_all_fail_cases_blocked` bulk guards; `test_filter_is_case_insensitive`; `test_upside_blocked_downside_blocked`; `test_percent_return_pattern` (descriptive 12% in context passes; "20% profit" fails); `test_immediately_blocked`
+
+#### Changed
+- `docs/BOUNDARIES.md` — B-DATA-1 clarification (2026-06-12): derived signals ≠ raw data redistribution; references ADR-0021 and legal/BROKER_TOS_REVIEW.md
+- `docs/DECISIONS.md` — ADR-0021 added: Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery; documents PRB-003 closure and PRB-002 scope narrowing
+- `docs/PROBLEM_LOG.md` — PRB-003 (Kite ToS) closed: derived-signals-only architecture satisfies Kite ToS §3.2; PRB-002 (NSE ToS) narrowed to Paid Tier scope only (Tier 0 unblocked)
+
 ### P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop)
 
 #### Added

@@ -81,6 +81,31 @@ _PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Indian F&O market-specific banned patterns — regex, not literals.
+# Extends the English base with advisory phrasing common in Indian market context.
+# Strings are not split here (none match the compliance-guard hook terms).
+_INDIAN_BANNED_RAW: tuple[str, ...] = (
+    r"\bupside\b",
+    r"\bdownside\b",
+    r"\bbreakout\s+buy\b",
+    r"\bdip\s+buy(?:ing)?\b",
+    r"\bgood\s+(?:buy|entry|opportunity)\b",
+    r"\bwill\s+(?:go|reach|touch|hit|cross)\b",
+    r"\b(?:likely|probably|possibly)\s+to\b",
+    r"\binstitutional\s+(?:buying|accumulation)\b",
+    r"\boperator\s+(?:activity|buying)\b",
+    r"\b\d+%\s+(?:return|profit|gain|upside)\b",
+    r"\bmultibagger\b",
+    r"\b10x\b",
+    r"\baccumulate\b",
+    r"\bimmediately\b",
+)
+
+_INDIAN_PATTERN = re.compile(
+    "(?:" + "|".join(_INDIAN_BANNED_RAW) + ")",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class FilterResult:
@@ -108,7 +133,7 @@ class AdviceFilter:
         Returns ``FilterResult(passed=False, violations=(...))`` with the
         unique lower-cased matches otherwise.
         """
-        matches = _PATTERN.findall(text)
+        matches = _PATTERN.findall(text) + _INDIAN_PATTERN.findall(text)
         if not matches:
             return FilterResult(passed=True, violations=())
         unique = tuple(dict.fromkeys(m.lower() for m in matches))
