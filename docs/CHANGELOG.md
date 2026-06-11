@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### P0.7 — Personal Alert Pipeline (WhatsApp + Telegram + Desktop)
+
+#### Added
+- `services/delivery/founder/router.py` — `FounderAlertRouter`: `PRIORITY_MAP` covers all 25 signal types (URGENT: OI_VELOCITY/GEX_FLIP/INDIA_VIX_SPIKE; HIGH: BLOCK_DEAL/OI_SPIKE/PCR_EXTREME/FII_CAPITULATION/INDIA_VIX_THRESHOLD; NORMAL: 11 flow signals; DIGEST: EXPIRY_SETUP/YOUTUBE_SENTIMENT/TELEGRAM_OPERATOR); `CHANNEL_MAP` routes URGENT→all 3 channels, HIGH→WhatsApp+Telegram, NORMAL/DIGEST→Telegram only; `route()` checks 30-minute Valkey dedup key per (signal_type, symbol, strike) before dispatching; `format_short()` produces ≤160-char WhatsApp-safe string with signal type, symbol, strike, key metric, VIX, PCR; `format_rich()` generates Telegram Markdown with emoji tier header, confidence, OI delta, GEX, PCR, VIX, FII net, DTE
+- `services/delivery/founder/whatsapp.py` — `WhatsAppSender`: provider selected by `WHATSAPP_PROVIDER` env (twilio|gupshup); Twilio path calls `client.messages.create` with `whatsapp:{from_number}` format; Gupshup path POSTs to `api.gupshup.io/sm/api/v1/msg`; messages truncated to 160 chars with trailing `...`; all credentials loaded from `/run/secrets/` paths (B-SEC-1); returns False (never raises) on transient send errors
+- `services/delivery/founder/telegram_bot.py` — `FounderTelegramBot`: `send_signal()` sends Markdown message with InlineKeyboardMarkup (Details/Noted/Mute 1h buttons); `handle_callback()` dispatches noted→`_mark_read()` (Postgres `founder_alerts.read_at`), mute→`Valkey.set(mute:{signal_type}, EX=ttl)`, detail→follow-up reply; `check_muted()` checks `Valkey.exists(mute:{signal_type})`; token + chat_id loaded from `/run/secrets/` paths (B-SEC-1)
+- `services/delivery/founder/pushover.py` — `PushoverSender`: `SOUND_MAP` (URGENT=siren, HIGH=bugle, NORMAL/DIGEST=none); base priority ints (URGENT=1, HIGH=0, NORMAL=−1, DIGEST=−2); escalates to priority=2 (persistent-until-acknowledged) when `priority==URGENT` and (VIX>22 or signal_type in GEX_FLIP/INDIA_VIX_SPIKE); priority=2 payloads include `retry=30, expire=3600` as required by Pushover API; credentials from `/run/secrets/` (B-SEC-1)
+- `services/delivery/founder/consumer.py` — `FounderAlertConsumer`: consumes `flow.enriched` Redpanda topic (group=`founder-alert-consumer`); filters to `tier_min==0` events only; checks `telegram_bot.check_muted()` before routing; calls `router.route()` and logs signal + symbol per delivery
+- `services/delivery/founder/__init__.py` — package init
+- `tests/delivery/test_founder_router.py` — 41 tests: `PRIORITY_MAP` covers all 25 signal types; URGENT/HIGH/NORMAL/DIGEST assignments verified; `CHANNEL_MAP` validates each tier's channel set; `route()` call-count assertions for URGENT (3 channels), HIGH (2), NORMAL (1); Valkey dedup: first call sets key with correct TTL, second call within TTL skips all channels, dedup key contains signal_type+symbol+strike; `format_short()` parametrized over all 25 signal types asserting ≤160 chars
+- `tests/delivery/test_founder_channels.py` — 25 tests: Twilio `from_`/`to` WhatsApp prefix format, truncation to 160 chars, False on exception; Gupshup endpoint URL, non-200 returns False; Pushover priority=1 default, escalates to 2 on VIX>22 and GEX_FLIP, priority=2 adds retry+expire, HIGH=0/NORMAL=−1, URGENT=siren sound, HIGH=bugle; Telegram `check_muted` True/False/no-valkey; callback mute sets Valkey with TTL, noted calls mark_read, answer() always called; `send_signal` calls `bot.send_message` with correct chat_id, parse_mode=Markdown, reply_markup
+- `tests/delivery/__init__.py` — package init
+
 ### P0.6 — Personal Founder Terminal (CLI Dashboard)
 
 #### Added
