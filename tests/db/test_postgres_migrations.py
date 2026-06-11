@@ -28,16 +28,17 @@ def _get_conn():
 
 def _split_pg_statements(sql: str) -> list:
     import re
-    # Remove SELECT ... \gexec constructs — \gexec is a psql meta-command that
-    # terminates the preceding SELECT without a semicolon; psycopg2 chokes on it.
+    # Remove SELECT ... \gexec constructs first (psql-only, terminates without ;)
     sql = re.sub(r"SELECT[^;]*?\\gexec\n?", "", sql)
+    # Strip single-line comments BEFORE splitting on ; so that semicolons
+    # inside comment text don't create spurious empty/fragment statements.
+    sql = re.sub(r"--[^\n]*", "", sql)
     result = []
     for stmt in sql.split(";"):
-        lines = [ln for ln in stmt.splitlines() if not ln.strip().startswith("--")]
-        content = "\n".join(lines).strip()
+        content = stmt.strip()
         if not content:
             continue
-        # Skip any statement block that contains a psql meta-command (starts with \)
+        # Skip any psql meta-command blocks
         if any(ln.strip().startswith("\\") for ln in content.splitlines()):
             continue
         result.append(content)
