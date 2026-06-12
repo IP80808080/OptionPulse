@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P1 — Ingestion & Full Classifier |
-| Current Step | P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI) (P1.3 Done ✅ 2026-06-12) |
+| Current Step | P1.7 — Sector Rotation Detector (FII Flow Analysis) (P1.6 Done ✅ 2026-06-13) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
