@@ -451,37 +451,55 @@ Canonical DDL: `db/clickhouse/init.sql` (base tables) + `db/clickhouse/migration
 
 ## Classifier Service (`services/classifier/`)
 
-Rust binary (`op-classifier`). Consumes `flow.raw`, scores and classifies each event against the
-25 signal type rules, emits to `flow.events`. Pure-Rust Kafka client (`rskafka`) — no C/cmake.
+Rust binary (`op-classifier-india`, P1.3). Consumes `flow.raw`, runs all **25** Indian F&O signal
+checks against each tick, and publishes every fired `FlowEvent` to the `flow.events` topic (keyed by
+symbol). Pure-Rust deps only — `rskafka` (Kafka), `reqwest`+`rustls` (ClickHouse HTTP), `redis`
+(Valkey) — no C/cmake. The classifier does **not** write ClickHouse directly; the `flow.events`
+topic is drained by the dedicated ClickHouse sink.
 
-**Classification logic:**
+**Pipeline (`main.rs`):** deserialise `RawTick` → fold into per-instrument rolling state
+(`InstrumentState`) to derive `oi_change` / `price_change_pct` → load market context
+(`ContextProvider`) → run the 25-check dispatch table (`IndianFOClassifier::classify`) → publish each
+fired event. Each `FlowEvent` is byte-for-byte the `nse_hub._emit` JSON shape, so the Rust classifier
+and the Python NSE hub produce an identical downstream schema.
 
-- **OI_SPIKE / OI_DRAIN / OI_VELOCITY**: OI threshold comparison against per-strike 5-day EMA.
-- **PCR_EXTREME / PCR_TREND**: PCR value from NSE hidden API or option chain snapshot vs thresholds.
-- **SWEEP**: Time-window scan — ≥ 3 fills across strikes/expiries of same underlying within 60s.
-- **BLOCK_DEAL / BULK_DEAL**: Notional or share-fraction threshold from bulk/block deal feed.
-- **GEX_FLIP / GEX_EXTREME**: Computed in enrichment, not classifier (requires full chain snapshot).
-- **MAX_PAIN_DIVERGENCE**: Computed in enrichment (requires full option chain + max pain calc).
-- **INDIA_VIX_SPIKE / INDIA_VIX_THRESHOLD**: VIX delta or threshold comparison.
-- **IV_PERCENTILE_EXTREME**: IV rank against 30-day IV history.
-- **PUT_WRITING / CALL_WRITING**: OI direction + premium direction concordance check.
-- **SHORT_COVER / LONG_UNWIND**: OI direction + price direction discordance check.
-- **FII_CAPITULATION / FII_ACCUMULATION**: FII net daily flow vs threshold (₹3000 Cr / ₹2000 Cr).
-- **INSIDER_BUY**: Any insider purchase from BSE disclosure feed.
-- **DELIVERY_SPIKE**: Delivery % vs 30-day delivery average.
-- **SECTOR_ROTATION**: FII net sell in sector A + FII net buy in sector B in same session.
-- **EXPIRY_SETUP**: OI or PCR extreme detected within 24h window before Thursday expiry.
-- **YOUTUBE_SENTIMENT**: Ticker mention + analyst qualifier in transcript.
-- **SINGLE**: All events not matching any of the above (catch-all).
+**Signal contracts** — every check is a pure `(&SignalSnapshot, &SignalContext, &Thresholds) ->
+Option<FlowEvent>` (no I/O), so all 25 are unit-tested at their thresholds:
 
-**Per-underlying normalization:** EMA (alpha=0.1) of notional per underlying. Warm-up requires
-5 samples; returns neutral score (1.0) until then. Ensures a 100-lot Nifty trade is scored
-differently from a 100-lot small-cap stock.
+- **OI_SPIKE / OI_DRAIN / OI_VELOCITY**: OI-delta vs the strike's 5-day average (ClickHouse) and per-segment lots/min rate.
+- **PCR_EXTREME / PCR_TREND**: live PCR (Valkey `live:pcr:{underlying}`) vs band; 30-min move.
+- **SWEEP**: ≥ `min_strikes`/`min_fills` consecutive fills across strikes of one underlying.
+- **BLOCK_DEAL / BULK_DEAL**: notional vs daily-avg multiple; single-trade share fraction.
+- **GEX_FLIP / GEX_EXTREME**: sign change vs prior GEX; 52-week percentile — GEX is precomputed by the Python GEX engine and read from context.
+- **MAX_PAIN_DIVERGENCE**: spot vs max pain (precomputed), Nifty 200pt / BankNifty 300pt / stock 1.5%.
+- **INDIA_VIX_SPIKE / INDIA_VIX_THRESHOLD**: 15-min VIX delta; upward crossing of 15/20/25/30 (Valkey `live:vix`).
+- **IV_PERCENTILE_EXTREME**: IV rank ≥80 or ≤20.
+- **PUT_WRITING / CALL_WRITING**: CE/PE OI adding + premium rising (per-tick delta).
+- **SHORT_COVER / LONG_UNWIND**: OI falling + price rising / falling (per-tick delta).
+- **FII_CAPITULATION / FII_ACCUMULATION**: FII net daily flow vs threshold (₹3000 Cr / ₹2000 Cr on a down day).
+- **INSIDER_BUY**: insider purchase flag from the BSE disclosure feed.
+- **DELIVERY_SPIKE**: delivery % vs 30-day average.
+- **SECTOR_ROTATION**: FII rotation flag.
+- **EXPIRY_SETUP**: index within `setup_days_to_expiry` of Thursday expiry.
+- **YOUTUBE_SENTIMENT**: ≥ `min_youtube_mentions` analyst mentions.
 
-**`tier_mask` assignment:**
-- FOUNDER (bit 0): all signals, always set.
-- PAID (bit 1): set if `confidence >= 0.60` AND signal type is in the PAID tier allowlist AND `!is_eod` or `is_eod` per signal rules.
-- TRIAL (bit 2): set if `confidence >= 0.80` AND `is_eod == true` AND `underlying_index IN ('NIFTY','BANKNIFTY')`.
+A tick may fire several signals at once; cross-source de-duplication (the NSE hub and option-chain
+scraper also emit some of these from EOD / 3-min sources) is the delivery layer's job (P3).
+
+**Per-instrument state (`InstrumentState`):** a `token -> (last OI, last price)` map; the first tick
+for a token reports zero change, subsequent ticks report deltas. This is what makes OI/positioning
+signals (defined on *change*) computable from a `flow.raw` tick that only carries the current values.
+
+**Thresholds (`config/thresholds.toml`):** every numeric cutoff externalised; `Thresholds::load()`
+overlays the file onto in-code defaults and falls back to defaults on a missing/malformed file.
+
+**Confidence & tiering:** `apply_confidence_multipliers()` scales OI/positioning confidence by
+VIX/FII/PCR/expiry context, clamped to `[0,100]`. Each event carries `tier_min` (0 = FOUNDER-only,
+1 = PAID and above) consistent with the Python emitters' tier assignment.
+
+**Narrative (B-AI-1 / B-AI-3):** the classifier writes a short, strictly descriptive `narrative`
+built only from real classified fields — no prediction, no advice language, no fabricated numbers.
+The richer AI narrative is added later in enrichment, behind the deterministic advice-filter.
 
 ---
 

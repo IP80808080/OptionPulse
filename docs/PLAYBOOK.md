@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.3 — Indian F&O Classifier Core (Rust, All 25 Signal Types)** (P1.2 Done ✅ 2026-06-12) |
-| Branch | `p1/p13-indian-fo-classifier` |
+| Current Step | **P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI)** (P1.3 Done ✅ 2026-06-12) |
+| Branch | `p1/p14-alternative-data` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1983,9 +1983,11 @@ BSEScraper:
 
 ---
 
-#### P1.3 — Indian F&O Classifier Core (Rust, All 25 Signal Types)
+#### P1.3 — Indian F&O Classifier Core (Rust, All 25 Signal Types) ✅ Done (2026-06-12)
 
 **Goal:** Implement the complete 25-signal Indian F&O classifier in Rust as a Redpanda consumer of `flow.raw`, producing `flow.events` with typed signals, confidence scores, and tier assignments — this is the core intelligence layer and every delivery path depends on it.
+
+> **Delivered (PR pending):** All 25 signal checks as pure `(SignalSnapshot, SignalContext, Thresholds) -> Option<FlowEvent>` functions in `signals.rs`; `IndianFOClassifier` 25-entry dispatch in `classifier.rs`; `InstrumentState` rolling delta state; `ContextProvider` (ClickHouse 5d-OI avg + Valkey live VIX/PCR/FII); externalised `config/thresholds.toml`; binary renamed `op-classifier-india`. 39 cargo tests (per-signal boundaries + ≤100 confidence property test + all-25-fire well-formedness); `cargo clippy -- -D warnings` clean. Output is the `flow.events` topic (canonical `nse_hub._emit` JSON shape); ClickHouse write left to the dedicated sink. Superseded ITER-001 US files (`event.rs`/`normalizer.rs`/`sink.rs`) removed. Note: throughput/release-size acceptance items are informational (CI gates on clippy+test only); cross-source signal de-dup is deferred to the P3 delivery layer.
 
 **Branch:** `p1/p13-indian-fo-classifier`
 
