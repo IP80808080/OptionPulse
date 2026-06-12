@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed — CI green (db-migration ClickHouse TTL drift)
+
+- `tests/db/test_clickhouse_migrations.py` — `test_oi_snapshots_ttl` / `test_gex_snapshots_ttl` asserted the literal string `90 DAY` / `30 DAY` in `SHOW CREATE TABLE` output. ClickHouse rewrites TTL intervals when echoing DDL — older servers render `<n> DAY`, 23.x+ renders `toIntervalDay(<n>)` — so the bare `clickhouse/clickhouse-server:23-alpine` tag silently pulling a newer 23.x patch turned a green job red with no code change (run #102, P1.5 branch). New `_ttl_has_days()` helper accepts both surface forms; the assertions are now server-version-agnostic.
+- `.gitea/workflows/ci.yml` — pinned the `db-migration-tests` service images off floating major tags: `clickhouse/clickhouse-server:23-alpine` → `:23.8-alpine` (LTS), `postgres:15-alpine` → `:15.8-alpine`, so a future patch bump can't re-introduce the same "works yesterday, fails today" drift.
+
 ### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI, GEM)
 
 #### Added

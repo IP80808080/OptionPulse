@@ -175,10 +175,15 @@ jobs:
     name: DB migration tests (ClickHouse + Postgres)
     runs-on: ubuntu-latest
     services:
+      # Pin to the 23.8 LTS line, not the floating `:23-alpine` tag. The bare
+      # tag silently pulled a newer 23.x patch that changed how SHOW CREATE
+      # TABLE renders TTL intervals (`90 DAY` → `toIntervalDay(90)`), turning a
+      # green job red with no code change. Pinning stops that drift; the TTL
+      # assertions in tests/db are also version-agnostic as defence-in-depth.
       clickhouse:
-        image: clickhouse/clickhouse-server:23-alpine
+        image: clickhouse/clickhouse-server:23.8-alpine
       postgres:
-        image: postgres:15-alpine
+        image: postgres:15.8-alpine
         env:
           POSTGRES_DB: optionpulse
           POSTGRES_USER: optionpulse
