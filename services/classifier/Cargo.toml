@@ -1,10 +1,10 @@
 [package]
 name = "op-classifier"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
-name = "classifier"
+name = "op-classifier-india"
 path = "src/main.rs"
 
 [dependencies]
@@ -13,6 +13,7 @@ chrono = { version = "0.4", features = ["serde"] }
 futures = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = "0.8"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
@@ -23,3 +24,6 @@ rskafka = "0.5"
 
 # HTTP client for ClickHouse HTTP API (rustls-tls avoids OpenSSL in Alpine builds)
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Pure-Rust Redis client for Valkey live context (no TLS C deps)
+redis = { version = "0.27", default-features = false, features = ["tokio-comp"] }

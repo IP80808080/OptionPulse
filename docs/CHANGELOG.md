@@ -4,6 +4,26 @@
 
 ## [Unreleased]
 
+### P1.3 — Indian F&O Classifier Core (Rust, all 25 signal types)
+
+#### Added
+- `services/classifier/src/signals.rs` — all **25** Indian F&O signal checks as pure, I/O-free functions `(&SignalSnapshot, &SignalContext, &Thresholds) -> Option<FlowEvent>`: OI_SPIKE/OI_VELOCITY/OI_DRAIN, PCR_EXTREME/PCR_TREND, SWEEP, BLOCK_DEAL/BULK_DEAL, GEX_FLIP/GEX_EXTREME, MAX_PAIN_DIVERGENCE, INDIA_VIX_SPIKE/INDIA_VIX_THRESHOLD, IV_PERCENTILE_EXTREME, PUT_WRITING/CALL_WRITING/SHORT_COVER/LONG_UNWIND, FII_CAPITULATION/FII_ACCUMULATION, INSIDER_BUY, DELIVERY_SPIKE, SECTOR_ROTATION, EXPIRY_SETUP, YOUTUBE_SENTIMENT. `apply_confidence_multipliers()` (VIX/FII/PCR/expiry) is clamped to `[0,100]`. Each fired event carries a strictly descriptive `narrative` built only from real classified fields (B-AI-1: no prediction/advice; B-AI-3: no fabricated numbers).
+- `services/classifier/src/classifier.rs` — `IndianFOClassifier`: a fixed 25-entry dispatch table; `classify()` runs every check and returns all that fired (a tick may fire several at once). Cross-source de-duplication (the NSE hub / option-chain scraper also emit some types from EOD / 3-min sources) is the delivery layer's job (P3), not the classifier's.
+- `services/classifier/src/models.rs` — wire contracts: `RawTick` (deserialised from `flow.raw`, matches `kite_consumer.py::publish`), `FlowEvent` (serialised to `flow.events` — byte-for-byte the `nse_hub._emit` shape so Rust and Python emit an identical schema), plus the pure `SignalSnapshot` / `SignalContext` inputs.
+- `services/classifier/src/state.rs` — `InstrumentState`: per-token rolling state that turns each `flow.raw` tick into a `SignalSnapshot` carrying `oi_change` and `price_change_pct` (the deltas most positioning signals are defined on). Replaces the US-market `TickerNormalizer`.
+- `services/classifier/src/symbol.rs` — best-effort NSE/Kite F&O symbol parser; recovers only the unambiguous `underlying` + CE/PE right (strike/expiry are never inferred — B-AI-3).
+- `services/classifier/src/context.rs` — `ContextProvider`: fills `SignalContext` from ClickHouse (`flow.bhavcopy_daily` 5-day OI avg) and Valkey (`live:vix`, `live:vix_delta_15m`, `live:pcr:{underlying}`, `live:fii_net:today` — written by `nse_hub`). Every read is best-effort and falls back to neutral, so an auxiliary outage never blocks the hot path (B-AI-2 in spirit).
+- `services/classifier/config/thresholds.toml` — all numeric thresholds externalised; `Thresholds::load()` overlays the file onto in-code defaults and never refuses to start over config.
+- 39 `cargo test` cases: every signal at its boundary (fires above, not below — e.g. OI_SPIKE at 5.1× vs 4.9×, PCR_EXTREME tier_min=1 at 0.45 / tier_min=0 at 0.38, INDIA_VIX_SPIKE at 10.5% vs 9.5%), a 1000-input property test that `apply_confidence_multipliers` stays ≤100, and an all-25-fire test asserting each emits a well-formed `FlowEvent` (non-empty type + narrative, valid tier).
+
+#### Changed
+- `services/classifier/Cargo.toml` — binary renamed `op-classifier-india`; added `toml` (thresholds) and pure-Rust `redis` (Valkey live context, no TLS C deps); package `0.2.0`.
+- `services/classifier/src/main.rs` — consume `flow.raw` → fold into rolling state → load context → run all 25 checks → publish each fired `FlowEvent` to the `flow.events` topic (keyed by symbol). The classifier no longer writes ClickHouse directly; the topic is consumed by the dedicated ClickHouse sink.
+- `docs/ARCHITECTURE.md` — rewrote the Classifier Service section for the Indian 25-signal classifier (rolling delta state, ClickHouse/Valkey context, externalised thresholds, descriptive narratives).
+
+#### Removed
+- `services/classifier/src/event.rs`, `normalizer.rs`, `sink.rs` — superseded ITER-001 US-market files (US `RawEvent`/`FlowEvent`, premium EMA normalizer, in-process ClickHouse write).
+
 ### P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII)
 
 #### Added

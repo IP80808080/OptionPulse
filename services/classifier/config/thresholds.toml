@@ -1,0 +1,58 @@
+# Indian F&O classifier — all numeric signal thresholds, externalised (P1.3).
+# Loaded by services/classifier/src/config.rs at startup; missing keys fall back
+# to the in-code defaults in Thresholds::default(). Tune here without recompiling.
+
+[oi]
+spike_multiplier = 5.0              # delta_oi > 5 x 5-day avg => OI_SPIKE
+velocity_index_lots_per_min = 100000   # >100k lots/min on an index strike => OI_VELOCITY
+velocity_stock_lots_per_min = 10000    # >10k lots/min on a stock strike  => OI_VELOCITY
+drain_rate_pct_per_hour = 50.0     # OI falls >50% of open OI in 60 min  => OI_DRAIN
+
+[pcr]
+extreme_low = 0.5
+extreme_high = 1.5
+very_extreme_low = 0.4             # below => tier_min=0 instead of 1
+very_extreme_high = 1.6
+trend_delta_30min = 0.3            # PCR moves >0.3 in 30 min => PCR_TREND
+
+[sweep]
+max_seconds_between_fills = 60
+min_strikes_crossed = 3
+min_fills = 5
+
+[deals]
+block_notional_multiplier = 5.0    # notional > 5x daily avg => BLOCK_DEAL
+bulk_shares_pct = 0.5              # >0.5% of total shares  => BULK_DEAL
+
+[gex]
+extreme_percentile = 95.0          # |GEX| at >=95th pct of 52w => GEX_EXTREME
+
+[max_pain]
+nifty_divergence_points = 200.0
+banknifty_divergence_points = 300.0
+stock_divergence_pct = 1.5
+
+[vix]
+spike_pct_15min = 10.0
+threshold_levels = [15.0, 20.0, 25.0, 30.0]
+
+[iv]
+extreme_high_rank = 80.0
+extreme_low_rank = 20.0
+
+[fii]
+capitulation_crore = 3000.0
+accumulation_crore = 2000.0
+down_day_threshold_pct = -0.5
+
+[delivery]
+spike_multiplier = 2.0             # delivery% > 2x 30-day avg => DELIVERY_SPIKE
+
+[positioning]
+price_move_pct = 0.3              # min |price move| for SHORT_COVER / LONG_UNWIND
+
+[expiry]
+setup_days_to_expiry = 1          # index DTE <= 1 => EXPIRY_SETUP
+
+[sentiment]
+min_youtube_mentions = 3          # >=3 analyst mentions => YOUTUBE_SENTIMENT
