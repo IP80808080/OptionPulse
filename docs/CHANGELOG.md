@@ -13,6 +13,11 @@
 - `tests/ingestion/test_block_deal_monitor.py` — 8 tests: window enforcement (no poll at 09:30, polls at 08:50), weekend rejection, 5× threshold (emits at 5.1×, not at 4.9×, avg from a ClickHouse mock), deal-hash dedup (same print twice → one Kafka message), zero/empty-row parse skip, BLOCK_DEAL `tier_min=0`.
 - `tests/ingestion/test_bulk_deal_ingestor.py` — 8 tests: NSE + BSE CSV parse, BSE scrip-code→symbol mapping (500325→RELIANCE) + unmapped-scrip skip, cross-exchange dedup → `exchange="BOTH"`, 0.5%-of-equity threshold (skips 0.3%), BULK_DEAL `tier_min=1`, `run_daily()` end-to-end dedup+process.
 
+### Fixed — CI green (db-migration ClickHouse TTL drift)
+
+- `tests/db/test_clickhouse_migrations.py` — `test_oi_snapshots_ttl` / `test_gex_snapshots_ttl` asserted the literal string `90 DAY` / `30 DAY` in `SHOW CREATE TABLE` output. ClickHouse rewrites TTL intervals when echoing DDL — older servers render `<n> DAY`, 23.x+ renders `toIntervalDay(<n>)` — so the bare `clickhouse/clickhouse-server:23-alpine` tag silently pulling a newer 23.x patch turned a green job red with no code change (run #102, P1.5 branch). New `_ttl_has_days()` helper accepts both surface forms; the assertions are now server-version-agnostic.
+- `.gitea/workflows/ci.yml` — pinned the `db-migration-tests` service images off floating major tags: `clickhouse/clickhouse-server:23-alpine` → `:23.8-alpine` (LTS), `postgres:15-alpine` → `:15.8-alpine`, so a future patch bump can't re-introduce the same "works yesterday, fails today" drift.
+
 ### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI, GEM)
 
 #### Added

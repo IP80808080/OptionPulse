@@ -28,6 +28,22 @@ def _split_statements(sql: str) -> list:
     return [s.strip() for s in clean.split(";") if s.strip()]
 
 
+def _ttl_has_days(ddl: str, days: int) -> bool:
+    """
+    True if the table DDL declares a TTL of ``days`` days.
+
+    The migration writes ``TTL ... INTERVAL <n> DAY``, but ClickHouse rewrites
+    that when echoing ``SHOW CREATE TABLE``: older servers render ``<n> DAY``,
+    23.x+ renders ``toIntervalDay(<n>)``. Accept either surface form so the test
+    is independent of the server's DDL-normalisation quirks (don't pin behaviour
+    to a floating image tag).
+    """
+    return (
+        re.search(rf"\b{days}\s+DAY\b", ddl) is not None
+        or f"toIntervalDay({days})" in ddl
+    )
+
+
 @pytest.fixture(scope="module")
 def ch_client():
     client = _get_client()
@@ -58,14 +74,14 @@ class TestClickHouseTables:
 
     def test_oi_snapshots_ttl(self, ch_client):
         ddl = ch_client.command("SHOW CREATE TABLE flow.oi_snapshots")
-        assert "90 DAY" in ddl
+        assert _ttl_has_days(ddl, 90), ddl
 
     def test_gex_snapshots_exists(self, ch_client):
         assert ch_client.command("EXISTS TABLE flow.gex_snapshots") == 1
 
     def test_gex_snapshots_ttl(self, ch_client):
         ddl = ch_client.command("SHOW CREATE TABLE flow.gex_snapshots")
-        assert "30 DAY" in ddl
+        assert _ttl_has_days(ddl, 30), ddl
 
     def test_max_pain_history_exists(self, ch_client):
         assert ch_client.command("EXISTS TABLE flow.max_pain_history") == 1
