@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### P1.5 — Bulk/Block Deal Live Monitor
+
+#### Added
+- `services/ingestion/deals/__init__.py` — `DealStream` base shared by the block + bulk streams: owns the ClickHouse 5-day average-daily-notional query, the `flow.alternative_data` write, the `flow.events` publish, and a `build_flow_event()` builder (byte-for-byte the `nse_hub._emit` FlowEvent shape **plus a descriptive narrative**). B-DATA-1: only derived signals leave the ingestion layer.
+- `services/ingestion/deals/block_deal_monitor.py` — `BlockDealMonitor`: polls the NSE block-deal feed every minute **only** during the 08:45-09:00 IST pre-open window (`is_in_block_window()` also rejects weekends), deduplicates each print by an MD5 deal hash (in-process set + best-effort Valkey `block_deal:seen:` key), and emits **BLOCK_DEAL** (`tier_min=0`) when notional clears 5× the symbol's 5-day average; confidence scales with the ratio, capped at 100. Network fetch isolated in `_fetch_block_deals()`. Narrative is strictly descriptive (observed quantity/price/notional/ratio — no direction; passes the advice-filter, B-AI-1/B-AI-3).
+- `services/ingestion/deals/bulk_deal_ingestor.py` — `BulkDealIngestor`: ingests NSE + BSE bulk-deal CSVs post-market (stdlib `csv`, no pandas), maps BSE security codes → NSE symbols, collapses cross-exchange duplicates into one row marked `exchange="BOTH"` via `deduplicate_across_exchanges()`, computes each print's share of outstanding equity, and emits **BULK_DEAL** (`tier_min=1`) above the 0.5%-of-equity SEBI bar. Network fetch isolated in `_fetch_nse_bulk_csv()` / `_fetch_bse_bulk_csv()`.
+- `tests/ingestion/test_block_deal_monitor.py` — 8 tests: window enforcement (no poll at 09:30, polls at 08:50), weekend rejection, 5× threshold (emits at 5.1×, not at 4.9×, avg from a ClickHouse mock), deal-hash dedup (same print twice → one Kafka message), zero/empty-row parse skip, BLOCK_DEAL `tier_min=0`.
+- `tests/ingestion/test_bulk_deal_ingestor.py` — 8 tests: NSE + BSE CSV parse, BSE scrip-code→symbol mapping (500325→RELIANCE) + unmapped-scrip skip, cross-exchange dedup → `exchange="BOTH"`, 0.5%-of-equity threshold (skips 0.3%), BULK_DEAL `tier_min=1`, `run_daily()` end-to-end dedup+process.
+
 ### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI, GEM)
 
 #### Added
