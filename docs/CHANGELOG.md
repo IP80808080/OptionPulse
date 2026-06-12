@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout
+
+#### Added
+- `services/ingestion/kite_consumer.py` — `KiteConsumerService`: drives 3 KiteTicker connections; `partition_instruments()` places all 4 index underlyings (NIFTY/BANKNIFTY/FINNIFTY/MIDCPNIFTY) on connection 0 and spreads remaining instruments (OI-desc) round-robin across 3 connections; `on_ticks()` dedups same token within a 100ms Valkey bucket and maps each tick to a RawEvent enriched with `InstrumentRegistry` metadata; `publish()` fans out to Redpanda `flow.raw` keyed by `instrument_token` as 4 big-endian bytes; `failover_watchdog()` + `_check_failover()` detect a silent disconnect (no ticks for 30s) and `activate_upstox_failover()` (idempotent) calls `registry.mark_unhealthy("kite")`, increments `failovers_total`, and promotes Upstox; Prometheus `ticks_total`, `failovers_total`, `lag_ms`. Shares the Kite adapter's Valkey + Kafka producer (no duplicate connections). B-DATA-1: raw ticks stay internal to `flow.raw`; B-SEC-1: no credentials held (tokens via the adapter from `/run/secrets/`)
+- `services/ingestion/instrument_registry.py` — `InstrumentRegistry`: in-memory bidirectional `token↔symbol↔metadata` map built once from `KiteAdapter.get_instruments()`; hot-path `get_by_token()` / `get_token()` are plain dict lookups (no I/O)
+- `tests/ingestion/test_kite_consumer.py` — 12 tests: index→connection-0 placement (by tradingsymbol and by `name` field), non-index round-robin spread, on_ticks dedup (same/different 100ms bucket), zero-price + missing-token skip, RawEvent field mapping from registry metadata, `publish()` uses `instrument_token` bytes key, `_check_failover()` activates after the silent threshold / no-ops when ticks are recent, `activate_upstox_failover()` idempotency
+
+#### Changed
+- `docs/ARCHITECTURE.md` — documented the live tick pipeline (KiteConsumerService) and the 30s silent-disconnect → Upstox failover path in the MultiProviderRegistry section
+
 ### Fixed — CI green (pre-P1.2 hotfix)
 
 - `.gitea/workflows/ci.yml` — added `requests` to the pip install for the `lint-delivery`, `lint-billing`, and `lint-auth` jobs. These jobs run `pytest tests/` (whole tree minus ingestion), which collects `tests/delivery/test_founder_channels.py`; that module imports `services/delivery/founder/pushover.py`, which imports `requests` at module level. With `requests` absent from the minimal CI dep set, collection raised `ModuleNotFoundError` and aborted all three jobs (a P0.7 regression). The delivery/billing/auth tests themselves pass once `requests` is present.

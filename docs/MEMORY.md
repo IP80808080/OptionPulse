@@ -7,12 +7,12 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P0 — Foundation & Jugaad Stack |
-| Current Step | P0.4 — NSE Option Chain Live Scraper (3-Minute Snapshots) (P0.3 Done ✅ 2026-06-11) |
+| Phase | P1 — Ingestion & Full Classifier |
+| Current Step | P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII) (P1.1 Done ✅ 2026-06-12) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
-| Open S1/S2 | PRB-002 (NSE ToS), PRB-003 (Kite ToS), PRB-004 (Shoonya ToS), PRB-005 (Alice Blue ToS), PRB-006 (BSE hidden API ToS) — all gate Paid Tier; Tier 0 unblocked |
+| Open S1/S2 | PRB-002 (NSE ToS), PRB-004 (Shoonya ToS), PRB-005 (Alice Blue ToS), PRB-006 (BSE hidden API ToS) — all gate Paid Tier; Tier 0 unblocked. PRB-003 (Kite ToS) CLOSED 2026-06-12 |
 | ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul) |
 
 ## Key Learnings

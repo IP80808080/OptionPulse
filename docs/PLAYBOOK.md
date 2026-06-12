@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout** |
-| Branch | `p1/p11-kite-websocket-consumer` |
+| Current Step | **P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII)** |
+| Branch | `p1/p12-nse-data-hub` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1743,7 +1743,7 @@ INDIAN_TEST_CASES = [
 
 ### Phase P1 — Ingestion & Full Classifier (7 steps)
 
-#### P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout
+#### P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout ✅ Done (2026-06-12)
 
 **Goal:** Wire the full Kite WebSocket integration to subscribe to all liquid F&O instruments across 3 parallel connections, handle reconnection + failover to Upstox within 2 seconds of disconnect, and fan out ticks to Redpanda `flow.raw` — making the live tick pipeline production-grade and resilient.
 

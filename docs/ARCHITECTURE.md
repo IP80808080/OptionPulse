@@ -137,6 +137,12 @@ services/ingestion/market_data/registry.py
 │     REST snapshots (option chain, instrument master)
 │     Historical candles (60d intraday, 20yr EOD)
 │     Failover trigger: connection drop, auth failure, rate limit
+│     Live pipeline: KiteConsumerService (services/ingestion/kite_consumer.py)
+│       drives 3 KiteTicker connections (indices → connection 0), dedups ticks
+│       in a 100ms Valkey window, and fans out RawEvents to Redpanda flow.raw
+│       keyed by instrument_token. A failover watchdog detects a silent
+│       disconnect (no ticks for 30s) and promotes Upstox to the hot path,
+│       marking Kite unhealthy in the registry (failovers_total / lag_ms metrics).
 │
 ├── Failover #1: UpstoxAdapter (DATA_VENDOR=upstox)
 │     Upstox API v2 WebSocket — 200 instruments per connection
