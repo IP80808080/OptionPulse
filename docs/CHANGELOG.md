@@ -21,6 +21,10 @@
 - `services/delivery/founder/consumer.py` — removed unused `asyncio` import (F401)
 - `services/delivery/founder/telegram_bot.py` — sorted imports (I001)
 
+### Changed — CI robustness
+
+- `.gitea/workflows/ci.yml` — hardened the `db-migration-tests` service-container waits against startup races (the job spuriously reded when multiple CI runs shared the self-hosted runner and Postgres lost the 90s readiness race). Both the ClickHouse and Postgres wait loops now use a 180s ceiling (60×3s, was 90s) with per-attempt progress logging; the ClickHouse wait now exits non-zero on timeout so a genuine outage is a clear red rather than a false green via skipped tests.
+
 ### P0.8 — SEBI Compliance + Multi-Broker ToS Audit
 
 #### Added
