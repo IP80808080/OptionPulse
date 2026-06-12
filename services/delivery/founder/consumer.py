@@ -7,7 +7,6 @@ Muted signal types (set by Telegram "Mute 1h" button) are silently skipped.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 
