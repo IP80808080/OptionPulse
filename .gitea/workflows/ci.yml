@@ -237,7 +237,7 @@ jobs:
           if [ -d tests ] && find tests/ -name "*advice*" | grep -q .; then
             curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
             python3 -m pip install pytest httpx pyyaml rich click --quiet --root-user-action=ignore
-            python3 -m pytest tests/ -k advice -q --ignore=tests/ingestion
+            python3 -m pytest tests/test_advice_filter.py tests/enrichment/ -k advice -q
           else
             echo "advice-filter tests not yet present (wired in P2/S2.3)"
           fi

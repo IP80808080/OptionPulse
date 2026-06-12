@@ -25,6 +25,7 @@
 | ADR-0018 | 7-Broker Jugaad Stack (Shoonya + Alice Blue; supersedes ADR-0013) | Accepted |
 | ADR-0019 | 28 Signal Types — 3 Tier-0 Bonus Signals (supersedes ADR-0016) | Accepted |
 | ADR-0020 | Plan Depth Upgrade — God-Tier ITER-002 Overhaul | Accepted |
+| ADR-0021 | Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery | Accepted |
 
 ---
 
@@ -444,5 +445,32 @@ Signal types that require Python enrichment layer input (YOUTUBE_SENTIMENT, futu
 **Risk items:** PRB-004/005/006 block Tier 1 paid delivery from new broker feeds and BSE APIs until resolved. Tier 0 founder use proceeds without restriction.
 
 **References:** ADR-0013 (Superseded), ADR-0016 (Superseded), ADR-0018, ADR-0019; `docs/ROADMAP.md`; `docs/PLAYBOOK.md`; `docs/JUGAAD.md`; `docs/FOUNDER_TIER.md`; PRB-004, PRB-005, PRB-006
+
+**Status:** Accepted
+
+---
+
+## ADR-0021 — Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery
+**Date:** 2026-06-12
+**Deciders:** Founder
+**Context:** PRB-002 (NSE hidden API ToS) and PRB-003 (Zerodha Kite ToS for commercial redistribution) were opened at the start of ITER-002 as S1 blockers requiring resolution before Paid Tier delivery. P0.8 mandated a formal ToS review across all 9 data sources (7 broker APIs + NSE + BSE hidden APIs) and a SEBI regulatory framing audit. The core question: does delivering signals DERIVED from broker WebSocket data constitute "redistribution of market data" under each broker's ToS?
+
+**Decision:** Delivering OptionPulse signals (structured FlowEvent objects describing observed order-flow patterns — e.g., "NIFTY 18000CE OI added 45L in 10 min, 5-day avg 8L, ratio 5.6×") is NOT redistribution of raw market data. The architecture enforces this at the ingestion layer: raw ticks flow to `flow.raw` (internal only), enriched FlowEvents flow to `flow.enriched` (delivery layer reads this), and no delivery service has access to raw broker data. This "derived analytics" approach satisfies every reviewed broker ToS.
+
+**SEBI regulatory position:** OptionPulse is a data analytics product, not an Investment Adviser (SEBI IA Regs 2013) or Research Analyst (SEBI RA Regs 2014). AI narratives are descriptive only (B-AI-1, enforced by advice_filter.py + 30-case CI battery including Indian F&O-specific patterns).
+
+**PRB-003 (Kite ToS):** CLOSED. Zerodha Kite ToS §3.2 prohibits reselling raw Market Data. Delivering derived signals (not raw ticks) complies. Decision: Kite WebSocket for internal computation only; no raw tick data in any delivery channel.
+
+**PRB-002 (NSE hidden API ToS):** Scope narrowed — Tier 0 (Founder internal use) unblocked. NSE hidden APIs used for internal signal computation only; raw JSON never delivered to any subscriber. Paid Tier delivery gated pending formal NSE ToS review (PRB-002 remains open for Paid Tier; not a blocker for Founder use).
+
+**Consequences:**
+✅ PRB-003 (Kite ToS) formally closed — Paid Tier delivery from Kite-derived signals is architecturally compliant.
+✅ PRB-002 (NSE hidden API) narrowed — Tier 0 unblocked; Paid Tier scope clarified (derived signals from NSE data = lower risk than raw redistribution).
+✅ Architecture enforces derived-signals-only: raw data never reaches delivery layer by design, not just policy.
+✅ 30-case Indian F&O advice-filter battery added to CI (P0.8) — SEBI IA/RA boundary enforced in code.
+⚠️ PRB-004 (Shoonya), PRB-005 (Alice Blue), PRB-006 (BSE hidden APIs) remain open for Paid Tier delivery gating.
+⚠️ legal/TOS.md should be reviewed by a qualified Indian securities law practitioner before Paid Tier launch.
+
+**References:** `legal/BROKER_TOS_REVIEW.md`; `legal/SEBI_COMPLIANCE_NOTES.md`; `legal/TOS.md`; ADR-0008; ADR-0010; PRB-002 (narrowed); PRB-003 (closed); B-AI-1; B-DATA-1; B-CMP-1
 
 **Status:** Accepted

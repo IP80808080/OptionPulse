@@ -17,10 +17,10 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P0 — Foundation & Jugaad Stack** |
-| Current Step | **P0.8 — SEBI Compliance + Multi-Broker ToS Audit** |
-| Branch | `p0/p08-sebi-tos-audit` |
-| Blocked by | PRB-002, PRB-003 (resolve before Paid Tier); PRB-004, PRB-005, PRB-006 (newly opened — Tier 0 unblocked) |
+| Phase | **P1 — Ingestion & Full Classifier** |
+| Current Step | **P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout** |
+| Branch | `p1/p11-kite-websocket-consumer` |
+| Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
 ---
@@ -1595,7 +1595,7 @@ FounderAlertConsumer:
 
 ---
 
-#### P0.8 — SEBI Compliance + Multi-Broker ToS Audit
+#### P0.8 — SEBI Compliance + Multi-Broker ToS Audit ✅ Done (2026-06-12)
 
 **Goal:** Document exactly what OptionPulse can and cannot redistribute from each broker API and NSE's hidden endpoints, update the advice filter with India-specific banned terms, extend the CI adversarial battery to 30 Indian F&O test cases, and formally close PRB-002 and PRB-003 — establishing the legal foundation before any data flows to public subscribers.
 
