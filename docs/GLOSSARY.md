@@ -98,3 +98,9 @@
 | **DELIVERY_SPIKE** | Signal type 22 of 25. Equity delivery percentage > 2× 30-day average for the underlying — institutional accumulation in the cash market. |
 | **SECTOR_ROTATION** | Signal type 23 of 25. FII simultaneously net-selling one NSE sector while net-buying another in the same session — institutional sector shift signal. |
 | **SINGLE** | Classifier catch-all signal type. Any event that does not match one of the 24 named signal patterns. Included in flow.events for completeness and backtesting. |
+| **POWER_HIGH** | Founder-only (Tier 0) alternative-data signal. POSOCO daily all-India power generation runs > 1.15× its 30-day average — an industrial-demand proxy mapped onto power-sector names (NTPC, POWERGRID, TATAPOWER). |
+| **POWER_LOW** | Founder-only (Tier 0) alternative-data signal. POSOCO daily all-India power generation runs < 0.85× its 30-day average — an industrial-slowdown proxy for power-sector names. |
+| **MONSOON** | Founder-only (Tier 0) alternative-data signal. IMD cumulative monsoon rainfall deviates more than 10% from the Long Period Average (LPA). Evaluated only during the Jun-Sep monsoon season. Macro read on agri-exposed names (RALLIS, ESCORTS, DABUR). |
+| **PORT_TRAFFIC** | Founder-only (Tier 0) alternative-data signal. Vessel count at a major Indian port (MarineTraffic free tier) exceeds 1.3× its 30-day average — a trade/throughput proxy for port operators (ADANIPORTS, GPPL). |
+| **FINTECH_SENTIMENT** | Founder-only (Tier 0) alternative-data signal. NPCI monthly UPI transaction volume grows more than 20% month-on-month vs the 3-month average — a payments/fintech-adoption proxy (PAYTM, POLICYBZR, FSN). |
+| **TENDER_AWARD** | Founder-only (Tier 0) alternative-data signal. A Government e-Marketplace (GeM) infrastructure tender award above ₹100 Cr maps to a listed NSE entity (LT, NCC, IRCON, RITES, BEML) — a concrete order-book event. |

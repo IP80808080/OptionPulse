@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI, GEM)
+
+#### Added
+- `services/ingestion/alternative/__init__.py` — `AltDataScraper` base shared by all five sources: owns the `flow.alternative_data` metric write, the `flow.events` publish, the `build_flow_event()` builder (byte-for-byte the `nse_hub._emit` FlowEvent shape so every source emits an identical schema), a `_rolling_avg()` ClickHouse helper, and a reusable stdlib `TableParser` (no BeautifulSoup — keeps the CI ingestion image minimal, matching `bse_scraper`). Every alternative signal is `tier_min=0` (founder-only macro proxies, never sold to public tiers). B-DATA-1: only derived signals + aggregated metrics leave the ingestion layer; raw scraped HTML/JSON never crosses out.
+- `services/ingestion/alternative/posoco.py` — `POSOCOScraper`: parses the POSOCO daily all-India power-generation report; `classify()` emits **POWER_HIGH** above 1.15× / **POWER_LOW** below 0.85× the 30-day average (industrial-demand proxy; related NTPC/POWERGRID/TATAPOWER).
+- `services/ingestion/alternative/imd.py` — `IMDScraper`: parses IMD cumulative monsoon rainfall vs LPA; `run_weekly()` is a no-op outside the Jun-Sep monsoon window and emits **MONSOON** on |deviation| > 10% (agri-exposed names; related RALLIS/ESCORTS/DABUR).
+- `services/ingestion/alternative/marine.py` — `MarineTrafficScraper`: vessel counts at four major Indian ports via the MarineTraffic free tier; emits **PORT_TRAFFIC** on > 1.3× the 30-day average (port operators; related ADANIPORTS/GPPL). API key read from `/run/secrets/marinetraffic_key` at call time (B-SEC-1).
+- `services/ingestion/alternative/npci.py` — `NPCIScraper`: parses the NPCI monthly UPI statistics table; emits **FINTECH_SENTIMENT** on > 20% MoM volume growth vs the 3-month average (fintech adoption; related PAYTM/POLICYBZR/FSN).
+- `services/ingestion/alternative/gem.py` — `GEMScraper`: filters awarded GeM orders > ₹100 Cr and maps the awarded company to its NSE symbol (`Larsen & Toubro` → `LT`, etc.); emits one **TENDER_AWARD** per mapped award (capex/infra order-book; related LT/NCC/IRCON/RITES/BEML).
+- `tests/ingestion/test_alternative_scrapers.py` — 16 tests: POSOCO threshold boundaries (POWER_HIGH at 1.16×, None at 1.14×, POWER_LOW at 0.84×) + explicit-total parse; IMD deviation computation, monsoon-season gating (no-op in January, emits in July), 10% threshold; MarineTraffic vessel counting + secret-path default + spike emission; NPCI latest-row parse + >20% growth emission; GEM name→symbol mapping + value/status filtering + TENDER_AWARD emission. Every source asserted to insert a `flow.alternative_data` row and emit a `tier_min=0` FlowEvent.
+
 ### P1.3 — Indian F&O Classifier Core (Rust, all 25 signal types)
 
 #### Added
