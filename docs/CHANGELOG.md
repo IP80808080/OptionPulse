@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII)
+
+#### Added
+- `services/ingestion/nse_hub.py` — `NSEDataHub`: one APScheduler-coordinated orchestrator registering **8** pull jobs (Asia/Kolkata) so no NSE/BSE source is missed or double-polled — `option_chain` (IntervalTrigger 180s → `OptionChainScraper.poll_all_symbols`), `fii_dii` (*/30 9-15 mon-fri), `india_vix` (*/15 9-15 mon-fri → Valkey `live:vix` for the classifier), `premarket_setup` (07:45, stub for P2.2), `bhavcopy_daily` (18:30 → `BhavcopyCPipeline.run_daily`), `bse_insider` (17:00), `block_deals_preopen` (every minute hour=8, window-gated 08:45-09:00), `bulk_deals` (17:30). `poll_fii_dii()` persists to `flow.fii_dii_daily`, caches `live:fii_net:today`, and emits **FII_CAPITULATION** (net < -3000 Cr) / **FII_ACCUMULATION** (net > 2000 Cr AND Nifty down per Valkey `live:nifty:change_pct`); `scrape_bse_insider_trades()` emits one **INSIDER_BUY** per director/promoter buy; `poll_block_deals()` enforces the 08:45-09:00 IST window and emits **BLOCK_DEAL** on >5× avg-daily notional; `poll_bulk_deals()` emits **BULK_DEAL** on >0.5%-of-equity prints. B-DATA-1: only derived FlowEvent signals reach `flow.events`; raw market data never leaves the ingestion layer.
+- `services/ingestion/bse_scraper.py` — `BSEScraper`: BSE insider-dealing disclosure scraper. Parsing uses the stdlib `html.parser` (no BeautifulSoup dependency — keeps the CI ingestion image minimal); `parse_insider_html()` (pure, I/O-free) extracts the disclosure table and filters to director/promoter/KMP **buy** rows, handling Indian comma-grouped quantities; `get_insider_trades()` isolates the network fetch.
+- `tests/ingestion/test_nse_hub.py` — 9 tests: 8-job registration + ids; FII_CAPITULATION on heavy sell; FII_ACCUMULATION only when Nifty down; no emit when Nifty up; block-deal window enforcement (no fetch at 09:30, fetches at 08:50); BLOCK_DEAL on outsized notional; one INSIDER_BUY per qualifying row; premarket stub runs clean.
+- `tests/ingestion/test_bse_scraper.py` — 4 tests: filters to director/promoter buys only (excludes employee-buy + promoter-sell); Indian comma-format quantity parsing; empty/no-table HTML → `[]`; header-row rejection.
+
+#### Changed
+- `docs/ARCHITECTURE.md` — documented the NSEDataHub scheduler (8 pull jobs) and the derived-signal emission path to `flow.events`.
+
 ### P1.1 — Kite WebSocket Consumer + Multi-Stream Fanout
 
 #### Added

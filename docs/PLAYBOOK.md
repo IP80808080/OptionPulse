@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII)** |
-| Branch | `p1/p12-nse-data-hub` |
+| Current Step | **P1.3 — Indian F&O Classifier Core (Rust, All 25 Signal Types)** (P1.2 Done ✅ 2026-06-12) |
+| Branch | `p1/p13-indian-fo-classifier` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -1855,7 +1855,7 @@ InstrumentRegistry:
 
 ---
 
-#### P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII)
+#### P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII) ✅ Done (2026-06-12)
 
 **Goal:** Build the orchestrator service that schedules every NSE data source on its correct schedule — option chain every 3 min during market hours, FII/DII every 30 min, Bhavcopy at 18:30, BSE insider trades at 17:00, RBI events on-publish — creating a single cron-coordinated hub that ensures no data source is missed or double-polled.
 

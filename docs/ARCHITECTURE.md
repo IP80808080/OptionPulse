@@ -235,6 +235,27 @@ headers = {
 # session.get("https://www.nseindia.com", headers=headers, timeout=10)
 ```
 
+### NSEDataHub — Pull-Source Scheduler
+
+`services/ingestion/nse_hub.py` is the single APScheduler orchestrator (`Asia/Kolkata`) that
+schedules every *pull-based* NSE/BSE source on its correct cadence, so no source is missed or
+double-polled. It complements the *push-based* live tick path (`KiteConsumerService` → `flow.raw`).
+
+| Job id | Trigger (IST) | Action | Emits |
+|---|---|---|---|
+| `option_chain` | every 180s | `OptionChainScraper.poll_all_symbols` | OI_VELOCITY / PCR_EXTREME / MAX_PAIN_DIVERGENCE |
+| `fii_dii` | `*/30` 09–15 mon–fri | `NSEHiddenAdapter.fii_dii` → `flow.fii_dii_daily` + Valkey `live:fii_net:today` | FII_CAPITULATION (< −3000 Cr) / FII_ACCUMULATION (> 2000 Cr & Nifty down) |
+| `india_vix` | `*/15` 09–15 mon–fri | `NSEHiddenAdapter.india_vix` → Valkey `live:vix` (classifier input) | — |
+| `premarket_setup` | 07:45 mon–fri | stub (filled in P2.2) | — |
+| `bhavcopy_daily` | 18:30 mon–fri | `BhavcopyCPipeline.run_daily` | — |
+| `bse_insider` | 17:00 mon–fri | `BSEScraper.get_insider_trades` | INSIDER_BUY (director/promoter/KMP buys) |
+| `block_deals_preopen` | every min hour=8, window-gated 08:45–09:00 | block-deal poll | BLOCK_DEAL (> 5× avg daily notional) |
+| `bulk_deals` | 17:30 mon–fri | NSE/BSE bulk-deal CSV | BULK_DEAL (> 0.5% of equity) |
+
+All eight jobs emit only **derived FlowEvent signals** to `flow.events` (B-DATA-1); raw market data
+never leaves the ingestion layer. `BSEScraper` parses insider-dealing HTML with the stdlib
+`html.parser` (no BeautifulSoup dependency).
+
 ### Alternative Data Sources
 
 | Source | Data | Proxy signal |
