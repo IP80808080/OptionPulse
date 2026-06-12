@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P1 — Ingestion & Full Classifier |
-| Current Step | P1.2 — NSE Data Integration Hub (Option Chain + Bhavcopy + FII/DII) (P1.1 Done ✅ 2026-06-12) |
+| Current Step | P1.3 — Indian F&O Classifier Core (Rust, All 25 Signal Types) (P1.2 Done ✅ 2026-06-12) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
@@ -51,3 +51,4 @@
 - **L33:** Delivery Percentage Spike is the most reliable institutional accumulation signal in the cash market. When delivery_pct > 2x 30-day average AND volume > 2x average for the same stock = institutions accumulating long positions (not intraday). This leads options OI buildup by 1-3 days — early warning for F&O positioning.
 - **L34:** Sector Rotation detection requires mapping top 100 F&O stocks to sectors: BFSI, IT, Pharma, Auto, Metal, Infra, Energy, FMCG. FII net by sector (not just aggregate total) reveals where institutions are actually moving. Sector pair signal example: FII selling BFSI -Rs. 1200Cr, buying IT +Rs. 800Cr = SECTOR_ROTATION signal "rotate BankNifty to Nifty IT."
 - **L35:** Break-even for public subscription product is 100-130 paid subscribers at Rs. 499/month (covers Rs. 50,000/month infra). But the FOUNDER personally benefits from the system before any paying subscriber exists — the ROI starts the moment personal alerts fire. Earn from signal intelligence first, earn from subscriptions second. Build the personal command center with the same rigor as the public product.
+- **L36:** (P1.2) Pull-based NSE/BSE sources are coordinated by one APScheduler hub (`services/ingestion/nse_hub.py`, `Asia/Kolkata`): 8 jobs — option_chain (180s), fii_dii (*/30), india_vix (*/15 → Valkey `live:vix`), premarket_setup (07:45 stub), bhavcopy_daily (18:30), bse_insider (17:00), block_deals_preopen (window-gated 08:45-09:00), bulk_deals (17:30). The push-based live tick path (KiteConsumerService → flow.raw) stays separate. CI lesson: the ingestion-test image installs no BeautifulSoup — the BSE insider scraper parses HTML with the stdlib `html.parser` instead of bs4, so it runs in CI dependency-free.
