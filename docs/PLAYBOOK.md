@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI)** (P1.3 Done ✅ 2026-06-12) |
-| Branch | `p1/p14-alternative-data` |
+| Current Step | **P1.5 — Bulk/Block Deal Live Monitor** (P1.4 Done ✅ 2026-06-12) |
+| Branch | `p1/p15-bulk-block-monitor` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2268,7 +2268,7 @@ min_fills = 5
 
 ---
 
-#### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI)
+#### P1.4 — Alternative Data Classifiers (POSOCO, IMD, MarineTraffic, NPCI) ✅ Done (2026-06-12)
 
 **Goal:** Stand up scrapers for 5 alternative data sources on their natural update schedules, store in `flow.alternative_data`, and emit thematic signals that give the founder macro context that no mainstream Indian trading platform provides.
 
