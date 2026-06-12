@@ -14,6 +14,13 @@
 #### Changed
 - `docs/ARCHITECTURE.md` — documented the live tick pipeline (KiteConsumerService) and the 30s silent-disconnect → Upstox failover path in the MultiProviderRegistry section
 
+### Fixed — CI green (pre-P1.2 hotfix)
+
+- `.gitea/workflows/ci.yml` — added `requests` to the pip install for the `lint-delivery`, `lint-billing`, and `lint-auth` jobs. These jobs run `pytest tests/` (whole tree minus ingestion), which collects `tests/delivery/test_founder_channels.py`; that module imports `services/delivery/founder/pushover.py`, which imports `requests` at module level. With `requests` absent from the minimal CI dep set, collection raised `ModuleNotFoundError` and aborted all three jobs (a P0.7 regression). The delivery/billing/auth tests themselves pass once `requests` is present.
+- `services/delivery/founder/router.py` — removed dead `spot` assignment (F841) in `format_short()`; sorted imports (I001)
+- `services/delivery/founder/consumer.py` — removed unused `asyncio` import (F401)
+- `services/delivery/founder/telegram_bot.py` — sorted imports (I001)
+
 ### P0.8 — SEBI Compliance + Multi-Broker ToS Audit
 
 #### Added
