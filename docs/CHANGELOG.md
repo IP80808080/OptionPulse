@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P1.6 — Delivery Percentage Spike Detector
+
+#### Added
+- `services/signals/delivery/spike_detector.py` — `DeliverySpikeDetector`: a post-Bhavcopy daily job (≈18:45 IST) that emits **DELIVERY_SPIKE** (`tier_min=1`, paid-tier) when a top-200-liquid NSE stock delivers ≥ 2× its 30-day average delivery percentage **and** trades ≥ 2× its 30-day average volume — a dual threshold so a low-volume day can't inflate the delivery ratio into noise. A `MIN_DELIVERY_PCT` (20%) floor drops still-thin spikes. `run_post_bhavcopy()` iterates only `TOP_200_LIQUID` (unlisted symbols never queried); `check_delivery_spike()` is pure given a Bhavcopy row + the 30-day volume average. Confidence scales `(delivery_ratio/2)*55 + (volume_ratio/2)*10`, capped at 100. Narrative is strictly descriptive (observed delivery %, volume, ratio — no direction; passes the advice-filter, B-AI-1/B-AI-3). FlowEvent matches the `nse_hub._emit` shape; only the derived signal leaves the layer (B-DATA-1).
+- `tests/signals/test_delivery_spike.py` — 9 tests: emits when both ratios ≥ 2× (2.1× / 2.1×); no emit when volume ratio 1.8× or delivery ratio 1.9×; `MIN_DELIVERY_PCT` floor skips a 15% delivery even at 3× ratio; zero-history guard (no div-by-zero); confidence scaling (68) + cap at 100; `run_post_bhavcopy()` queries exactly `TOP_200_LIQUID` in order; `DELIVERY_SPIKE` narrative passes the live `advice_filter`.
+
 ### P1.5 — Bulk/Block Deal Live Monitor
 
 #### Added
