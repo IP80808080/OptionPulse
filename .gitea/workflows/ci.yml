@@ -190,11 +190,20 @@ jobs:
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
           python3 -m pip install pytest clickhouse-connect psycopg2-binary --quiet --root-user-action=ignore
       - name: Wait for ClickHouse
+        # 60×3s = 180s ceiling (was 90s). Service containers can lose the
+        # startup race when several CI runs share the self-hosted runner.
+        # Fail explicitly on timeout so a real outage is a clear red, not a
+        # false green via skipped tests.
         run: |
-          for i in $(seq 1 30); do
-            curl -sf http://clickhouse:8123/ping && break || sleep 3
+          for i in $(seq 1 60); do
+            if curl -sf http://clickhouse:8123/ping >/dev/null; then
+              echo "ClickHouse ready after $((i*3))s"; exit 0
+            fi
+            echo "Waiting for ClickHouse ($i/60)"; sleep 3
           done
+          echo "ClickHouse not ready after 180s"; exit 1
       - name: Wait for Postgres
+        # 60×3s = 180s ceiling (was 90s) — same startup-race mitigation.
         run: |
           python3 -c "
           import time, sys
@@ -203,13 +212,13 @@ jobs:
           except ImportError:
               import subprocess; subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'psycopg2-binary', '-q', '--root-user-action=ignore'])
               import psycopg2
-          for i in range(30):
+          for i in range(60):
               try:
                   psycopg2.connect(host='postgres', port=5432, dbname='optionpulse', user='optionpulse', password='optionpulse', connect_timeout=2).close()
-                  print('Postgres ready'); sys.exit(0)
+                  print(f'Postgres ready after {i*3}s'); sys.exit(0)
               except Exception as e:
-                  print(f'Waiting ({i+1}/30): {e}'); time.sleep(3)
-          print('Postgres not ready after 90s'); sys.exit(1)
+                  print(f'Waiting ({i+1}/60): {e}'); time.sleep(3)
+          print('Postgres not ready after 180s'); sys.exit(1)
           "
       - name: Run DB migration tests
         env:
