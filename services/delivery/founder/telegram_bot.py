@@ -47,7 +47,10 @@ class FounderTelegramBot:
         return _read_secret(self._founder_chat_id_path)
 
     async def send_signal(self, event: dict, router: "FounderAlertRouter") -> None:
-        from telegram import InlineKeyboardButton, InlineKeyboardMarkup  # type: ignore[import]
+        from telegram import (  # type: ignore[import]
+            InlineKeyboardButton,
+            InlineKeyboardMarkup,
+        )
 
         message = router.format_rich(event)
         event_id = event.get("event_id", "")

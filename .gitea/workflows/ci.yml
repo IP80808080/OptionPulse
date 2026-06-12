@@ -93,7 +93,7 @@ jobs:
       - name: Bootstrap pip + ruff + pytest
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
-          python3 -m pip install ruff pytest httpx pyyaml rich click --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest httpx requests pyyaml rich click --quiet --root-user-action=ignore
       - name: Ruff check
         run: |
           if [ -d services/delivery ]; then
@@ -115,7 +115,7 @@ jobs:
       - name: Bootstrap pip + ruff + pytest
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
-          python3 -m pip install ruff pytest httpx pyyaml rich click --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest httpx requests pyyaml rich click --quiet --root-user-action=ignore
       - name: Ruff check
         run: |
           if [ -d services/api ]; then
@@ -137,7 +137,7 @@ jobs:
       - name: Bootstrap pip + ruff + pytest
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
-          python3 -m pip install ruff pytest httpx pyyaml rich click --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest httpx requests pyyaml rich click --quiet --root-user-action=ignore
       - name: Ruff check
         run: |
           if [ -d services/api/auth ]; then

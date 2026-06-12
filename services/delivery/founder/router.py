@@ -18,9 +18,9 @@ import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .whatsapp import WhatsAppSender
-    from .telegram_bot import FounderTelegramBot
     from .pushover import PushoverSender
+    from .telegram_bot import FounderTelegramBot
+    from .whatsapp import WhatsAppSender
 
 log = logging.getLogger(__name__)
 
@@ -135,7 +135,6 @@ class FounderAlertRouter:
             detail = f"GEX={gex:+.1e}"
         elif sig == "MAX_PAIN_DIVERGENCE":
             mp = event.get("max_pain")
-            spot = event.get("notional_inr")
             detail = f"MaxPain={int(mp) if mp else '?'}"
         elif confidence:
             detail = f"conf={int(confidence)}%"
