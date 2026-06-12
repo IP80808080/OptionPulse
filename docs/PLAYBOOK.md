@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.5 — Bulk/Block Deal Live Monitor** (P1.4 Done ✅ 2026-06-12) |
-| Branch | `p1/p15-bulk-block-monitor` |
+| Current Step | **P1.6 — Delivery Percentage Spike Detector** (P1.5 Done ✅ 2026-06-13) |
+| Branch | `p1/p16-delivery-spike` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2405,7 +2405,7 @@ GEMScraper:
 
 ---
 
-#### P1.5 — Bulk/Block Deal Live Monitor
+#### P1.5 — Bulk/Block Deal Live Monitor ✅ Done (2026-06-13)
 
 **Goal:** Capture block deals in real-time during the 08:45-09:00 NSE block window, ingest both NSE and BSE bulk deal CSVs post-market, and emit `BLOCK_DEAL` (immediate, < 60s during window) and `BULK_DEAL` (daily 17:30) signals with lot-normalized context.
 
