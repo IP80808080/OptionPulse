@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `P1 — Ingestion & Full Classifier` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `P2 — Enrichment & AI` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P1 — Ingestion & Full Classifier** |
+| Phase | **P2 — Enrichment & AI** (entered 2026-06-13; P1 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P2.1 — Indian Context Enricher — Pending (P1.7 Done ✅ 2026-06-13; all P1 steps complete — `/flow advance` runs the P1 exit gate) |
-| Next Gate | All 25 signal types firing on real data; GEX + Max Pain live; YouTube transcript intelligence integrated; Telegram public channel monitoring live; alternative data integrated |
+| Current Step | P2.1 — Indian Context Enricher (Full Stack) — Pending (P1.1–P1.7 all Done ✅) |
+| Next Gate | Full context enrichment per signal (India VIX, FII/DII, PCR, IV percentile, sector context); SEBI-safe AI narratives 100% pass advice-filter battery; confidence scoring live |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

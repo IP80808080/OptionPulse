@@ -17,8 +17,8 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P1 — Ingestion & Full Classifier** (all steps complete — run `/flow advance` to run the P1 exit gate) |
-| Current Step | **P2.1 — Indian Context Enricher (Full Stack)** — Pending (P1.7 Done ✅ 2026-06-13) |
+| Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
+| Current Step | **P2.1 — Indian Context Enricher (Full Stack)** — Pending (P1.1–P1.7 all Done ✅) |
 | Branch | `p2/p21-indian-context-enricher` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |

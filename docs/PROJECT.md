@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Step:** P0.1
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Step:** P2.1 (P0 + P1 complete)
 
 ## Goal
 

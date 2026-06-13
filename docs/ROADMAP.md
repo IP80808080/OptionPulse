@@ -181,7 +181,9 @@ Advice-filter v1 with 50+ banned patterns; CI adversarial battery (30 India-spec
 
 ---
 
-### P1 — Ingestion & All 25 Signal Classifiers
+### P1 — Ingestion & All 25 Signal Classifiers ✅ Complete (2026-06-13)
+
+> **P1 exit gate passed 2026-06-13** (phase-gatekeeper ADVANCE): all 25 signal checks implemented + unit-tested in the Rust classifier; GEX + Max Pain engines live; YouTube + Telegram intel adapters integrated; alternative-data scrapers (POSOCO, IMD, MarineTraffic, NPCI, GEM) running. Steps P1.1–P1.7 all merged. ToS items (PRB-002/004/005/006) remain open but gate the **PAID** phase only (Tier 0 unblocked).
 
 **Objective:** All 25 signal types firing on live data. Rust classifier for performance. Alternative data classifiers running. By end of P1, every signal type appears in the founder's terminal and digest.
 
@@ -256,7 +258,7 @@ Rust binary `op-classifier`. Consumes `flow.raw` → applies 25 signal rules →
 
 ---
 
-### P2 — Enrichment & AI Intelligence
+### P2 — Enrichment & AI Intelligence 🟢 Current (entered 2026-06-13)
 
 **Objective:** Every signal gets full context before delivery. AI narrative (Ollama + Qwen2.5) generates SEBI-safe descriptive text. YouTube and Telegram intelligence running. Confidence scoring applied. By end of P2, each signal is a fully enriched, publication-ready intelligence item with 10+ context fields.
 
