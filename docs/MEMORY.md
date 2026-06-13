@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P2 — Enrichment & AI (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | P2 COMPLETE ✅ (P2.6 Confidence Engine Done 2026-06-13 — PR #42) — next: `/flow advance` runs the P2→P3 exit gate (phase-gatekeeper) before P3.1 — Founder Alert Engine |
+| Phase | P3 — Delivery & Billing (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE; P2 complete ✅) |
+| Current Step | P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop) — Pending — branch `p3/p31-founder-alert-engine` |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

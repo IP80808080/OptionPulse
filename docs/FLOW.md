@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `P2 — Enrichment & AI` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `P3 — Delivery & Billing` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P2 — Enrichment & AI** (entered 2026-06-13; P1 exit gate passed — phase-gatekeeper ADVANCE) |
+| Phase | **P3 — Delivery & Billing** (entered 2026-06-13; P2 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P2 COMPLETE ✅ (P2.6 Done 2026-06-13) — next: `/flow advance` (P2→P3 exit gate) before P3.1 — Founder Alert Engine |
-| Next Gate | Full context enrichment per signal (India VIX, FII/DII, PCR, IV percentile, sector context); SEBI-safe AI narratives 100% pass advice-filter battery; confidence scoring live |
+| Current Step | P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop) — Pending — branch `p3/p31-founder-alert-engine` |
+| Next Gate | 3-tier delivery routing working (TIER 0 real-time, TIER 1 near-real-time, TIER 2 EOD); Razorpay billing live in staging; Listmonk email sending; subscriber gating enforced per tier |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

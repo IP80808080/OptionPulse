@@ -17,10 +17,10 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P2 COMPLETE ✅** (all 6 steps done; P2.6 Done 2026-06-13) — next: run `/flow advance` for the P2→P3 exit gate, then P3.1 |
-| Next Step (after gate) | **P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop)** — branch `p3/p31-founder-alert-engine` |
-| Blocked by | **P2→P3 phase boundary — `/flow advance` must run the exit gate (phase-gatekeeper) before P3.1 executes; never skip the gate.** PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
+| Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
+| Current Step | **P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop)** — Pending — branch `p3/p31-founder-alert-engine` |
+| Next Step | **P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes)** — branch `p3/p32-email-alert-engine` |
+| Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
 ---
@@ -2658,7 +2658,7 @@ SectorRotationDetector:
 
 ---
 
-### Phase P2 — Enrichment & AI (6 steps)
+### Phase P2 — Enrichment & AI (6 steps) ✅ Complete (2026-06-13)
 
 #### P2.1 — Indian Context Enricher (Full Stack) ✅ Done (2026-06-13)
 

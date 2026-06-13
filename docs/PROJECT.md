@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Step:** P2.1 (P0 + P1 complete)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Phase:** P3 — Delivery & Billing (P2 complete 2026-06-13)
 
 ## Goal
 
@@ -38,11 +38,10 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 1 Backend — Phase P0, Step P0.1. Building the jugaad stack foundation:
-multi-broker API adapters, NSE hidden JSON session management, YouTube transcript pipeline,
-Telegram monitoring setup. No blockers. No license required for NSE Bhavcopy (public domain).
-Broker API terms reviewed: commercial delivery allowed per Zerodha/Upstox/Dhan/Fyers/Angel ToS
-for subscribers.
+Part 1 Backend — Phase P3 — Delivery & Billing (entered 2026-06-13; P2 exit gate passed). P0, P1,
+and P2 complete. Building 3-tier alert routing, Razorpay billing, Listmonk email engine, and
+subscriber gating. Current step: P3.1 — Founder Alert Engine. See [FLOW.md](./FLOW.md) for the
+current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria
 

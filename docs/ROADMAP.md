@@ -4,7 +4,7 @@
 
 > The canonical phase map. You advance when each phase exit gate is met, not when the calendar says so.
 > **The founder is the primary product.** Public subscribers are the revenue engine that funds the founder's system.
-> Version: `0.2.0` · Iteration: `ITER-002` · Phase: `P0`
+> Version: `0.2.0` · Iteration: `ITER-002` · Phase: `P3`
 
 </div>
 
@@ -24,10 +24,10 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 
 | Phase | Name | Status | Founder Unlocks After |
 |---|---|---|---|
-| **P0** | Foundation & Jugaad Stack | 🟡 Active | Personal alerts, Bhavcopy digest, live broker feeds |
-| **P1** | Ingestion & All 25 Signals | 🔲 Pending | All 25 signal classifiers firing on live data |
-| **P2** | Enrichment & AI Intelligence | 🔲 Pending | Full enrichment, SEBI-safe narratives, YouTube/Telegram |
-| **P3** | Delivery & Billing | 🔲 Pending | 3-tier routing, Razorpay, API keys, complete pipeline |
+| **P0** | Foundation & Jugaad Stack | ✅ Complete | Personal alerts, Bhavcopy digest, live broker feeds |
+| **P1** | Ingestion & All 25 Signals | ✅ Complete (2026-06-13) | All 25 signal classifiers firing on live data |
+| **P2** | Enrichment & AI Intelligence | ✅ Complete (2026-06-13) | Full enrichment, SEBI-safe narratives, YouTube/Telegram |
+| **P3** | Delivery & Billing | 🟡 Active (entered 2026-06-13) | 3-tier routing, Razorpay, API keys, complete pipeline |
 | **FOUNDER** | Personal Command Center | 🔲 Pending | Rich CLI terminal, backtest engine, pre-market brief, Greeks |
 | **PAID** | Public Paid Tier Launch | 🔲 Pending | First paying subscriber, SLA met, Grafana green |
 | **TRIAL** | Free Trial Launch | 🔲 Pending | 7-day funnel live, first organic trial→paid conversion |
@@ -258,7 +258,7 @@ Rust binary `op-classifier`. Consumes `flow.raw` → applies 25 signal rules →
 
 ---
 
-### P2 — Enrichment & AI Intelligence 🟢 Current (entered 2026-06-13)
+### P2 — Enrichment & AI Intelligence ✅ Complete (2026-06-13)
 
 **Objective:** Every signal gets full context before delivery. AI narrative (Ollama + Qwen2.5) generates SEBI-safe descriptive text. YouTube and Telegram intelligence running. Confidence scoring applied. By end of P2, each signal is a fully enriched, publication-ready intelligence item with 10+ context fields.
 
@@ -309,7 +309,7 @@ Composite score from 5 factors: signal strength (0-30), volume confirmation (0-2
 
 ---
 
-### P3 — Delivery, Billing & 3-Tier Routing
+### P3 — Delivery, Billing & 3-Tier Routing 🟡 Current (entered 2026-06-13)
 
 **Objective:** Complete 3-tier alert routing. Founder gets god-mode delivery. Paid and Trial pipelines ready. Razorpay billing live. Full API key management. By end of P3, the complete commercial product is built and staging-validated.
 

@@ -159,6 +159,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | Date | Iteration | What closed | Invariants |
 |---|---|---|---|
 | 2026-05-30 | ITER-001 | Initial docs OS scaffolded | ✅ green |
+| 2026-06-13 | ITER-002 | P2 — Enrichment & AI closed; P3 — Delivery & Billing entered (phase-gatekeeper ADVANCE, PR #42 merged, main b6f3366); FLOW, PLAYBOOK, PROJECT, ROADMAP, MEMORY updated | ✅ green |
 
 ---
 
