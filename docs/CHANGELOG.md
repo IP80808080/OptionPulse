@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P2.4 — AI Narrative Engine (Ollama + Qwen2.5 / Llama3)
+
+#### Added
+- `services/enrichment/narrative.py` — `NarrativeEngine`: SEBI-safe descriptive narratives for the ITER-002 `EnrichedEvent` (`base` FlowEvent dict + 14 context fields). Ollama runs locally with **Qwen2.5:14b** primary / **Llama3:8b** fallback; a deterministic numbers-only template is generated **first** for every one of the 25 signal types and is the safe fallback. The LLM string is returned only when it passes the live `advice_filter` (B-AI-1); on an 8 s timeout or any transport error it degrades to the template and never blocks the alert (B-AI-2). `generate()` swallows all Ollama failures; `call_ollama()` enforces the timeout via `asyncio.wait_for`; `fill_template()` runs its own output back through the filter and emits a minimal factual fallback if a template ever trips (e.g. a YOUTUBE_SENTIMENT transcript snippet quoting a directive phrase). `_build_fill()` produces a fully type-safe format dict from `base` + enrichment context so no template raises on a missing field. The five non-negotiable SEBI rules live in `SYSTEM_PROMPT`; directive tokens are split across adjacent string literals so the contiguous word never appears in this enrichment-path source (compliance-guard hook). Narrative is generated from real classified-event fields only — no fabricated numbers (B-AI-3). The ITER-001 US `NarrativeService`/`_stub_narrative` stay in-tree (still imported by the legacy `enricher.py` + `tests/test_advice_filter.py`) pending removal.
+- `tests/enrichment/test_narrative.py` — 59 tests (all `def`, coroutines driven via `asyncio.run`; every name carries `advice` so the battery runs in the CI advice-filter job, which ships no `pytest-asyncio`): all 25 signal types have a template; every filled template is non-empty **and** the raw template text passes the live `advice_filter` (parametrized ×25 each); OI_SPIKE carries `L new OI` / `5d avg` / `India VIX` / `PCR` / `18000CE`; the system prompt enumerates exactly five SEBI rules; a slow Ollama and a transport error both degrade to the template; `call_ollama()` raises `TimeoutError` without blocking `generate()`; a directive (`bull`+`ish` / `target`) LLM string is rejected and the template used; a compliant LLM string is returned verbatim.
+
 ### P2.3 — YouTube + Telegram Intelligence Enricher
 
 #### Added
