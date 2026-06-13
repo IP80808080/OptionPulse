@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P2 — Enrichment & AI (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | P2.6 — Signal Scoring + Confidence Engine — Pending (P2.5 Done ✅ 2026-06-13 — PR #41, advice-filter CI gate) |
+| Current Step | P2 COMPLETE ✅ (P2.6 Confidence Engine Done 2026-06-13 — PR #42) — next: `/flow advance` runs the P2→P3 exit gate (phase-gatekeeper) before P3.1 — Founder Alert Engine |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
