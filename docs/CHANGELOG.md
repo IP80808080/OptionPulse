@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### P1.7 — Sector Rotation Detector (FII Flow Analysis)
+
+#### Added
+- `services/signals/sector/rotation_detector.py` — `SectorRotationDetector`: called by the NSE hub after the 16:30 IST FII/DII update, it aggregates stock-level FII net flow for the top-100 F&O underlyings into 8 sector buckets (BFSI, IT, PHARMA, AUTO, METAL, INFRA, ENERGY, FMCG) and emits **SECTOR_ROTATION** (`tier_min=0`, founder-only macro intelligence) for every (sold sector, bought sector) pair where FII sold one sector and bought another, each beyond ₹500Cr. `aggregate_by_sector()` drops unmapped symbols; `detect_rotation()` is pure given the sector totals; the network read (`_fii_by_stock_today`) is isolated. Confidence scales `net_rotation/500*55`, capped at 100. Narrative is strictly descriptive (observed sector net flows in crore — no direction; passes the advice-filter, B-AI-1/B-AI-3). FlowEvent matches the `nse_hub._emit` shape; only the derived signal leaves the layer (B-DATA-1).
+- `config/sector_map.yml` — source-of-truth symbol→sector map (111 F&O underlyings across the 8 sectors); the detector loads it at init and falls back to a built-in core-large-cap map when PyYAML / the file is unavailable.
+- `tests/signals/test_sector_rotation.py` — 13 tests: emits when BFSI sold −600Cr **and** IT bought +700Cr; no emit when either leg is below ±500Cr or all flow is one-directional; one event per sell/buy pair (2×2 → 4 events); aggregation sums stocks into buckets and drops unmapped symbols; `run_post_fii_update()` end-to-end + empty-data no-op; confidence scaling (71) + cap at 100; strict `>` boundary (±500 no-fire, ±501 fires); `SECTOR_ROTATION` narrative passes the live `advice_filter`.
+
 ### P1.6 — Delivery Percentage Spike Detector
 
 #### Added
