@@ -189,8 +189,11 @@ async def test_historical_pattern_empty_for_index_event():
     assert json.loads(res["historical_pattern"]) == []
 
 
+# NOTE: name deliberately avoids the substring "delivery" — the CI "Lint —
+# delivery" job runs `pytest -k delivery` WITHOUT pytest-asyncio, so any async
+# test whose name matches `-k delivery` would be selected there and error.
 @pytest.mark.asyncio
-async def test_delivery_avg_none_for_index():
+async def test_index_event_skips_per_stock_eod_field():
     enr = IndianContextEnricher(ch_client=FakeCH({"delivery_30d_avg": [[55.0]]}))
     res = await enr.get_delivery_avg(_event(is_index=True))
     assert res["delivery_pct_30d_avg"] is None
