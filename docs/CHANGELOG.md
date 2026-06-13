@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P2.2 — Pre-Market Setup Signal Generator
+
+#### Added
+- `services/signals/premarket/setup_generator.py` — `PreMarketSetupGenerator`: an APScheduler job (07:45 IST Mon-Fri, exposed as the `CRON` class attribute so the schedule is assertable without importing APScheduler) that fans out via `asyncio.gather(return_exceptions=True)` to SGX Nifty, overnight Asia indices, the previous day's max-pain/FII/PCR/VIX + OI-wall summary (from our own ClickHouse + Valkey, not a broker feed — B-DATA-1), overnight announcements, and the ET Now transcript, then `compile_setup_report()` builds one deterministic seven-field brief (no LLM). `compute_gap()` returns expected open gap + `gap_up`/`gap_down`/`flat` (strict ±50-pt threshold); `whatsapp_brief()` truncates to ≤160 chars. `deliver_setup()` sends the short form to WhatsApp, the full form to Telegram (guarded on `send_message`), and archives to `flow.alternative_data` (`source="PREMARKET_SETUP"`). Founder-only (Tier 0). The brief is strictly descriptive — observed overnight levels only, no direction or advice; passes the advice-filter (B-AI-1/B-AI-3). Network reads isolated in `fetch_*`/`_http_json` so compile + deliver are pure.
+- `tests/signals/test_premarket_setup.py` — 9 tests: gap computation (+150) and the ±50 threshold boundaries (gap_up/gap_down/flat); `fetch_sgx_nifty()` gap; seven required fields present; WhatsApp form ≤160 chars; `CRON` = 07:45 Mon-Fri + an APScheduler-`importorskip` trigger-inspection test; delivery fan-out (short→WhatsApp, full→Telegram, archive row with `PREMARKET_SETUP` source); brief passes the live `advice_filter`.
+
 ### P2.1 — Indian Context Enricher (Full Stack)
 
 #### Added
