@@ -1,0 +1,19 @@
+name: advice-filter-gate
+
+# B-AI-1 SEBI gate (P2.5): generates the deterministic narrative for every
+# signal type and fails the build if any trips the advice filter. Runs on every
+# push and PR so a directive narrative template can never reach main. Stdlib
+# only — no pip bootstrap needed (the Ollama path that imports aiohttp is never
+# reached by the template gate).
+on:
+  push:
+  pull_request:
+
+jobs:
+  narrative-advice-gate:
+    name: Advice-filter narrative gate (B-AI-1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate + validate all 25 signal narratives
+        run: python3 ci/advice_filter_ci.py

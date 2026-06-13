@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### P2.5 — Advice Filter (SEBI-Safe, Indian Terms) + unbypassable CI gate
+
+#### Added
+- `ci/advice_filter_ci.py` — the B-AI-1 SEBI gate. Generates the deterministic narrative for **every** signal type (via `NarrativeEngine`'s raw template + `_build_fill`) and runs each through `AdviceFilter.is_safe()`; exits non-zero (printing the offending signal type + `which_banned()` patterns) if any narrative trips a banned rule. It validates the **raw** template, not `fill_template()`'s output — `fill_template()` self-sanitizes at runtime, so checking it would mask a directive template; the gate's job is to fail a bad template at dev time so it gets fixed. Stdlib-only (the Ollama/aiohttp path is never reached); inserts the repo root on `sys.path` so it runs from any CWD.
+- `.gitea/workflows/advice-filter.yml` — `advice-filter-gate` workflow running `ci/advice_filter_ci.py` on every push and PR, so a directive narrative template can never reach `main` (B-OPS-2: a new gate, never a weakened one).
+
+#### Changed
+- `services/enrichment/advice_filter.py` — added the `AdviceFilter.is_safe(text)` and `AdviceFilter.which_banned(text)` API plus the `BANNED_PATTERNS` list (one compiled pattern per rule, built from the existing `_PROHIBITED` + `_INDIAN_BANNED_RAW` data so coverage is **identical** to `check()`/`is_clean()` and no banned word ever appears as a literal in this enrichment-path source). `which_banned("NIFTY looks bullish")` → `[r'\bbullish\b']`. `check()`/`is_clean()` unchanged (still used across the narrative + enrichment path).
+- `tests/enrichment/test_advice_filter_india.py` — battery extended to **35 cases** (15 PASS + 20 FAIL; the 20 adversarial FAIL cases kept in full — adversarial coverage of a compliance gate is never reduced). Added `is_safe`↔`check` parity across the whole battery, `which_banned` exact/empty/multi-rule reporting, and an end-to-end test that the CI gate exits 0 for all 25 templates and exits 1 on a poisoned directive template.
+
+#### Compliance
+- B-AI-1 is now enforced at four layers: edit-time `compliance-guard.sh` hook, runtime advice-filter in `NarrativeEngine`, the pytest adversarial battery, and the new merge-blocking `advice-filter.yml` CI narrative gate. `BOUNDARIES.md` B-AI-1 enforcement note updated.
+
 ### P2.4 — AI Narrative Engine (Ollama + Qwen2.5 / Llama3)
 
 #### Added
