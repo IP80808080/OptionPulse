@@ -26,6 +26,7 @@
 | ADR-0019 | 28 Signal Types — 3 Tier-0 Bonus Signals (supersedes ADR-0016) | Accepted |
 | ADR-0020 | Plan Depth Upgrade — God-Tier ITER-002 Overhaul | Accepted |
 | ADR-0021 | Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery | Accepted |
+| ADR-0022 | Qwen2.5:14b primary narrative model + deterministic template fallback (builds on ADR-0002) | Accepted |
 
 ---
 
@@ -472,5 +473,25 @@ Signal types that require Python enrichment layer input (YOUTUBE_SENTIMENT, futu
 ⚠️ legal/TOS.md should be reviewed by a qualified Indian securities law practitioner before Paid Tier launch.
 
 **References:** `legal/BROKER_TOS_REVIEW.md`; `legal/SEBI_COMPLIANCE_NOTES.md`; `legal/TOS.md`; ADR-0008; ADR-0010; PRB-002 (narrowed); PRB-003 (closed); B-AI-1; B-DATA-1; B-CMP-1
+
+**Status:** Accepted
+
+---
+
+## ADR-0022 — Qwen2.5:14b primary narrative model + deterministic template fallback
+
+**Context:** ADR-0002 fixed AI narratives as descriptive-only, enforced by system prompt + deterministic filter + CI battery. P2.4 must choose the concrete local model and a degradation path that (a) never holds an alert on the LLM (B-AI-2) and (b) never ships directive text (B-AI-1). OSS-first: no paid or cloud LLM.
+
+**Decision:** Ollama runs locally with Qwen2.5:14b as the primary narrative model and Llama3:8b as fallback. For every signal a deterministic, numbers-only per-signal template (covering all 25 signal types) is generated first. The LLM output is used only when it passes the live advice-filter; otherwise — and on any Ollama timeout (8 s) or transport error — the template ships. The filled template is itself re-checked by the filter, with a minimal factual fallback if it ever trips. Narratives are built only from real classified-event fields (B-AI-3). This builds on ADR-0002, which remains the governing descriptive-only decision; it does not supersede it.
+
+**Consequences:**
+✅ Zero-cost, self-hosted (OSS-first); no data egress to a third-party LLM.
+✅ Alerts never block on the LLM — the template is always available (B-AI-2).
+✅ Two independent layers of B-AI-1 enforcement: filtered LLM output plus an always-safe deterministic template.
+⚠️ Template narratives are terse (numbers only) when Ollama is unavailable.
+
+**Alternatives:** Cloud LLM (cost + data egress — rejected, OSS-first); LLM-only with no template (violates B-AI-2 graceful degradation); template-only (loses narrative richness).
+
+**References:** ADR-0002 (governing descriptive-only decision); `services/enrichment/narrative.py`; `services/enrichment/advice_filter.py`; B-AI-1; B-AI-2; B-AI-3
 
 **Status:** Accepted
