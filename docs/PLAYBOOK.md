@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes)** — Pending — branch `p3/p32-email-alert-engine` |
-| Next Step | **P3.3 — Telegram Channel Manager (Public + Paid)** — branch `p3/p33-telegram-channel-manager` |
-| Last Done | **P3.1 — Founder Alert Engine** ✅ Done 2026-06-13 (PR #43, main `1d7bf36`, CI 13/13 green) |
+| Current Step | **P3.3 — Telegram Channel Manager (Public + Paid)** — Pending — branch `p3/p33-telegram-channel-manager` |
+| Next Step | **P3.4 — Billing — Razorpay + Subscription Management** — branch `p3/p34-razorpay-billing` |
+| Last Done | **P3.2 — Email Alert Engine (Listmonk)** ✅ Done 2026-06-13 (PR #44, main `9f80ce8`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3313,7 +3313,7 @@ FounderAlertEngine:
 
 ---
 
-#### P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes)
+#### P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes) ✅ Done (2026-06-13)
 
 **Goal:** Implement three distinct Listmonk-based email delivery modes — founder's personal daily digest (18:30 IST), paid subscriber immediate alerts (< 5 min from signal), and free trial EOD digest (6 PM with top-3 only + upgrade CTA) — using Listmonk's transactional and campaign APIs.
 
