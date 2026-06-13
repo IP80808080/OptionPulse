@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- OptionPulse founder daily digest (Tier 0). Descriptive only — B-AI-1. -->
+<html>
+  <body style="font-family: -apple-system, Arial, sans-serif; color: #1a1a1a;">
+    <h1>OptionPulse Daily Digest — $date</h1>
+
+    <section id="summary">
+      <h2>Summary</h2>
+      <p>$signal_count alerts were recorded today across NSE F&amp;O.</p>
+    </section>
+
+    <section id="best-alert">
+      <h2>Highest-confidence alert</h2>
+      <p>$best_signal</p>
+    </section>
+
+    <section id="all-alerts">
+      <h2>All alerts today</h2>
+      <table border="1" cellpadding="6" cellspacing="0">
+        <thead><tr><th>Time</th><th>Alert</th><th>Symbol</th><th>Confidence</th></tr></thead>
+        <tbody>
+          $signals_table
+        </tbody>
+      </table>
+    </section>
+
+    <section id="fii-dii">
+      <h2>FII / DII activity</h2>
+      <p>$fii_dii</p>
+    </section>
+
+    <section id="india-vix">
+      <h2>India VIX (EOD)</h2>
+      <p>$vix</p>
+    </section>
+
+    <section id="tomorrow-setup">
+      <h2>Next session setup</h2>
+      <p>$tomorrow_setup</p>
+    </section>
+
+    <section id="top-movers">
+      <h2>Top movers (delivery / OI)</h2>
+      <p>$top_movers</p>
+    </section>
+
+    <hr>
+    <p style="font-size: 12px; color: #888;">
+      OptionPulse is a data/research product. This digest describes observed market
+      flow only and is not investment advice.
+    </p>
+  </body>
+</html>
