@@ -526,6 +526,17 @@ to `flow.enriched`.
 | Telegram enricher | flow.telegram_mentions | Telegram channel activity for same symbol |
 | AI narrative | Gemma/Llama (Ollama local) or Groq (free) | Descriptive narrative — never directive (ADR-0002) |
 
+**Implementation (P2.1):** `services/enrichment/indian_context.py::IndianContextEnricher` realizes the
+context rows above as 14 fields fanned out under one `asyncio.gather(..., return_exceptions=True)`,
+so a slow or failing field degrades to its neutral default and never blocks delivery (B-AI-2). It
+reads only derived state already in our own stores — Valkey live keys (`live:vix`, `live:spot:NIFTY`,
+`live:pcr:{idx}`, `live:fii_net:today`) and ClickHouse history (`max_pain_history`, `oi_snapshots`,
+`bhavcopy_daily`, `youtube_mentions`, `alternative_data`, `fii_dii_daily`) — never a broker feed, so
+no raw market data is redistributed (B-DATA-1). `services/enrichment/consumer.py::EnrichmentConsumer`
+bridges `flow.events` → `flow.enriched`, forwarding the original event with empty context if
+enrichment raises rather than dropping a real signal. (Supersedes the ITER-001 US `Enricher` —
+IV/earnings/Form4 — which remains in-tree pending removal.)
+
 **AI narrative guardrail (ADR-0002, SEBI-framed):** Narrative describes observed data — OI buildup,
 strike activity, PCR shift — and never predicts direction, names targets, or uses terms like
 "bullish", "bearish", "smart money", "target", "buy", "sell". Deterministic word-list filter

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### P2.1 — Indian Context Enricher (Full Stack)
+
+#### Added
+- `services/enrichment/indian_context.py` — `IndianContextEnricher`: attaches 14 Indian-market context fields to every classified FlowEvent. `enrich()` fans all 11 sub-enrichers out under one `asyncio.gather(..., return_exceptions=True)` and `merge_results()` drops any field that raised (so one failure can't block delivery — B-AI-2). Valkey live reads (`india_vix_at_signal`/`nifty_level_at_signal`/`pcr_at_signal`/`fii_net_today`); ClickHouse history reads (`max_pain_at_signal`, `iv_rank_at_signal` clamped 0–100, `earnings_proximity_days`, `insider_activity_30d`, `sector_fii_net_today` via the shared `sector_map.yml`, `delivery_pct_30d_avg`, `youtube_mentions_7d`, `bulk_block_7d`, `historical_pattern`). Index vs stock branches skip per-stock fields for indices. `EnrichedEvent.to_dict()` flattens base FlowEvent + every context field, always fully populated (no KeyError). Reads only derived state already in our stores — never a broker feed (B-DATA-1); adds context only, writes no narrative (B-AI-1 enforced later at the narrative/advice-filter layer). Functionally supersedes the ITER-001 US `Enricher` (IV/earnings/Form4), left in-tree pending removal.
+- `services/enrichment/consumer.py` — `EnrichmentConsumer`: bridges `flow.events` → `flow.enriched` (group `enrichment-service`, lazy `aiokafka` import). On enrichment failure it forwards the original event with empty context rather than dropping a real signal (B-AI-2).
+- `tests/enrichment/test_indian_context.py` — 12 tests: full context-field population from Valkey; one sub-enricher raising still yields the other 13 fields (failure isolation); IV-rank 0–100 bound + None for non-option events; YouTube mention count + bulk/block JSON list from a ClickHouse stub; index branches (historical_pattern/delivery/insider empty for indices); sector FII via the shared sector map + None for unmapped symbols; no-backends degradation returns a complete EnrichedEvent.
+
 ### P1.7 — Sector Rotation Detector (FII Flow Analysis)
 
 #### Added
