@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P2.6 — Signal Scoring + Confidence Engine
+
+#### Added
+- `services/signals/confidence.py` — `ConfidenceEngine`: a pure, deterministic confidence formula. `compute(base_score, ctx)` applies four **compounding** market-context multipliers to a signal's 0–100 base score and caps at 100 — India VIX (>20 ×1.2, <13 ×0.8, else neutral), FII alignment (aligned ×1.15 / opposed ×0.85), PCR extreme (×1.2), and expiry proximity (≤2 DTE ×1.3) — so a signal near expiry in a high-VIX, aligned-flow, extreme-PCR regime ranks highest. `tier_min_from_confidence(signal_type, confidence)` returns the minimum tier (0=FOUNDER / 1=PAID / 2=TRIAL) that may receive a signal: founder-only signals always 0; paid signals reach PAID at confidence ≥ 60 (else founder-only); trial-eligible signals reach TRIAL at ≥ 80 (else paid); unknown signal types default to founder-only (conservative). **B-CMP-3:** this computes the gating *primitive* only — actual subscription enforcement is the access layer's job (P3/PAID/TRIAL). **B-AI-1:** `ConfidenceContext.signal_direction` is an internal scoring input ("long"/"short"/"neutral"); the engine emits only a float and an int and has no `to_dict`, so no direction ever reaches a narrative/alert surface.
+- `tests/signals/test_confidence.py` — 18 tests: the two worked acceptance examples (`compute(50, VIX22/aligned/extreme/1DTE)=100.0`; `compute(50, VIX11/misaligned/normal/5DTE)=34.0`), the neutral-VIX band, the expiry (≤2) and PCR-extreme boundaries, a 1000-input property test that confidence stays in [0, 100], and tier-floor assignment across founder/paid(≥60)/trial(≥80)/unknown plus a parametrized matrix. Pure stdlib, all sync.
+
 ### P2.5 — Advice Filter (SEBI-Safe, Indian Terms) + unbypassable CI gate
 
 #### Added
