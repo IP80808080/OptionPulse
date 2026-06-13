@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P2.5 — Advice Filter (SEBI-Safe, Indian Terms)** — Pending (P2.4 Done ✅ 2026-06-13) |
-| Branch | `p2/p25-advice-filter-ci` |
+| Current Step | **P2.6 — Signal Scoring + Confidence Engine** — Pending (P2.5 Done ✅ 2026-06-13) |
+| Branch | `p2/p26-confidence-engine` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3040,7 +3040,7 @@ Example good output: "NIFTY 18000CE: 45.2L new OI in 15 minutes. Previous OI was
 
 ---
 
-#### P2.5 — Advice Filter (SEBI-Safe, Indian Terms)
+#### P2.5 — Advice Filter (SEBI-Safe, Indian Terms) ✅ Done (2026-06-13)
 
 **Goal:** Extend the advice filter CI battery to 30 adversarial Indian F&O test cases (already scaffolded in P0.8), integrate it into the narrative pipeline as a mandatory gate, and add a CI step that blocks merge if any generated narrative fails — making the SEBI compliance check automated and unbypassable.
 

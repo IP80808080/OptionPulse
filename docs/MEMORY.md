@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P2 — Enrichment & AI (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | P2.5 — Advice Filter (SEBI-Safe, Indian Terms) — Pending (P2.4 Done ✅ 2026-06-13 — PR #40, ADR-0022) |
+| Current Step | P2.6 — Signal Scoring + Confidence Engine — Pending (P2.5 Done ✅ 2026-06-13 — PR #41, advice-filter CI gate) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
