@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P2.1 — Indian Context Enricher (Full Stack)** — Pending (P1.1–P1.7 all Done ✅) |
-| Branch | `p2/p21-indian-context-enricher` |
+| Current Step | **P2.2 — Pre-Market Setup Signal Generator** — Pending (P2.1 Done ✅ 2026-06-13) |
+| Branch | `p2/p22-premarket-setup` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2660,7 +2660,7 @@ SectorRotationDetector:
 
 ### Phase P2 — Enrichment & AI (6 steps)
 
-#### P2.1 — Indian Context Enricher (Full Stack)
+#### P2.1 — Indian Context Enricher (Full Stack) ✅ Done (2026-06-13)
 
 **Goal:** Enrich every `flow.events` signal with 14 context fields — VIX, PCR, FII net, max pain, IV rank, earnings proximity, insider activity, sector FII flow, delivery avg, YouTube mentions, bulk/block history — before it routes to delivery, making every alert self-contained and informative without requiring the subscriber to look anything up.
 
