@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P1 — Ingestion & Full Classifier |
-| Current Step | P1.7 — Sector Rotation Detector (FII Flow Analysis) (P1.6 Done ✅ 2026-06-13) |
+| Phase | P1 — Ingestion & Full Classifier (all steps complete — `/flow advance` runs the P1 exit gate) |
+| Current Step | P2.1 — Indian Context Enricher — Pending (P1.7 Done ✅ 2026-06-13) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

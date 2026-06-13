@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **P1 — Ingestion & Full Classifier** |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P1.7 — Sector Rotation Detector (FII Flow Analysis) (P1.6 Done ✅ 2026-06-13) |
+| Current Step | P2.1 — Indian Context Enricher — Pending (P1.7 Done ✅ 2026-06-13; all P1 steps complete — `/flow advance` runs the P1 exit gate) |
 | Next Gate | All 25 signal types firing on real data; GEX + Max Pain live; YouTube transcript intelligence integrated; Telegram public channel monitoring live; alternative data integrated |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |

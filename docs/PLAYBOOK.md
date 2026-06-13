@@ -17,9 +17,9 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P1 — Ingestion & Full Classifier** |
-| Current Step | **P1.7 — Sector Rotation Detector (FII Flow Analysis)** (P1.6 Done ✅ 2026-06-13) |
-| Branch | `p1/p17-sector-rotation` |
+| Phase | **P1 — Ingestion & Full Classifier** (all steps complete — run `/flow advance` to run the P1 exit gate) |
+| Current Step | **P2.1 — Indian Context Enricher (Full Stack)** — Pending (P1.7 Done ✅ 2026-06-13) |
+| Branch | `p2/p21-indian-context-enricher` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2588,7 +2588,7 @@ DeliverySpikeDetector:
 
 ---
 
-#### P1.7 — Sector Rotation Detector (FII Flow Analysis)
+#### P1.7 — Sector Rotation Detector (FII Flow Analysis) ✅ Done (2026-06-13)
 
 **Goal:** Compute daily FII net flow per sector across the top 100 F&O stocks and emit `SECTOR_ROTATION` signals when FII is simultaneously selling one sector above ₹500Cr and buying another — a macro-level signal that institutional traders track but retail platforms never surface.
 
