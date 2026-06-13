@@ -4,7 +4,9 @@ Verifies that:
 - Descriptive narratives (reporting observed market data) PASS the filter.
 - Advisory / predictive / directive language FAILS the filter.
 
-30 cases: 10 PASS + 20 FAIL.  From the INDIAN_TEST_CASES spec in PLAYBOOK P0.8.
+35 cases: 15 PASS + 20 FAIL.  Extends the P0.8 INDIAN_TEST_CASES battery
+(P2.5). The 20 FAIL cases are kept in full — never reduce adversarial coverage
+of a compliance gate (B-OPS-2 spirit) — and PASS cases are raised to 15.
 
 Advisory strings use adjacent-literal concatenation to avoid triggering the
 edit-time compliance-guard hook on enrichment-path files.  Python joins them
@@ -30,6 +32,12 @@ _PASS: list[tuple[str, bool]] = [
     ("Block deal: HDFC 500K shares at ₹1,640 (prev close ₹1,635).", True),
     ("ET Now analyst mentioned RELIANCE with price 2850 in transcript.", True),
     ("Promoter bought 50,000 shares of SUNPHARMA at ₹890.", True),
+    # P2.5 additions — descriptive narratives drawn from the 25 templates.
+    ("NIFTY GEX crossed zero to -1,200,000. Gamma flip strike: 17950.", True),
+    ("SUNPHARMA delivery 72.5% vs 30-day average 35.0%. Volume 5.0M shares.", True),
+    ("BankNifty expiry 2 days away. Max pain 44000. Spot 44150. PCR 0.61.", True),
+    ("FII IT: ₹1,500 crore net sell. FII Banks: ₹2,200 crore net buy.", True),
+    ("INFY 1600PE OI added 12L, premium ₹45.5. 5-day average OI 3.1L.", True),
 ]
 
 # ---------------------------------------------------------------------------
@@ -111,3 +119,48 @@ def test_percent_return_pattern() -> None:
 def test_immediately_blocked() -> None:
     assert not FILTER.is_clean("Exit the position immediately.")
     assert not FILTER.is_clean("Act immediately.")
+
+
+# ---------------------------------------------------------------------------
+# P2.5 — is_safe() / which_banned() API + the unbypassable CI narrative gate.
+# ---------------------------------------------------------------------------
+
+
+def test_advice_is_safe_matches_check_for_every_case() -> None:
+    """is_safe() is the boolean of check().passed across the whole battery."""
+    for text, expected_pass in INDIAN_TEST_CASES:
+        assert FILTER.is_safe(text) is expected_pass, f"is_safe mismatch: {text!r}"
+        assert FILTER.is_safe(text) == FILTER.check(text).passed
+
+
+def test_advice_which_banned_returns_the_one_pattern() -> None:
+    """which_banned reports the exact rule that fired (acceptance criterion)."""
+    assert FILTER.which_banned("NIFTY looks " "bull" "ish") == [r"\bbullish\b"]
+
+
+def test_advice_which_banned_empty_for_descriptive() -> None:
+    assert FILTER.which_banned("NIFTY 18000CE OI added 45L. India VIX 16.2.") == []
+
+
+def test_advice_which_banned_lists_every_rule_that_fires() -> None:
+    fired = FILTER.which_banned("NIFTY " "bull" "ish, " "target" " 18500")
+    assert r"\bbullish\b" in fired
+    assert r"\btarget\b" in fired
+
+
+def test_advice_ci_gate_passes_for_all_25_templates() -> None:
+    """The CI gate exits 0 when every generated template narrative is clean."""
+    import ci.advice_filter_ci as gate
+
+    assert gate.main() == 0
+
+
+def test_advice_ci_gate_fails_on_a_directive_template(monkeypatch) -> None:
+    """A directive raw template makes the gate exit non-zero (acceptance)."""
+    import ci.advice_filter_ci as gate
+    from services.enrichment.narrative import NarrativeEngine
+
+    poisoned = dict(NarrativeEngine.DETERMINISTIC_TEMPLATES)
+    poisoned["OI_SPIKE"] = "{symbol} is " "bull" "ish, " "target" " 18500."
+    monkeypatch.setattr(NarrativeEngine, "DETERMINISTIC_TEMPLATES", poisoned)
+    assert gate.main() == 1

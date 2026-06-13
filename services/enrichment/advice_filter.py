@@ -106,6 +106,15 @@ _INDIAN_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Individual compiled patterns — one per rule — so a caller can see *which*
+# rule fired (`which_banned`). This is the exact union of the two mega-patterns
+# above (same coverage as `check`/`is_clean`), just kept separable. Built from
+# the existing prohibited data, so no banned word ever appears as a literal in
+# this enrichment-path source file (compliance-guard hook).
+_BANNED_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(r"\b" + re.escape(p) + r"\b", re.IGNORECASE) for p in _PROHIBITED
+) + tuple(re.compile(p, re.IGNORECASE) for p in _INDIAN_BANNED_RAW)
+
 
 @dataclass(frozen=True)
 class FilterResult:
@@ -125,6 +134,27 @@ class AdviceFilter:
     Prefer the module-level :data:`FILTER` singleton over constructing new
     instances — the compiled regex is shared across all calls.
     """
+
+    #: Every prohibited rule as its own compiled pattern. Coverage is identical
+    #: to :meth:`check`; this list exists so :meth:`which_banned` can report the
+    #: specific rule(s) that fired (used by the P2.5 CI narrative gate).
+    BANNED_PATTERNS: tuple[re.Pattern[str], ...] = _BANNED_PATTERNS
+
+    def is_safe(self, text: str) -> bool:
+        """``True`` iff *text* trips none of the banned patterns (B-AI-1).
+
+        Equivalent to :meth:`is_clean`; named to match the SEBI-gate API used by
+        ``ci/advice_filter_ci.py``.
+        """
+        return not any(p.search(text) for p in self.BANNED_PATTERNS)
+
+    def which_banned(self, text: str) -> list[str]:
+        """Return the source pattern string of each banned rule *text* trips.
+
+        Empty list ⇔ safe. Used by the CI gate to print exactly why a generated
+        narrative was rejected.
+        """
+        return [p.pattern for p in self.BANNED_PATTERNS if p.search(text)]
 
     def check(self, text: str) -> FilterResult:
         """Scan *text* for prohibited phrases.

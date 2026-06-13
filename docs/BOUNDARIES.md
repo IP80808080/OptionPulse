@@ -57,7 +57,7 @@
 
 | Boundary | Enforcement |
 |---|---|
-| B-AI-1 | `.claude/hooks/compliance-guard.sh` (edit-time) + runtime advice-filter + CI battery |
+| B-AI-1 | `.claude/hooks/compliance-guard.sh` (edit-time) + runtime advice-filter + CI battery + `ci/advice_filter_ci.py` narrative gate (`.gitea/workflows/advice-filter.yml`, blocks merge on any directive narrative — P2.5) |
 | B-CMP-1 | Runtime advice-filter blocks directive language; CI battery tests the filter; no SEBI-IA-triggering language may appear in narrative output |
 | B-CMP-2 | `.claude/hooks/guard-bash.sh` blocks UPDATE/DELETE/TRUNCATE on those tables |
 | B-DATA-1 | Code review gate: any NSE scraping code must include rate-limit compliance; Bhavcopy-only path for commercial EOD redistribution |
