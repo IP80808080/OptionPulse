@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P2.3 — YouTube + Telegram Intelligence Enricher
+
+#### Added
+- `services/enrichment/yt_telegram_enricher.py` — `YTTelegramEnricher`: turns `flow.youtube_mentions` / `flow.telegram_mentions` rows into standalone founder-only (Tier 0) signals. `process_youtube_mention()` emits **YOUTUBE_SENTIMENT** when confidence ≥ 0.7 **and** the channel is one of the trusted business-news channels (ET_NOW/ZEE_BIZ/CNBCTV18/BLOOMBERG_QUINT). `process_telegram_mention()` emits **TELEGRAM_OPERATOR** on an ingestion-flagged coordinated multi-ticker message, confidence 80 when the same ticker appears across ≥2 channels within the hour (`_multi_channel_same_ticker`, ClickHouse `uniqExact`) else 65. Both `process_*` are synchronous (emission is sync, like the other detectors). **B-AI-1: `_safe_narrative()` runs every composed narrative through the live advice-filter and degrades to a snippet-free factual form if it trips** — so a raw transcript snippet containing "target"/"buy" can never ship as directive text; the Telegram narrative deliberately avoids the banned "operator activity" phrasing. Only the derived FlowEvent leaves the layer (B-DATA-1). `poll_once()`/`run_consumer()` drain recent mention rows from ClickHouse.
+- `tests/enrichment/test_yt_telegram_enricher.py` — 9 tests: YOUTUBE_SENTIMENT at conf 0.75 from ET_NOW; not at 0.65; not for an untrusted channel even at 0.95; TELEGRAM_OPERATOR on operator pattern (conf 65) + multi-channel boost to 80 + no-pattern/no-ticker guards; a snippet with a banned term ("target") falls back to the safe narrative; both emitted narratives pass the live `advice_filter`. All sync — the advice-filter test runs in the CI advice-battery job.
+
 ### P2.2 — Pre-Market Setup Signal Generator
 
 #### Added
