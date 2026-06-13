@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.3 — Telegram Channel Manager (Public + Paid)** — Pending — branch `p3/p33-telegram-channel-manager` |
-| Next Step | **P3.4 — Billing — Razorpay + Subscription Management** — branch `p3/p34-razorpay-billing` |
-| Last Done | **P3.2 — Email Alert Engine (Listmonk)** ✅ Done 2026-06-13 (PR #44, main `9f80ce8`, CI 13/13 green) |
+| Current Step | **P3.4 — Billing — Razorpay + Subscription Management** — Pending — branch `p3/p34-razorpay-billing` |
+| Next Step | **P3.5 — Three-Tier User Management + Gating** — branch `p3/p35-tier-user-management` |
+| Last Done | **P3.3 — Telegram Channel Manager (Public + Paid)** ✅ Done 2026-06-14 (PR #45, main `fe3c780`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3472,7 +3472,7 @@ TrialDigestEmailer:
 
 ---
 
-#### P3.3 — Telegram Channel Manager (Public + Paid)
+#### P3.3 — Telegram Channel Manager (Public + Paid) ✅ Done (2026-06-14)
 
 **Goal:** Run two separate Telegram channels — a public channel posting 1 pre-market setup signal per day as a traffic funnel, and a paid subscriber channel where a bot manages access (add/remove) based on Razorpay subscription status and delivers filtered real-time alerts.
 
