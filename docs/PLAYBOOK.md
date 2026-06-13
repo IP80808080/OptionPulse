@@ -18,8 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop)** — Pending — branch `p3/p31-founder-alert-engine` |
-| Next Step | **P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes)** — branch `p3/p32-email-alert-engine` |
+| Current Step | **P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes)** — Pending — branch `p3/p32-email-alert-engine` |
+| Next Step | **P3.3 — Telegram Channel Manager (Public + Paid)** — branch `p3/p33-telegram-channel-manager` |
+| Last Done | **P3.1 — Founder Alert Engine** ✅ Done 2026-06-13 (PR #43, main `1d7bf36`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3232,7 +3233,7 @@ class ConfidenceEngine:
 
 ### Phase P3 — Delivery & Billing — 3-Tier Alert Routing (6 steps)
 
-#### P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop)
+#### P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop) ✅ Done (2026-06-13)
 
 **Goal:** Finalize and production-harden the founder alert routing system from P0.7 by wiring it to the enriched event stream (`flow.enriched`), adding priority queuing via Valkey sorted sets, deduplication with 30-minute TTL, and Prometheus observability — making the personal command center fully operational end-to-end.
 

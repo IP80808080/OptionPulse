@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13; P2 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P3.1 — Founder Alert Engine (WhatsApp + Personal Telegram + Desktop) — Pending — branch `p3/p31-founder-alert-engine` |
+| Current Step | P3.2 — Email Alert Engine (Listmonk — 3 Delivery Modes) — Pending — branch `p3/p32-email-alert-engine` (P3.1 Founder Alert Engine ✅ Done 2026-06-13, PR #43) |
 | Next Gate | 3-tier delivery routing working (TIER 0 real-time, TIER 1 near-real-time, TIER 2 EOD); Razorpay billing live in staging; Listmonk email sending; subscriber gating enforced per tier |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
