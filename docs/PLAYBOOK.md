@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P2.4 — AI Narrative Engine (Ollama + Qwen2.5 / Llama3)** — Pending (P2.3 Done ✅ 2026-06-13) |
-| Branch | `p2/p24-ai-narrative` |
+| Current Step | **P2.5 — Advice Filter (SEBI-Safe, Indian Terms)** — Pending (P2.4 Done ✅ 2026-06-13) |
+| Branch | `p2/p25-advice-filter-ci` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2950,7 +2950,7 @@ YTTelegramEnricher:
 
 ---
 
-#### P2.4 — AI Narrative Engine (Ollama + Qwen2.5 / Llama3)
+#### P2.4 — AI Narrative Engine (Ollama + Qwen2.5 / Llama3) ✅ Done (2026-06-13)
 
 **Goal:** Generate SEBI-safe descriptive narratives for all enriched signals using Ollama running locally with Qwen2.5 14B as primary model, falling back to Llama3 8B or deterministic templates — ensuring every alert explains what happened in numbers without ever crossing the advice line.
 
