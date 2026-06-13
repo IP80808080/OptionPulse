@@ -683,6 +683,18 @@ exponential backoff before being marked failed for that event.
 - Trial users: daily digest only (scheduled, not event-driven).
 - Paid users: real-time transactional emails per matched filter.
 
+**Email engine modules (`services/delivery/email/`, P3.2):**
+
+| Module | Mode | Tier | Gates |
+|---|---|---|---|
+| `listmonk_client.py` | REST wrapper (`/api/tx`, `/api/campaigns`) | — | creds from `/run/secrets/` (B-SEC-1) |
+| `founder_digest.py` | Campaign, 18:30 IST | Tier 0 | advice-filter on body (B-AI-1) |
+| `paid_alert_emailer.py` | Transactional, near-real-time | Tier 1 | tier-gated SQL join (B-CMP-3), confidence ≥ 60, signal allowlist, **source-clearance allowlist** (B-DATA-1), daily cap 20, advice-filter (B-AI-1) |
+| `trial_digest.py` | Digest, 18:00 IST + hard gate | Tier 2 | NIFTY/BANKNIFTY only, top-3, 7-day expiry via `trial_expires_at` + append-only `audit_log` (B-CMP-2), advice-filter (B-AI-1) |
+
+- **Source-clearance gate (B-DATA-1):** the paid emailer only routes signals whose source ToS permits commercial redistribution (`PAID_CLEARED_SOURCES` — Kite [PRB-003 closed] + NSE Bhavcopy [public domain]; nse_hidden/shoonya/alice/bse stay blocked until PRB-002/004/005/006 close). Default-deny on unknown source.
+- **Implementation notes:** HTTP via `requests` (sync; `aiohttp` not in the delivery image), templates rendered with stdlib `string.Template` (no Jinja2 dependency), email copy uses "alert(s)" because the advice-filter bans `signal(s)` as a directive verb (B-AI-1). The 7-day gate sets `trial_expires_at` rather than an invalid `tier='trial_expired'` (the `003` CHECK allows only founder/paid/trial).
+
 ---
 
 ## Auth Service (`services/api/auth/`)
