@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **P2 — Enrichment & AI** (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P2.2 — Pre-Market Setup Signal Generator** — Pending (P2.1 Done ✅ 2026-06-13) |
-| Branch | `p2/p22-premarket-setup` |
+| Current Step | **P2.3 — YouTube + Telegram Intelligence Enricher** — Pending (P2.2 Done ✅ 2026-06-13) |
+| Branch | `p2/p23-yt-telegram-enricher` |
 | Blocked by | PRB-002 (NSE ToS, Paid Tier scope — Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -2796,7 +2796,7 @@ EnrichmentConsumer:
 
 ---
 
-#### P2.2 — Pre-Market Setup Signal Generator
+#### P2.2 — Pre-Market Setup Signal Generator ✅ Done (2026-06-13)
 
 **Goal:** Run at 08:00 IST every weekday to analyze SGX Nifty futures, previous day's PCR + max pain, overnight FII/DII, and parse ET Now morning show transcripts — producing a comprehensive pre-market brief delivered to the founder's WhatsApp before market open.
 

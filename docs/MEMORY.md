@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | P2 — Enrichment & AI (entered 2026-06-13 — P1 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | P2.2 — Pre-Market Setup Signal Generator — Pending (P2.1 Done ✅ 2026-06-13) |
+| Current Step | P2.3 — YouTube + Telegram Intelligence Enricher — Pending (P2.2 Done ✅ 2026-06-13) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
