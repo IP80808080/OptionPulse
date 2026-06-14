@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13; P2 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P3.4 — Billing — Razorpay + Subscription Management — Pending — branch `p3/p34-razorpay-billing` (P3.1 ✅ #43, P3.2 ✅ #44, P3.3 Telegram Channel Manager ✅ Done 2026-06-14, PR #45) |
+| Current Step | P3.6 — Auth (Authentik) + API Key Management — Pending — branch `p3/p36-auth-api-keys` (P3.1 ✅ #43, P3.2 ✅ #44, P3.3 ✅ #45, P3.4 Razorpay Billing ✅ #46, P3.5 Three-Tier Gating ✅ Done 2026-06-14, PR #47, main `5bd30b0`) |
 | Next Gate | 3-tier delivery routing working (TIER 0 real-time, TIER 1 near-real-time, TIER 2 EOD); Razorpay billing live in staging; Listmonk email sending; subscriber gating enforced per tier |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |

@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.5 — Three-Tier User Management + Gating** — Pending — branch `p3/p35-tier-user-management` |
-| Next Step | **P3.6 — Auth (Authentik) + API Key Management** — branch `p3/p36-auth-api-keys` |
-| Last Done | **P3.4 — Billing — Razorpay + Subscription Management** ✅ Done 2026-06-14 (PR #46, main `a5e43ad`, CI 13/13 green) |
+| Current Step | **P3.6 — Auth (Authentik) + API Key Management** — Pending — branch `p3/p36-auth-api-keys` |
+| Next Step | **P3 exit gate → FOUNDER phase** (FOUNDER.1 — Live CLI Dashboard) |
+| Last Done | **P3.5 — Three-Tier User Management + Gating** ✅ Done 2026-06-14 (PR #47, main `5bd30b0`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3712,7 +3712,7 @@ async def get_subscription_status(current_user = Depends(get_current_user)):
 
 ---
 
-#### P3.5 — Three-Tier User Management + Gating
+#### P3.5 — Three-Tier User Management + Gating ✅ Done (2026-06-14)
 
 **Goal:** Implement the complete access layer that classifies every user as founder/paid/trial and gates signal delivery, API access, and data timeliness accordingly — enforcing B-CMP-3 at the application boundary and recording every tier change in the append-only audit log.
 
