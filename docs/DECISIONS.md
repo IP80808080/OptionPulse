@@ -55,6 +55,8 @@
 **Alternatives:** Mutable records (not defensible under any regulatory framework).
 **Status:** Accepted
 
+**Amendment (P3.4 — 2026-06-14):** Razorpay replaces Stripe (S3.2) as the Paid-tier billing processor for the India product. `services/api/billing/razorpay.py` (`RazorpayBillingService`) handles four webhook lifecycle events — `payment.captured` (→ `subscriptions.status='active'`, `users.tier='paid'`, mint paid Telegram invite via B-CMP-3 DB-checked manager), `subscription.charged.failed` (→ `status='grace_period'`, 3-day grace), `subscription.cancelled` (→ `status='cancelled'`, `users.tier='trial'`, soft-remove from paid Telegram), and `subscription.completed`. Every transition is written through `ComplianceStore.audit()` — INSERT-only into `audit_log` (B-CMP-2 preserved; `subscriptions`/`users` are not append-only tables, so their UPDATEs are legitimate). Webhook authenticity is verified with a native HMAC-SHA256 check of the raw body against `/run/secrets/razorpay_webhook_secret` (B-SEC-1); an invalid signature raises `InvalidWebhookSignature` → HTTP 401. `services/api/routers/billing.py` exposes `/billing/subscribe/{plan}`, `/billing/webhooks/razorpay`, `/billing/subscription/status`. No `telegram_user_id` column exists, so the cancel path reads it from the Razorpay subscription `notes` (schema-free); the `razorpay` SDK is lazy-imported (absent from the billing CI image).
+
 ---
 
 ## ADR-0004 — Self-hosted, zero-cap dev stack
