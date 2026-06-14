@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **FOUNDER.1 — Live CLI Dashboard (Rich)** — Pending — branch `founder/f01-cli-dashboard-complete` |
-| Next Step | **FOUNDER.2 — Personal Backtest Engine** |
-| Last Done | **P3 — Delivery & Billing COMPLETE** (P3.1–P3.6 all ✅ Done 2026-06-14; P3.6 PR #48, main `a15bd85`, CI 13/13 green) |
+| Current Step | **FOUNDER.2 — Personal Backtest Engine** — Pending — branch `founder/f02-backtest-engine` |
+| Next Step | **FOUNDER.3 — Pre-Market Daily Brief Automation** |
+| Last Done | **FOUNDER.1 — Live CLI Dashboard (Rich)** ✅ Done 2026-06-14 (PR #49, main `4f720bc`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3939,7 +3939,7 @@ async def revoke_api_key(key_id: int, current_user = Depends(get_current_user)):
 
 ### Phase FOUNDER — Personal Terminal + Backtest (3 steps)
 
-#### FOUNDER.1 — Live CLI Dashboard (Rich Library)
+#### FOUNDER.1 — Live CLI Dashboard (Rich Library) ✅ Done (2026-06-14)
 
 **Goal:** Complete and production-harden the Rich terminal dashboard from P0.6 by adding the expiry countdown, GEX level indicator, live Redpanda consumer for sub-second signal updates, and all keyboard shortcuts — making it the founder's primary real-time market interface.
 

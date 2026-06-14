@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | FOUNDER — Personal Terminal (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE; P0–P3 complete ✅) |
-| Current Step | FOUNDER.1 — Live CLI Dashboard (Rich) — Pending — branch `founder/f01-cli-dashboard-complete` (P3 COMPLETE: P3.1–P3.6 Done; P3.6 Auth + API Keys PR #48, main `a15bd85`, CI 13/13 green) |
+| Current Step | FOUNDER.2 — Personal Backtest Engine — Pending — branch `founder/f02-backtest-engine` (FOUNDER.1 Live CLI Dashboard ✅ Done; PR #49, main `4f720bc`, CI 13/13 green) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
