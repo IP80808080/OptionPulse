@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.6 — Auth (Authentik) + API Key Management** — Pending — branch `p3/p36-auth-api-keys` |
-| Next Step | **P3 exit gate → FOUNDER phase** (FOUNDER.1 — Live CLI Dashboard) |
-| Last Done | **P3.5 — Three-Tier User Management + Gating** ✅ Done 2026-06-14 (PR #47, main `5bd30b0`, CI 13/13 green) |
+| Current Step | **P3 exit gate** — all P3 steps (P3.1–P3.6) Done. Run `FLOW: advance` (phase-gatekeeper) to cross into the FOUNDER phase. |
+| Next Step | **FOUNDER.1 — Live CLI Dashboard (Rich)** — only after the P3 exit gate passes (never skip a phase boundary). |
+| Last Done | **P3.6 — Auth (Authentik) + API Key Management** ✅ Done 2026-06-14 (PR #48, main `a15bd85`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3816,7 +3816,7 @@ async def get_eod_signals(current_user = Depends(tier_guard.require_tier("trial"
 
 ---
 
-#### P3.6 — Auth (Authentik) + API Key Management
+#### P3.6 — Auth (Authentik) + API Key Management ✅ Done (2026-06-14)
 
 **Goal:** Add API key generation for paid subscribers who want programmatic access (Whale sub-tier), implement rate limiting per tier using Valkey, and wire all authenticated routes through Authentik's existing session management — establishing the complete auth boundary before public launch.
 
