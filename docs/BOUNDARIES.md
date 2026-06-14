@@ -59,7 +59,8 @@
 |---|---|
 | B-AI-1 | `.claude/hooks/compliance-guard.sh` (edit-time) + runtime advice-filter + CI battery + `ci/advice_filter_ci.py` narrative gate (`.gitea/workflows/advice-filter.yml`, blocks merge on any directive narrative — P2.5) |
 | B-CMP-1 | Runtime advice-filter blocks directive language; CI battery tests the filter; no SEBI-IA-triggering language may appear in narrative output |
-| B-CMP-2 | `.claude/hooks/guard-bash.sh` blocks UPDATE/DELETE/TRUNCATE on those tables |
+| B-CMP-2 | `.claude/hooks/guard-bash.sh` blocks UPDATE/DELETE/TRUNCATE on those tables; the only app-layer write path is `ComplianceStore.audit()`/`record_attestation()` (INSERT-only), reused by `TierChangeAuditor` (P3.5) |
+| B-CMP-3 | Access-layer gates classify every user and gate by tier — `services/api/auth/tier_guard.py::TierGuard` (`get_user_tier`/`can_access_signal`/`require_tier`, fail-closed: unknown user/error/lapsed-sub → no paid access) for API routes (P3.5), `services/api/billing/gating.py::SubscriberGate` for status checks, and the in-emailer tier-gated SQL join in `paid_alert_emailer.py` (P3.2). No paid-tier data is served without an active paid subscription |
 | B-DATA-1 | Code review gate: any NSE scraping code must include rate-limit compliance; Bhavcopy-only path for commercial EOD redistribution |
 | B-PLAN-1 | `phase-gatekeeper` agent refuses any frontend phase ADVANCE until Part 1 backend phases are marked complete in FLOW |
 | B-OPS-2 | `guard-bash.sh` blocks `--no-verify`, disabled filters/gates |
