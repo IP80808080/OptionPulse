@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3.4 — Billing — Razorpay + Subscription Management** — Pending — branch `p3/p34-razorpay-billing` |
-| Next Step | **P3.5 — Three-Tier User Management + Gating** — branch `p3/p35-tier-user-management` |
-| Last Done | **P3.3 — Telegram Channel Manager (Public + Paid)** ✅ Done 2026-06-14 (PR #45, main `fe3c780`, CI 13/13 green) |
+| Current Step | **P3.5 — Three-Tier User Management + Gating** — Pending — branch `p3/p35-tier-user-management` |
+| Next Step | **P3.6 — Auth (Authentik) + API Key Management** — branch `p3/p36-auth-api-keys` |
+| Last Done | **P3.4 — Billing — Razorpay + Subscription Management** ✅ Done 2026-06-14 (PR #46, main `a5e43ad`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3584,7 +3584,7 @@ TelegramDeliveryConsumer:
 
 ---
 
-#### P3.4 — Billing — Razorpay + Subscription Management
+#### P3.4 — Billing — Razorpay + Subscription Management ✅ Done (2026-06-14)
 
 **Goal:** Implement Razorpay Subscriptions API integration with webhook handlers for payment capture and subscription failure, expose a `/subscribe` flow, manage subscriber lifecycle (activate, grace period, suspend, offboard), and maintain audit trail in append-only `audit_log`.
 
