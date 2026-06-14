@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### FOUNDER.2 — Personal Backtest Engine — historical signal replay + per-type accuracy table + CLI
+
+#### Added
+- `services/backtest/engine.py` — `BacktestEngine(ch_client)`: founder-only (Tier 0) replay of a past trading day from `flow.oi_snapshots` (the 3-minute option-chain snapshots we already store — read-only, no broker redistribution, B-DATA-1 N/A). `run(date, signal_types=None)` groups the day's snapshots chronologically, applies the deterministic snapshot-derivable detectors, and attributes the subsequent underlying move (15m / 30m / EOD via `underlying_price`) to each fired signal. `compute_accuracy_table()` returns a pandas DataFrame grouped by signal type (count, avg confidence, avg 15m/30m move %, hit-rate %), sorted by hit-rate. **Scope (no silent cap):** the replay covers the five signal types deterministically derivable from a single option-chain snapshot — OI_SPIKE, OI_VELOCITY, PCR_EXTREME, PUT_WRITING, CALL_WRITING; the other 20 depend on feeds not present in `oi_snapshots` (FII/DII, India VIX, YouTube/Telegram, bulk/block, delivery %, sector) and are out of snapshot-replay scope, but the accuracy table is signal-type-agnostic so it extends cleanly. Thresholds mirror `services/classifier/config/thresholds.toml`.
+- `services/backtest/report.py` — `BacktestReport` dataclass (`date`, `signals_fired`, `accuracy_table`, `summary_stats`) + `print_rich()` Rich table (Signal Type · Count · Avg Conf · 15m Move% · 30m Move% · Hit Rate%).
+- `services/backtest/__main__.py` — CLI `python -m services.backtest --date YYYY-MM-DD [--signal TYPE ...]` / `--date-range START END`; ClickHouse connected lazily (`clickhouse_connect` absent from CI), credentials from env (B-SEC-1).
+- `tests/backtest/test_backtest_engine.py` — 17 tests: OI_SPIKE fires at the correct snapshot (and not before a baseline of `SPIKE_MIN_SAMPLES`); accuracy-table columns + hit-rate (rising vs falling tape flips the hit); PCR_EXTREME deduped per snapshot; OI_VELOCITY index floor; signal-type filter; graceful no-client / missing-`underlying_price`; the CLI prints without error; and the **SEBI compliance** checks (boundary-guardian condition 1 + acceptance #4) — every dynamic output value passes the advice-filter, the rendered table contains no directional language (`bullish`/`bearish`/`expected`/`target`/`forecast`/`recommend`/`should`), and moves render as signed floats (no "up"/"down"/"positive").
+
+**Compliance (boundary-guardian — ALLOW + 4 conditions, all applied):** B-AI-1/B-CMP-1 — the output is **historical measurement**, founder-only, never delivered to any subscriber; the internal `_HIT_DIRECTION` map (which way a signal type historically implied) **never** appears in any output string, log, or write; price moves render as signed floats and labels carry no "expected/target/forecast"; the advice-filter is asserted on every dynamic value, while the static "Signal Type" column header is exempt (the filter intentionally over-blocks the word "signal" per ADR-0002). B-CMP-2 read-only; no delivery path wired.
+
+**CI note (coverage gap, like `tests/signals/`):** no CI job runs or ruff-lints `services/backtest/` or `tests/backtest/` — verified locally (17 pass, ruff clean). The test module is `pytest.importorskip("pandas")`-guarded at the top so the `-k auth/billing/delivery` jobs (which `pytest tests/ -k …` collect the whole tree but lack pandas) **skip it cleanly at collection** instead of erroring.
+
 ### FOUNDER.1 — Live CLI Dashboard (Rich) — GEX panel + expiry countdown + live Redpanda feed + shortcuts
 
 #### Added
