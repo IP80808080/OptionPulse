@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14; P3 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | FOUNDER.2 — Personal Backtest Engine — Pending — branch `founder/f02-backtest-engine` (FOUNDER.1 Live CLI Dashboard ✅ Done 2026-06-14, PR #49, main `4f720bc`, CI 13/13 green). |
+| Current Step | FOUNDER.3 — Pre-Market Daily Brief Automation — Pending — branch `founder/f03-premarket-automation` (FOUNDER.1 ✅ #49, FOUNDER.2 Personal Backtest Engine ✅ Done 2026-06-15, PR #50, main `885bdce`, CI 13/13 green). |
 | Next Gate | Founder CLI dashboard live (real-time F&O flow, all 25 signals, multi-broker status); backtest engine working; pre-market daily brief at 08:00 IST; personal WhatsApp + Telegram bot delivering real-time alerts |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |

@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **FOUNDER.2 — Personal Backtest Engine** — Pending — branch `founder/f02-backtest-engine` |
-| Next Step | **FOUNDER.3 — Pre-Market Daily Brief Automation** |
-| Last Done | **FOUNDER.1 — Live CLI Dashboard (Rich)** ✅ Done 2026-06-14 (PR #49, main `4f720bc`, CI 13/13 green) |
+| Current Step | **FOUNDER.3 — Pre-Market Daily Brief Automation** — Pending — branch `founder/f03-premarket-automation` |
+| Next Step | **FOUNDER exit gate** → PAID phase (gated by PRB-002/004/005/006) |
+| Last Done | **FOUNDER.2 — Personal Backtest Engine** ✅ Done 2026-06-15 (PR #50, main `885bdce`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -3994,7 +3994,7 @@ FounderDashboard additions:
 
 ---
 
-#### FOUNDER.2 — Personal Backtest Engine
+#### FOUNDER.2 — Personal Backtest Engine ✅ Done (2026-06-15)
 
 **Goal:** Build a CLI backtest tool that replays any historical date using 5 years of Bhavcopy data + stored option chain snapshots, applies all 25 signal classifiers, and produces a per-signal-type accuracy report — giving the founder empirical evidence of which signals actually lead price moves.
 
