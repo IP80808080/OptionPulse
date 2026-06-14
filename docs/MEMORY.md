@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | P3 — Delivery & Billing (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE; P2 complete ✅) |
-| Current Step | P3.5 — Three-Tier User Management + Gating — Pending — branch `p3/p35-tier-user-management` (P3.1–P3.4 Done; P3.4 Razorpay billing PR #46, main `a5e43ad`, CI 13/13 green) |
+| Phase | FOUNDER — Personal Terminal (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE; P0–P3 complete ✅) |
+| Current Step | FOUNDER.1 — Live CLI Dashboard (Rich) — Pending — branch `founder/f01-cli-dashboard-complete` (P3 COMPLETE: P3.1–P3.6 Done; P3.6 Auth + API Keys PR #48, main `a15bd85`, CI 13/13 green) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
