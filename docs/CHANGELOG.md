@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### FOUNDER.1 — Live CLI Dashboard (Rich) — GEX panel + expiry countdown + live Redpanda feed + shortcuts
+
+#### Added
+- `services/terminal/dashboard.py` (extends P0.6) — completes the founder terminal into a 5-panel real-time interface:
+  - `render_gex_indicator()` → a Gamma Exposure panel: green when GEX ≥ 0 (suppressed vol), red when negative (explosive). Reads the spec key `gex:total:{symbol}` with a fallback to the key the P0.5 engine actually persists (`gex:prev:{symbol}` — the last computed total GEX); the flip-level key (`gex:flip:{symbol}`) is not persisted by the engine yet, so it degrades gracefully to `—`. **No GEX-engine change (no scope creep) — the dashboard only reads derived Valkey state.**
+  - `render_expiry_countdown(now=None)` → time to the next weekly expiry (Thursday 15:30 IST) as `Expiry: {d}d {h}h {m}m`, colored green > 3d / yellow 1–3d / red < 24h. **`now` is injectable** so the threshold tests are deterministic without `freezegun` (absent from the CI terminal image, which installs only pytest/rich/click/pyyaml). Rolls to next week once the Thursday 15:30 expiry has passed (never a negative countdown). Wired into the topbar.
+  - `consume_live()` + `_prepend_live_signal()` → an `AIOKafkaConsumer("flow.enriched", group="founder-terminal-live")` live feed: each message is normalised and prepended to an in-memory feed (trimmed to `signal_count`), and the signal-feed panel updates via `Live.update(refresh=True)` — no full re-render. `render_signal_feed()` now prefers the live feed when populated, falling back to the ClickHouse snapshot query. `aiokafka` is **lazy-imported** in `_build_live_consumer()` (absent from the CI image); `consume_live` takes injectable `consumer`/`live`/`max_messages` so it is unit-testable without a broker.
+  - Keyboard shortcuts via `handle_key()` + `cycle_symbol()`: `q` shutdown, `r` force refresh, `n` cycle symbol (NIFTY→BANKNIFTY→FINNIFTY→MIDCPNIFTY), `s` toggle history, `g` toggle GEX heatmap, `b` backtest summary (lands in FOUNDER.2), `f` filter feed, `?` help panel (`render_help()`). Layout extended to 5 regions (topbar · gex · oi_heatmap · signal_feed · bottombar); `run()` loops on a `_running` flag so `q` exits gracefully.
+- `tests/terminal/test_dashboard_complete.py` — 29 tests (sync; the live-consumer tests drive the coroutine via `asyncio.run`, so they run in the CI terminal job which has no pytest-asyncio): GEX green/red + `gex:prev` fallback + missing-flip `—`; expiry color thresholds + after-close roll-forward (injectable `now`, no freezegun); full `n` cycle ring + wrap + unknown-symbol; `q`/`?`/`g` toggles + unknown-key no-op; live feed trim/normalise/prefer-over-ClickHouse + `consume_live` prepend + `refresh=True` + JSON-bytes decode + `max_messages`; all-5-panel render without data sources. Existing `test_dashboard.py` (36) unaffected → 65 terminal tests total.
+
 ### P3.6 — Auth (Authentik) + API Key Management (programmatic access + per-tier rate limiting)
 
 #### Added
