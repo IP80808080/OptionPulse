@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Phase:** P3 — Delivery & Billing (P2 complete 2026-06-13)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Phase:** FOUNDER — Personal Terminal (P3 complete 2026-06-14)
 
 ## Goal
 
@@ -38,9 +38,11 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 1 Backend — Phase P3 — Delivery & Billing (entered 2026-06-13; P2 exit gate passed). P0, P1,
-and P2 complete. Building 3-tier alert routing, Razorpay billing, Listmonk email engine, and
-subscriber gating. Current step: P3.1 — Founder Alert Engine. See [FLOW.md](./FLOW.md) for the
+Part 1 Backend — Phase FOUNDER — Personal Terminal (entered 2026-06-14; P3 exit gate passed,
+phase-gatekeeper ADVANCE). P0, P1, P2, and P3 complete — 3-tier alert routing, Razorpay billing,
+Listmonk email engine, subscriber gating (TierGuard), and API-key auth all shipped. Now building the
+founder god-mode CLI: live dashboard, backtest engine, pre-market brief, personal WhatsApp/Telegram
+bot. Current step: FOUNDER.1 — Live CLI Dashboard. See [FLOW.md](./FLOW.md) for the
 current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria

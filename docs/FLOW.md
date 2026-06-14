@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `P3 — Delivery & Billing` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `FOUNDER — Personal Terminal` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **P3 — Delivery & Billing** (entered 2026-06-13; P2 exit gate passed — phase-gatekeeper ADVANCE) |
+| Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14; P3 exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | P3 exit gate — all P3 steps Done (P3.1 ✅ #43, P3.2 ✅ #44, P3.3 ✅ #45, P3.4 ✅ #46, P3.5 ✅ #47, P3.6 Auth + API Keys ✅ Done 2026-06-14, PR #48, main `a15bd85`). Run `FLOW: advance` → phase-gatekeeper → FOUNDER phase. |
-| Next Gate | 3-tier delivery routing working (TIER 0 real-time, TIER 1 near-real-time, TIER 2 EOD); Razorpay billing live in staging; Listmonk email sending; subscriber gating enforced per tier |
+| Current Step | FOUNDER.1 — Live CLI Dashboard (Rich) — Pending — branch `founder/f01-cli-dashboard-complete`. P3 COMPLETE: P3.1 ✅ #43, P3.2 ✅ #44, P3.3 ✅ #45, P3.4 ✅ #46, P3.5 ✅ #47, P3.6 ✅ #48 (main `a15bd85`). |
+| Next Gate | Founder CLI dashboard live (real-time F&O flow, all 25 signals, multi-broker status); backtest engine working; pre-market daily brief at 08:00 IST; personal WhatsApp + Telegram bot delivering real-time alerts |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

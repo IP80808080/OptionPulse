@@ -17,10 +17,10 @@
 
 | Field | Value |
 |---|---|
-| Phase | **P3 — Delivery & Billing** (entered 2026-06-13 — P2 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **P3 exit gate** — all P3 steps (P3.1–P3.6) Done. Run `FLOW: advance` (phase-gatekeeper) to cross into the FOUNDER phase. |
-| Next Step | **FOUNDER.1 — Live CLI Dashboard (Rich)** — only after the P3 exit gate passes (never skip a phase boundary). |
-| Last Done | **P3.6 — Auth (Authentik) + API Key Management** ✅ Done 2026-06-14 (PR #48, main `a15bd85`, CI 13/13 green) |
+| Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE) |
+| Current Step | **FOUNDER.1 — Live CLI Dashboard (Rich)** — Pending — branch `founder/f01-cli-dashboard-complete` |
+| Next Step | **FOUNDER.2 — Personal Backtest Engine** |
+| Last Done | **P3 — Delivery & Billing COMPLETE** (P3.1–P3.6 all ✅ Done 2026-06-14; P3.6 PR #48, main `a15bd85`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
