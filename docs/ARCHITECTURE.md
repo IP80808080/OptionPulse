@@ -706,11 +706,15 @@ Authentik is the primary identity provider (docker-compose: `authentik` + `authe
 - `AuthentikClient` — OIDC authorization code flow; exchanges codes for tokens; fetches user claims via `/application/o/userinfo/`; introspects tokens. Fail-closed on error.
 - `DiscordOAuth` — OAuth2 for linking Discord account to an already-authenticated Authentik user. Discord is not the primary IdP. Resolves both new unique-username format and legacy `user#1234`.
 - `SessionStore` — Postgres persistence for `users` and `linked_identities`.
+- `TierGuard` — the load-bearing B-CMP-3 access layer; classifies every user `founder`/`paid`/`trial`/`trial_expired` (fail-closed) and gates routes (`require_tier`) and individual signals (`can_access_signal`).
+- `APIKeyManager` — programmatic-access keys for paid subscribers (Whale sub-tier). Keys are stored as SHA-256 hashes only (plaintext shown once — B-SEC-1); `check_rate_limit` enforces a Valkey per-minute fixed window (**founder unlimited, paid 60/min, trial 10/min**, unknown tier → most restrictive, fail-closed); max 3 active keys per user.
+- `dependencies.py` — FastAPI dependency combining session auth (browser) with API-key auth (programmatic), **preferring the session** when both are present; falls back to `X-Api-Key` (401 missing/invalid, 429 rate-limited).
 
 **Postgres tables:**
 
 - `users` — keyed on Authentik subject (`user_id`); stores email, username, tier, `trial_expires_at`.
 - `linked_identities` — one row per `(user_id, provider)` pair; UNIQUE constraint prevents duplicate links.
+- `api_keys` — programmatic-access keys (`key_hash` SHA-256 UNIQUE, `user_id` → `users`, `tier`, `last_used_at`, `request_count`, `is_active`); plaintext is never stored. Not append-only — revocation flips `is_active`.
 - `status_attestations` — append-only subscriber status audit (B-CMP-2).
 - `audit_log` — append-only event audit (B-CMP-2).
 
