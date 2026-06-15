@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Compliance — PAID-tier redistribution ToS cleared (ADR-0023)
+
+#### Changed
+- **Resolved PRB-002 (NSE), PRB-004 (Shoonya), PRB-005 (Alice Blue), PRB-006 (BSE hidden JSON)** — the four redistribution-ToS blockers that held the FOUNDER→PAID phase advance. A 2026-06-15 review of NSE's published Data Usage & Sharing Policy found that external redistribution of even *derived* data requires a separate NSE arrangement, so the ADR-0021 "derived ≠ raw" basis does not by itself authorise NSE-hidden-derived paid delivery. Resolution is **by sourcing**: PAID delivery is restricted to `source ∈ {kite, bhavcopy, nse_bhavcopy}` via the already-implemented `PAID_CLEARED_SOURCES` allowlist (`services/delivery/email/paid_alert_emailer.py`, `services/delivery/telegram/channel_manager.py`). NSE hidden APIs, Shoonya, Alice Blue and BSE hidden JSON are Tier-0-only and excluded from paid delivery, so no paid-facing source carries an open ToS question (B-DATA-1 satisfied). New **ADR-0023** records the decision; `legal/BROKER_TOS_REVIEW.md` updated with the NSE finding and per-source resolution. No code change — the control was already in place.
+
 ### FOUNDER.3 — Pre-Market Daily Brief Automation — 07:45 IST fetch + 08:00 IST WhatsApp + Telegram
 
 #### Added

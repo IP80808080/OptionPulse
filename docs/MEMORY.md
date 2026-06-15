@@ -12,8 +12,8 @@
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
-| Open S1/S2 | PRB-002 (NSE ToS), PRB-004 (Shoonya ToS), PRB-005 (Alice Blue ToS), PRB-006 (BSE hidden API ToS) — all gate Paid Tier; Tier 0 unblocked. PRB-003 (Kite ToS) CLOSED 2026-06-12 |
-| ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul) |
+| Open S1/S2 | **None.** PRB-002/004/005/006 all Resolved 2026-06-15 (ADR-0023 — PAID source allowlist: paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 (Kite) CLOSED 2026-06-12. FOUNDER→PAID no longer ToS-blocked. |
+| ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul), ADR-0021 (broker ToS audit), ADR-0023 (PAID source allowlist — clears PRB-002/004/005/006) |
 
 ## Key Learnings
 - **L1:** Indian NSE data is accessible free via broker APIs (Zerodha Kite Connect). No redistribution license equivalent. Kite WebSocket provides real-time tick data for any active Zerodha account holder at zero ongoing cost.

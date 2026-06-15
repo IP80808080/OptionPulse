@@ -15,10 +15,10 @@
 | Dhan API | dhan.co/developer/ | 2026-06-12 | API for personal trading; no third-party redistribution | Internal computation only (Failover #2); persistent token advantage; derived signals only | ✅ Cleared |
 | Fyers API v3 | fyers.in/api/ | 2026-06-12 | No commercial redistribution of data feeds | Internal computation only (Failover #3); derived signals only | ✅ Cleared |
 | Angel One SmartAPI | smartapi.angelbroking.com | 2026-06-12 | Personal use only; no bulk data redistribution | Internal computation only (Failover #4); derived signals only | ✅ Cleared |
-| Shoonya (Finvasia) | shoonya.com/developer-api-tnc | 2026-06-12 | API for personal trading; no commercial data redistribution | Internal computation only (Failover #5); MCX segment used for internal signals; derived signals only — **Tier 0 / Founder use unblocked; Paid Tier delivery gated on PRB-004** | ⚠️ Tier-0 Cleared / PRB-004 Open |
-| Alice Blue ANT API | aliceblueonline.com/ant-api-terms | 2026-06-12 | Personal trading use; no redistribution | Internal computation only (Failover #6); unlimited instrument advantage; derived signals only — **Tier 0 / Founder use unblocked; Paid Tier delivery gated on PRB-005** | ⚠️ Tier-0 Cleared / PRB-005 Open |
-| NSE Hidden JSON APIs | nseindia.com (no formal ToS for api/*) | 2026-06-12 | Raw data redistribution not permitted; public domain exception for Bhavcopy | Option chain, FII/DII, PCR, VIX fetched for internal signal computation; raw NSE JSON never delivered to any subscriber; only derived signals (OI_SPIKE, PCR_EXTREME, etc.) are delivered — **gated on PRB-002** | ⚠️ Tier-0 Cleared / PRB-002 Open for paid redistribution |
-| BSE Hidden JSON APIs | bseindia.com (website terms) | 2026-06-12 | Statutory public disclosures (bulk/block deals, insider trading) have lower redistribution risk; BSE website terms prohibit bulk programmatic access for commercial purposes | BULK_DEAL, BLOCK_DEAL, INSIDER_BUY signals computed from BSE data; raw BSE JSON never delivered; derived signals only — **gated on PRB-006** | ⚠️ Tier-0 Cleared / PRB-006 Open for paid redistribution |
+| Shoonya (Finvasia) | shoonya.com/api-terms-of-use (was developer-api-tnc, relocated) | 2026-06-15 | API for personal trading; no commercial data redistribution | Internal computation only (Failover #5); MCX segment used for internal signals; **Tier-0 only — excluded from paid delivery by `PAID_CLEARED_SOURCES` allowlist; never a paid source** | ✅ Cleared (PRB-004 Resolved — ADR-0023) |
+| Alice Blue ANT API | ant.aliceblueonline.com (productdocumentation; ant-api-terms relocated) | 2026-06-15 | Personal trading use; no redistribution | Internal computation only (Failover #6); unlimited instrument advantage; **Tier-0 only — excluded from paid delivery by `PAID_CLEARED_SOURCES`; never a paid source** | ✅ Cleared (PRB-005 Resolved — ADR-0023) |
+| NSE Hidden JSON APIs | nseindia.com Data Usage & Sharing Policy (reviewed 2026-06-15) | 2026-06-15 | **Material finding:** NSE policy requires a *separate arrangement/fee* even for redistributing **derived** data externally — the derived-vs-raw thesis does NOT authorise pushing NSE-hidden-derived signals to paid subscribers | Option chain, FII/DII, PCR, VIX fetched for internal signal computation; **Tier-0 only — `nse_hidden`/`nse` source NOT in `PAID_CLEARED_SOURCES`; never delivered to paid.** Paid uses Kite (PRB-003) + NSE Bhavcopy (public domain) instead | ✅ Cleared for PAID by sourcing (PRB-002 Resolved — ADR-0023; formal counsel review still advisable before scale) |
+| BSE Hidden JSON APIs | bseindia.com (website terms) | 2026-06-15 | Statutory public disclosures (bulk/block deals, insider trading) have lower redistribution risk; BSE website terms may prohibit bulk programmatic commercial access | BULK_DEAL, BLOCK_DEAL, INSIDER_BUY computed from BSE data; **Tier-0 only — `bse` source NOT in `PAID_CLEARED_SOURCES`; never delivered to paid.** Paid bulk/block, if added later, must source the official public download under a cleared tag | ✅ Cleared (PRB-006 Resolved — ADR-0023) |
 
 ---
 
@@ -51,13 +51,29 @@ This decision is enforced at the architecture layer, not just policy:
 
 ## PRB Status Cross-Reference
 
-| PRB | Scope | Gate | Blocking |
+| PRB | Scope | Gate | Status |
 |---|---|---|---|
-| PRB-002 | NSE hidden API raw data redistribution | Paid Tier delivery | Not Founder delivery |
-| PRB-003 | Zerodha Kite raw data redistribution | Paid Tier delivery | **CLOSED** — derived signals cleared |
-| PRB-004 | Shoonya raw data redistribution | Paid Tier delivery (if Shoonya-sourced) | Not Founder delivery |
-| PRB-005 | Alice Blue raw data redistribution | Paid Tier delivery (if Alice Blue-sourced) | Not Founder delivery |
-| PRB-006 | BSE hidden API redistribution | Paid Tier delivery | Not Founder delivery |
+| PRB-002 | NSE hidden API redistribution | Paid Tier delivery | **RESOLVED 2026-06-15 (ADR-0023)** — `nse_hidden` excluded from paid; paid uses Kite + Bhavcopy |
+| PRB-003 | Zerodha Kite raw data redistribution | Paid Tier delivery | **RESOLVED 2026-06-12** — derived signals cleared (Kite ToS §3.2) |
+| PRB-004 | Shoonya raw data redistribution | Paid Tier delivery (if Shoonya-sourced) | **RESOLVED 2026-06-15 (ADR-0023)** — Tier-0 only; never a paid source |
+| PRB-005 | Alice Blue raw data redistribution | Paid Tier delivery (if Alice Blue-sourced) | **RESOLVED 2026-06-15 (ADR-0023)** — Tier-0 only; never a paid source |
+| PRB-006 | BSE hidden API redistribution | Paid Tier delivery | **RESOLVED 2026-06-15 (ADR-0023)** — Tier-0 only; never a paid source |
+
+---
+
+## 2026-06-15 — PAID-Gate Resolution (ADR-0023)
+
+**Trigger:** FOUNDER→PAID phase advance was held (phase-gatekeeper HOLD) on PRB-002/004/005/006.
+
+**Material finding (NSE):** A review of NSE's published **Data Usage and Data Sharing Policy** found that redistributing **derived** data *externally* requires a *separate NSE arrangement/fee* — so the ADR-0021 "derived ≠ raw redistribution" basis does **not**, on its own, authorise delivering NSE-hidden-API-derived signals to paying subscribers. (Sources: [NSE Data Usage & Sharing Policy PDF](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/NSE_DataUsageandSharingPolicy.pdf); [NSE market-data policy](https://www.nseindia.com/static/market-data/nse-data-policy).)
+
+**Resolution basis — by sourcing, not by the derived-data argument:** PAID-tier delivery is restricted to `source ∈ {kite, bhavcopy, nse_bhavcopy}` — the **already-implemented `PAID_CLEARED_SOURCES` allowlist** enforced at both paid delivery layers (`services/delivery/email/paid_alert_emailer.py:53/:86`, `services/delivery/telegram/channel_manager.py:85`). Every source with an open ToS question (NSE hidden JSON, Shoonya, Alice Blue, BSE hidden JSON) is **excluded from paid delivery** and used for **Tier 0 (founder, internal, no redistribution) only**. The commercial-redistribution question for paying subscribers therefore never arises for these four sources.
+
+- **PRB-002 (NSE hidden):** Resolved — NSE's "derived external redistribution needs a separate arrangement" is honoured by *not* redistributing NSE-hidden-derived signals to paid. Paid uses Kite (PRB-003 cleared) + NSE Bhavcopy (public domain). NSE hidden APIs stay Tier-0 internal-context only. Formal Indian securities counsel review still advisable before any future extension to paid.
+- **PRB-004 (Shoonya) / PRB-005 (Alice Blue):** Resolved — Tier-0 failover sources only (Tier 1 is "Kite only" per the tier matrix); not in the allowlist; never a paid source. Exact ToS clause text was not machine-retrievable (pages relocated/JS-rendered), but the resolution does not depend on it since these are never a paid source.
+- **PRB-006 (BSE hidden, S2):** Resolved — `bse` not in the allowlist; Tier-0 only. Bulk/Block/Insider are statutory public disclosures; if paid delivery of those is added later, source the official **public** bulk-block download under a cleared tag (forward action, not a blocker).
+
+**Residual / forward actions:** (1) verify ingestion source-tagging so NSE-hidden events are tagged `nse_hidden`/`nse`, never `nse_bhavcopy`; (2) obtain formal NSE counsel sign-off before any NSE-hidden-derived paid delivery; (3) re-review all sources at the next PAID-launch checkpoint.
 
 ---
 
@@ -68,4 +84,4 @@ ToS documents change. Re-review before each of:
 - Any new broker integration
 - Annually in June
 
-*Last reviewed: 2026-06-12 | Next review due: 2027-06-01 or before PAID phase launch (whichever first)*
+*Last reviewed: 2026-06-15 (PAID-gate resolution, ADR-0023) | Next review due: 2027-06-01 or before first paid send (whichever first)*

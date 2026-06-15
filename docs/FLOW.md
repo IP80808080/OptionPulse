@@ -175,7 +175,7 @@ You → FLOW (this file)
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |
-| Compliance | SEBI — descriptive-only AI (B-AI-1, 30-case CI battery added P0.8); subscriber gating per tier (B-CMP-3); no standing credentials (B-SEC-1); broker ToS audit complete (ADR-0021); PRB-003 closed |
+| Compliance | SEBI — descriptive-only AI (B-AI-1, 30-case CI battery added P0.8); subscriber gating per tier (B-CMP-3); no standing credentials (B-SEC-1); broker ToS audit complete (ADR-0021); **all redistribution-ToS blockers cleared 2026-06-15 (ADR-0023 — paid source allowlist: Kite + Bhavcopy only); PRB-002/003/004/005/006 all closed** |
 | Prior Pivot | ITER-001 was US market (OPRA). Superseded by ADR-0008, ADR-0009, ADR-0010. |
 
 ---

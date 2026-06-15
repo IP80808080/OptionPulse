@@ -27,6 +27,7 @@
 | ADR-0020 | Plan Depth Upgrade — God-Tier ITER-002 Overhaul | Accepted |
 | ADR-0021 | Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery | Accepted |
 | ADR-0022 | Qwen2.5:14b primary narrative model + deterministic template fallback (builds on ADR-0002) | Accepted |
+| ADR-0023 | PAID-Tier Source Allowlist — clears PRB-002/004/005/006 by restricting paid delivery to Kite + Bhavcopy (builds on ADR-0021) | Accepted |
 
 ---
 
@@ -495,5 +496,31 @@ Signal types that require Python enrichment layer input (YOUTUBE_SENTIMENT, futu
 **Alternatives:** Cloud LLM (cost + data egress — rejected, OSS-first); LLM-only with no template (violates B-AI-2 graceful degradation); template-only (loses narrative richness).
 
 **References:** ADR-0002 (governing descriptive-only decision); `services/enrichment/narrative.py`; `services/enrichment/advice_filter.py`; B-AI-1; B-AI-2; B-AI-3
+
+**Status:** Accepted
+
+---
+
+## ADR-0023 — PAID-Tier Source Allowlist (clears PRB-002/004/005/006)
+**Date:** 2026-06-15
+**Deciders:** Founder
+
+**Context:** The FOUNDER→PAID phase advance was held (phase-gatekeeper HOLD) on four open redistribution-ToS problems: PRB-002 (NSE hidden JSON APIs, S1), PRB-004 (Shoonya, S1), PRB-005 (Alice Blue, S1), PRB-006 (BSE hidden JSON APIs, S2). ADR-0021 cleared the broker stack on a "derived signals ≠ raw market-data redistribution" basis, and PRB-003 (Kite) resolved on the same basis. A 2026-06-15 review of NSE's published **Data Usage and Data Sharing Policy** surfaced a material limit on that thesis for NSE specifically: NSE's policy states that redistributing **derived** data *externally* requires a separate NSE arrangement/fee — i.e. the derived-vs-raw distinction does **not** by itself authorise pushing NSE-hidden-API-derived signals to paying subscribers. (Sources: NSE Data Usage & Sharing Policy PDF; NSE market-data policy page. Shoonya/Alice Blue/BSE clause text was not machine-retrievable — their pages are JS-rendered or relocated — but the resolution below does not depend on that text.)
+
+**Decision:** PAID-tier (Tier 1) delivery is restricted to signals whose ingestion `source ∈ {kite, bhavcopy, nse_bhavcopy}` — the cleared sources only. This is the **already-implemented** `PAID_CLEARED_SOURCES` allowlist enforced at *both* paid delivery layers: `services/delivery/email/paid_alert_emailer.py:53` (definition + check at :86) and `services/delivery/telegram/channel_manager.py:85` (imported, not duplicated). Every source carrying an open ToS question — NSE hidden JSON APIs, Shoonya, Alice Blue, BSE hidden JSON APIs — is **excluded from paid delivery by this allowlist** and is used for **Tier 0 (founder, internal, no redistribution) only**. Cleared paid sources: **Kite** (Zerodha is an NSE member operating under its own NSE data arrangement; Kite ToS §3.2 permits derived-signal delivery — PRB-003) and **NSE Bhavcopy** (public-domain EOD CSV). Consequently the commercial-redistribution question for paying subscribers **never arises** for the four gated sources, satisfying B-DATA-1 by sourcing rather than by the derived-data argument.
+
+This resolves PRB-002/004/005/006 to the extent they gate the PAID phase. It does **not** supersede ADR-0021; it narrows the operative basis for NSE/BSE/Shoonya/Alice Blue from "derived is fine" to "not a paid source at all," which is strictly more conservative.
+
+**Consequences:**
+✅ FOUNDER→PAID advance unblocked — no source feeding paid delivery has an unresolved ToS question.
+✅ Control is architectural and pre-existing (allowlist at both delivery layers), not policy-only.
+✅ NSE's "derived external redistribution needs a separate arrangement" is honoured by not redistributing NSE-hidden-derived signals to paid at all.
+⚠️ PAID signal breadth is bounded to Kite + Bhavcopy-derived signals. Bulk/Block/Insider signals sourced from BSE hidden JSON or NSE hidden APIs do **not** reach paid under this allowlist; to deliver those to paid later, source them from the official **public** NSE/BSE bulk-block download (statutory public disclosures) under a cleared source tag — a documented forward action, not a launch blocker.
+⚠️ **Ingestion source-tagging must be verified**: NSE-hidden-API-derived events must be tagged with a source NOT in the allowlist (e.g. `nse_hidden`/`nse`), never `nse_bhavcopy`. A verification of the classifier/ingestion source tags is recommended before first paid send.
+⚠️ For NSE, a formal review by qualified Indian securities counsel remains advisable before scale; the sourcing constraint removes the launch-blocking risk but is not a substitute for counsel sign-off if NSE-hidden-derived delivery is ever extended to paid.
+
+**Alternatives:** (a) Obtain a paid NSE data-redistribution arrangement/fee — deferred, unnecessary while paid uses Kite + Bhavcopy. (b) Resolve on ADR-0021's derived-vs-raw thesis alone — rejected for NSE given the Data Usage Policy finding. (c) Keep the phase blocked pending external counsel — rejected as disproportionate given the architectural exclusion already in place.
+
+**References:** ADR-0021 (broker ToS audit — governing); PRB-002/003/004/005/006; `legal/BROKER_TOS_REVIEW.md`; `services/delivery/email/paid_alert_emailer.py`; `services/delivery/telegram/channel_manager.py`; B-DATA-1; B-CMP-3
 
 **Status:** Accepted
