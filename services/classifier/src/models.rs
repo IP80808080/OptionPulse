@@ -65,6 +65,12 @@ pub struct FlowEvent {
     pub notional_inr: f64,
     pub narrative: String,
     pub tier_min: i32,
+    /// Data-provenance tag for B-DATA-1 redistribution clearance (ADR-0023). Set by
+    /// `signals::source_for` from the signal type: signals triggered by the Kite
+    /// WebSocket feed carry `"kite"` and NSE-Bhavcopy-derived ones `"bhavcopy"`
+    /// (both paid-cleared), while NSE-hidden-API-derived signals (PCR/VIX/max-pain/
+    /// FII/deals) carry `"nse_hidden"` so the paid delivery allowlist blocks them.
+    pub source: String,
 }
 
 /// Per-tick view a signal check sees: the raw tick plus the deltas the rolling

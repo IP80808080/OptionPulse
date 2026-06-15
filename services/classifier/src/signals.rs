@@ -16,6 +16,33 @@ use uuid::Uuid;
 use crate::config::Thresholds;
 use crate::models::{FlowEvent, SignalContext, SignalSnapshot};
 
+/// Data-provenance tag for a signal type — drives B-DATA-1 paid redistribution
+/// clearance (ADR-0023). The triggering data feed determines the tag, NOT the
+/// contextual fields a signal happens to carry: an OI_SPIKE is a Kite-WebSocket
+/// signal even though its event also reports `pcr`/`india_vix` as context.
+///
+/// `kite` + `bhavcopy` are paid-cleared (PRB-003 / public-domain Bhavcopy); every
+/// signal whose trigger is NSE-hidden-API data (option chain / PCR / VIX / FII /
+/// GEX / max-pain / deals) is `nse_hidden` and is blocked from paid by the
+/// `PAID_CLEARED_SOURCES` allowlist. The `_` arm fails safe to `nse_hidden`
+/// (unknown → blocked), so a new signal type is never accidentally paid-cleared.
+pub fn source_for(signal_type: &str) -> &'static str {
+    match signal_type {
+        // Triggered purely by the Kite WebSocket feed (flow.raw OI / price).
+        "OI_SPIKE" | "OI_VELOCITY" | "OI_DRAIN" | "SWEEP" | "SHORT_COVER"
+        | "LONG_UNWIND" | "PUT_WRITING" | "CALL_WRITING" => "kite",
+        // Triggered by NSE Bhavcopy EOD (delivery %) — public domain.
+        "DELIVERY_SPIKE" => "bhavcopy",
+        // Triggered by BSE statutory disclosures.
+        "INSIDER_BUY" => "bse",
+        // News / alt intelligence (Tier-0 only).
+        "YOUTUBE_SENTIMENT" => "youtube",
+        // Everything else is NSE-hidden-API-derived (PCR / VIX / GEX / max-pain /
+        // FII / deals / IV / expiry / sector) — never paid-cleared. Fail safe.
+        _ => "nse_hidden",
+    }
+}
+
 /// Build the common envelope for a fired signal from real fields only.
 fn base_event(
     snap: &SignalSnapshot,
@@ -50,6 +77,7 @@ fn base_event(
         notional_inr: 0.0,
         narrative,
         tier_min,
+        source: source_for(signal_type).to_string(),
     }
 }
 
@@ -507,6 +535,42 @@ mod tests {
 
     fn t() -> Thresholds {
         Thresholds::default()
+    }
+
+    // B-DATA-1 / ADR-0023 — source provenance gates paid redistribution.
+    #[test]
+    fn source_for_attributes_kite_vs_nse_hidden() {
+        // Kite-WebSocket-derived → paid-cleared.
+        for st in ["OI_SPIKE", "OI_VELOCITY", "OI_DRAIN", "SWEEP", "SHORT_COVER",
+                   "LONG_UNWIND", "PUT_WRITING", "CALL_WRITING"] {
+            assert_eq!(source_for(st), "kite", "{st} should be kite-sourced");
+        }
+        assert_eq!(source_for("DELIVERY_SPIKE"), "bhavcopy"); // public-domain EOD
+        assert_eq!(source_for("INSIDER_BUY"), "bse");
+        assert_eq!(source_for("YOUTUBE_SENTIMENT"), "youtube");
+        // NSE-hidden-API-derived → NOT paid-cleared (the leak PRB-007 closed).
+        for st in ["PCR_EXTREME", "PCR_TREND", "INDIA_VIX_SPIKE", "INDIA_VIX_THRESHOLD",
+                   "MAX_PAIN_DIVERGENCE", "GEX_FLIP", "GEX_EXTREME", "FII_CAPITULATION",
+                   "FII_ACCUMULATION", "BLOCK_DEAL", "BULK_DEAL", "IV_PERCENTILE_EXTREME",
+                   "EXPIRY_SETUP", "SECTOR_ROTATION"] {
+            assert_eq!(source_for(st), "nse_hidden", "{st} must not be paid-cleared");
+        }
+        // Unknown signal type fails safe to nse_hidden (never accidentally cleared).
+        assert_eq!(source_for("SOME_FUTURE_SIGNAL"), "nse_hidden");
+    }
+
+    #[test]
+    fn fired_signal_carries_its_provenance_source() {
+        // A Kite OI_SPIKE is tagged kite; an NSE-hidden PCR_EXTREME is tagged nse_hidden.
+        let mut s = snap();
+        let mut c = ctx();
+        c.oi_5d_avg = 1000.0;
+        s.oi_change = 6000;
+        assert_eq!(oi_spike(&s, &c, &t()).unwrap().source, "kite");
+
+        let mut c2 = ctx();
+        c2.current_pcr = 0.3; // very extreme → PCR_EXTREME fires
+        assert_eq!(pcr_extreme(&snap(), &c2, &t()).unwrap().source, "nse_hidden");
     }
 
     // 1. OI_SPIKE — fires at 5.1x, not at 4.9x.

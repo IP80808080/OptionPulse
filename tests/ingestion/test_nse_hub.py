@@ -28,6 +28,11 @@ def _emitted_signal_types(kafka: MagicMock) -> list[str]:
     return out
 
 
+def _emitted_sources(kafka: MagicMock) -> list[str]:
+    """B-DATA-1 provenance tags on each emitted FlowEvent (ADR-0023 / PRB-007)."""
+    return [json.loads(c.args[1])["source"] for c in kafka.send.call_args_list]
+
+
 def _make_hub(**kwargs) -> NSEDataHub:
     return NSEDataHub(**kwargs)
 
@@ -159,6 +164,28 @@ async def test_scrape_bse_insider_emits_one_per_row():
     await hub.scrape_bse_insider_trades(ref_date=date(2026, 6, 12))
 
     assert _emitted_signal_types(kafka) == ["INSIDER_BUY", "INSIDER_BUY"]
+    # B-DATA-1 (PRB-007): BSE-disclosure-derived → 'bse', never a paid-cleared source.
+    assert _emitted_sources(kafka) == ["bse", "bse"]
+
+
+# ── B-DATA-1 source provenance (PRB-007) ─────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_fii_signal_tagged_nse_hidden_not_paid_cleared():
+    """FII signals derive from NSE-hidden FII/DII data → 'nse_hidden' (blocked from paid)."""
+    from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES
+
+    nse = MagicMock()
+    nse.fii_dii = AsyncMock(return_value={"fii_net_value": -5000.0})
+    kafka = MagicMock()
+    hub = _make_hub(nse=nse, kafka_producer=kafka)
+
+    await hub.poll_fii_dii()
+
+    sources = _emitted_sources(kafka)
+    assert sources == ["nse_hidden"]
+    assert "nse_hidden" not in PAID_CLEARED_SOURCES  # the gate would block it
 
 
 # ── premarket stub ───────────────────────────────────────────────────────────
