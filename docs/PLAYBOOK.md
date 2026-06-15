@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **PAID — Public Paid Tier** (entered 2026-06-15 — FOUNDER exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **PAID.2 — Custom Filter Builder (Paid Subscribers)** — Pending — branch `paid/paid2-custom-filters` |
-| Next Step | **PAID.3 — Paid Tier Launch Validation** — branch `paid/paid3-launch-validation` |
-| Last Done | **PAID.1 — Paid Tier Signal Pipeline (Filtered + Delayed)** ✅ Done 2026-06-15 (PR #52, main `7a0cbd1`, CI 13/13 green) |
+| Current Step | **PAID.3 — Paid Tier Launch Validation** — Pending — branch `paid/paid3-launch-validation` (PAID phase exit-gate step) |
+| Next Step | **PAID exit gate** → TRIAL phase — requires `FLOW: advance` (phase-gatekeeper) |
+| Last Done | **PAID.2 — Custom Filter Builder (Paid Subscribers)** ✅ Done 2026-06-15 (PR #53, main `e01a22f`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4228,7 +4228,7 @@ stocks:
 
 ---
 
-#### PAID.2 — Custom Filter Builder (Paid Subscribers)
+#### PAID.2 — Custom Filter Builder (Paid Subscribers) ✅ Done (2026-06-15)
 
 **Goal:** Expose a REST API that lets paid subscribers define up to 5 custom alert filters (instruments, signal types, confidence threshold, minimum notional, index-only flag), persist filters in Postgres, and route matching signals to the subscriber through the paid pipeline.
 

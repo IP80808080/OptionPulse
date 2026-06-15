@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | PAID — Public Paid Tier (entered 2026-06-15 — FOUNDER exit gate passed, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER complete ✅) |
-| Current Step | PAID.2 — Custom Filter Builder (Paid Subscribers) — Pending — branch `paid/paid2-custom-filters`. PAID.1 ✅ Done 2026-06-15 (PR #52, main `7a0cbd1`, CI 13/13 green); ToS blockers cleared (ADR-0023) |
+| Current Step | PAID.3 — Paid Tier Launch Validation — Pending — branch `paid/paid3-launch-validation` (PAID exit-gate step). PAID.1 ✅ #52 + PAID.2 ✅ Done 2026-06-15 (PR #53, main `e01a22f`, CI 13/13 green) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

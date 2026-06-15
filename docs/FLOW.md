@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **PAID — Public Paid Tier** (entered 2026-06-15; FOUNDER exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | PAID.2 — Custom Filter Builder (Paid Subscribers) — Pending — branch `paid/paid2-custom-filters`. PAID.1 ✅ Done 2026-06-15 (PR #52, main `7a0cbd1`, CI 13/13 green); redistribution-ToS blockers cleared (ADR-0023). |
+| Current Step | PAID.3 — Paid Tier Launch Validation — Pending — branch `paid/paid3-launch-validation` (PAID exit-gate step). PAID.1 ✅ #52 + PAID.2 ✅ Done 2026-06-15 (PR #53, main `e01a22f`, CI 13/13 green). |
 | Next Gate | First 3 real paying subscribers on TIER 1; all 8 core paid signals delivering with 15-min delay; custom filters working; Razorpay payments confirmed in production |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
