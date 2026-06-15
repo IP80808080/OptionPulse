@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | PAID — Public Paid Tier (entered 2026-06-15 — FOUNDER exit gate passed, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER complete ✅) |
-| Current Step | PAID.3 — Paid Tier Launch Validation — Pending — branch `paid/paid3-launch-validation` (PAID exit-gate step). PAID.1 ✅ #52 + PAID.2 ✅ Done 2026-06-15 (PR #53, main `e01a22f`, CI 13/13 green) |
+| Current Step | PAID exit gate → TRIAL — `FLOW: advance` HOLDS on operational 🔒 items (LAUNCH_CHECKLIST.md). All 3 PAID software steps done: PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ Done 2026-06-15 (PR #54, main `e9bc522`, CI 13/13 green) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

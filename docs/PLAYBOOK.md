@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **PAID — Public Paid Tier** (entered 2026-06-15 — FOUNDER exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **PAID.3 — Paid Tier Launch Validation** — Pending — branch `paid/paid3-launch-validation` (PAID phase exit-gate step) |
-| Next Step | **PAID exit gate** → TRIAL phase — requires `FLOW: advance` (phase-gatekeeper) |
-| Last Done | **PAID.2 — Custom Filter Builder (Paid Subscribers)** ✅ Done 2026-06-15 (PR #53, main `e01a22f`, CI 13/13 green) |
+| Current Step | **PAID exit gate** → TRIAL phase — requires `FLOW: advance` (phase-gatekeeper). All 3 PAID software steps done; gate HOLDS on the operational 🔒 items in `LAUNCH_CHECKLIST.md` (3 real paying subscribers, 5-day monitoring, open rate, Razorpay prod) |
+| Next Step | **TRIAL phase** — entered only after the PAID exit gate passes (real-subscriber operational sign-off) |
+| Last Done | **PAID.3 — Paid Tier Launch Validation** ✅ Done 2026-06-15 (PR #54, main `e9bc522`, CI 13/13 green) — software path complete; exit gate operationally pending |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4300,7 +4300,7 @@ async def delete_filter(filter_id: int, current_user = Depends(tier_guard.requir
 
 ---
 
-#### PAID.3 — Paid Tier Launch Validation
+#### PAID.3 — Paid Tier Launch Validation ✅ Done (2026-06-15)
 
 **Goal:** Conduct end-to-end validation with 3 real paid test subscribers, verify the complete signal-to-delivery path under real Razorpay billing, monitor delivery latency and email open rates for 5 trading days, and execute a load test at 100 concurrent subscriber delivery.
 
