@@ -188,6 +188,10 @@ class OptionChainSignalEmitter:
             "notional_inr": 0.0,
             "narrative": "",
             "tier_min": tier_min,
+            # B-DATA-1 / ADR-0023: every option-chain signal is derived from the
+            # NSE-hidden option-chain API, so it is NOT paid-cleared — the paid
+            # delivery allowlist blocks it regardless of tier_min (PRB-007).
+            "source": "nse_hidden",
         }
 
     def _publish(self, event: dict) -> None:

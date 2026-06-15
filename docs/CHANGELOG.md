@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### PRB-007 — Signal `source` provenance tagging (B-DATA-1 paid-clearance now functional + correct)
+
+#### Fixed
+- Every `flow.events` producer now emits a data-provenance `source` so the `PAID_CLEARED_SOURCES` allowlist actually discriminates (previously **no** producer set `source` → default-deny blocked all from paid; the control was inert, and naively enabling paid with a blanket `kite` tag would have leaked NSE-hidden-derived signals). `services/classifier/src/signals.rs::source_for` maps each signal type by its triggering feed — Kite-WebSocket OI/positioning (OI_SPIKE, OI_VELOCITY, OI_DRAIN, SWEEP, SHORT_COVER, LONG_UNWIND, PUT/CALL_WRITING) → `kite`; `DELIVERY_SPIKE` → `bhavcopy`; `INSIDER_BUY` → `bse`; `YOUTUBE_SENTIMENT` → `youtube`; **everything NSE-hidden-derived (PCR_EXTREME, PCR_TREND, INDIA_VIX_*, GEX_*, MAX_PAIN_DIVERGENCE, FII_*, BLOCK/BULK_DEAL, IV/EXPIRY/SECTOR) → `nse_hidden`**, with the `_` arm failing safe to `nse_hidden` (a new signal type is never accidentally paid-cleared). Added `source` to the Rust `FlowEvent` struct. `services/ingestion/nse_hub.py::_emit` gained a `source` param (default `nse_hidden`, `bse` for insider buys). `services/ingestion/option_chain/signals.py::_build_event` tags a constant `nse_hidden` — so even its `PCR_EXTREME`/`MAX_PAIN_DIVERGENCE` (whose pre-ADR-0023 `tier_min=1` intended paid delivery) are now blocked from paid by source.
+- Net effect: Kite/Bhavcopy-derived core signals can reach Tier-1; NSE-hidden-derived signals stay Tier-0 — exactly ADR-0023's resolution, now enforced at emission, not just by accidental default-deny.
+- Tests: cargo `source_for_attributes_kite_vs_nse_hidden` + `fired_signal_carries_its_provenance_source` (classifier, 41 pass, clippy clean); pytest `test_fii_signal_tagged_nse_hidden_not_paid_cleared`, insider `['bse','bse']` (nse_hub), `test_option_chain_signals_tagged_nse_hidden_not_paid_cleared` (option-chain). Resolves PRB-007; LAUNCH_CHECKLIST §2.1 ✅.
+
+**Correction:** the original PRB-007 report (a live `source='kite'` leak) was overstated — that line was test-only (`state.rs:85`). The real issue was the absent `source` field making the allowlist inert; this change makes it both functional and provenance-correct.
+
 ### PAID.3 — Paid Tier Launch Validation — e2e signal path + billing lifecycle + load harness + checklist
 
 #### Added

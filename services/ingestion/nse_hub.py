@@ -223,6 +223,7 @@ class NSEDataHub:
                 confidence=70.0,
                 tier_min=1,
                 notional_inr=float(row.get("quantity", 0)) * float(row.get("price", 0)),
+                source="bse",
             )
             self._store_alt_data("BSE_INSIDER", row)
 
@@ -348,8 +349,17 @@ class NSEDataHub:
         tier_min: int,
         fii_net_today: float = 0.0,
         notional_inr: float = 0.0,
+        source: str = "nse_hidden",
     ) -> dict:
-        """Build a FlowEvent dict and publish it to Redpanda flow.events."""
+        """Build a FlowEvent dict and publish it to Redpanda flow.events.
+
+        ``source`` is the B-DATA-1 provenance tag (ADR-0023): every signal the hub
+        emits is derived from NSE-hidden APIs or BSE disclosures (FII/DII, bulk/block
+        deals, insider buys), none from the Kite WebSocket — so the default is
+        ``nse_hidden`` (and ``bse`` for BSE-sourced insider buys). None of these
+        sources is in ``PAID_CLEARED_SOURCES``, so the paid delivery allowlist blocks
+        them — they remain Tier-0 until their ToS path clears.
+        """
         now = _now_ist()
         event = {
             "event_id": str(uuid.uuid4()),
@@ -376,6 +386,7 @@ class NSEDataHub:
             "notional_inr": notional_inr,
             "narrative": "",
             "tier_min": tier_min,
+            "source": source,
         }
         self._publish(event)
         return event

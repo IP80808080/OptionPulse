@@ -143,6 +143,20 @@ def test_pcr_extreme_tier_min_1_at_high_level():
     assert event["tier_min"] == 1
 
 
+def test_option_chain_signals_tagged_nse_hidden_not_paid_cleared():
+    """B-DATA-1 / PRB-007: option-chain signals are NSE-hidden-derived, so even a
+    tier_min=1 PCR_EXTREME / MAX_PAIN_DIVERGENCE carries source='nse_hidden' and is
+    blocked by the paid allowlist (the tier_min=1 intent predates ADR-0023)."""
+    from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES
+
+    emitter = _emitter()
+    pcr = emitter.emit_pcr_extreme("NIFTY", 0.45, _snapshot())  # tier_min=1
+    mpd = emitter.emit_max_pain_divergence("NIFTY", 24000.0, 23700.0, _snapshot())
+    assert pcr["source"] == "nse_hidden"
+    assert mpd["source"] == "nse_hidden"
+    assert "nse_hidden" not in PAID_CLEARED_SOURCES
+
+
 def test_pcr_extreme_returns_empty_dict_when_pcr_normal():
     emitter = _emitter()
     result = emitter.emit_pcr_extreme("NIFTY", 0.82, _snapshot())
