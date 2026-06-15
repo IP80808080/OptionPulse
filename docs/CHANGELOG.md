@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### TRIAL.2 — Conversion Engine (Trial → Paid) — day-7 hard gate + FOMO missed-activity + Razorpay upgrade CTAs
+
+#### Added
+- `services/onboarding/conversion.py` — `ConversionEngine(listmonk, pg, compliance_store, ch_client)`: the trial→paid funnel mechanics. `generate_upgrade_url(user_id, source, plan='monthly')` builds the Razorpay upgrade link carrying `user_id` + `utm_source` + `plan`. `apply_hard_gate(user)` runs the **day-7 hard gate** — expires the trial via `UPDATE users SET trial_expires_at = NOW()` (schema-safe: migration 003's `tier` CHECK only allows founder/paid/trial, so the spec's literal `tier='trial_expired'` would violate the constraint; `TierGuard` derives the `trial_expired` access state from the timestamp), writes the `trial_expired` event **INSERT-only via `ComplianceStore.audit()`** (B-CMP-2), then renders + advice-filters + sends the upgrade email. `craft_what_you_missed` **delegates to TRIAL.1 `TrialOnboarding.compute_signals_missed`** (single-sourcing the B-CMP-3 no-leak teaser — category + symbol only); `missed_count` (a plain category count) is the only numeric in trial-facing output — the PLAYBOOK sketch's `confidence:.0f%` is **dropped** as a tier leak, consistent with TRIAL.1. `render_upgrade_cta` builds an embeddable upgrade CTA box. Every body/CTA passes `FILTER.is_safe` before send (B-AI-1); copy uses "alert"/"activity" only (the advice-filter blocks "signal" regardless of intent), and a suppressed send is logged, never dropped silently.
+- `templates/email/trial_expired.html` — trial-expired email with **both** monthly and annual Razorpay upgrade links ($-substitution; descriptive-only, verified `FILTER.is_safe`).
+- `tests/onboarding/test_conversion.py` (9) — upgrade URL carries `utm_source`+`plan`+`user_id`; hard gate expires by timestamp (never `tier='trial_expired'`) and audits `trial_expired` INSERT-only; sent body + CTA pass the advice-filter and contain no "signal" token; FOMO returns `missed_count`=2 with a number-free `Gex Flip activity on NIFTY` teaser; an expired trial derives `trial_expired` at the `TierGuard` access layer and fails the paid gate (B-CMP-3 403 path).
+
+**Compliance (boundary-guardian — ALLOW + 4 conditions, all applied):** B-CMP-2 `trial_expired` audited via `ComplianceStore.audit()` only (the `users` UPDATE is a mutable-table write, not an append-only table); B-CMP-3 FOMO single-sourced from TRIAL.1's no-leak teaser (no confidence/OI/PCR/strike/premium — `missed_count` count only), and the hard gate enforces access via `trial_expires_at` with `TierGuard` as the sole runtime authority; B-AI-1 every body/CTA `FILTER.is_safe` before send, suppression logged at WARNING (never a silent drop on the hard-gate notification), no "signal" token in any trial-facing string/template; B-SEC-1 injected clients, no credentials. Spec corrected to reality: schema-safe timestamp expiry (not `tier='trial_expired'`), `users.user_id` TEXT, psycopg2 `%s`, sync.
+
+**CI note:** `services/onboarding/` + `tests/onboarding/` have no dedicated CI job (verified locally — 9 conversion tests pass, full onboarding suite 14 pass + 1 skip, ruff clean). The module imports stdlib + import-safe deps (no pandas/fastapi at module top) → the `-k` jobs collect-and-skip cleanly.
+
 ### TRIAL.1 — 7-Day Trial Onboarding Flow — signup + Day 1/5/7 email sequence + missed-activity FOMO
 
 #### Added
