@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### PAID.1 — Paid Tier Signal Pipeline — 15-min delay + confidence gate + daily cap + universe
+
+#### Added
+- `services/delivery/paid/pipeline.py` — `PaidTierSignalPipeline`: the Tier-1 (PUBLIC PAID) delivery orchestrator. It adds exactly two things over the existing P3.2 emailer + P3.3 Telegram channel manager — an **instrument-universe filter** (Nifty 50 + BankNifty + FinNifty + MidcpNifty + top-~100 stock F&O, from `config/paid_tier_universe.yml`) and a **15-minute delivery delay** (Valkey sorted set `paid:delay_queue` scored `deliver_at = now + 900`). `ingest_from_enriched(event)` pre-filters (founder-only `tier_min>1`, confidence<60, signal-type not in `ALLOWED_SIGNAL_TYPES`, symbol not in universe, **source not in `PAID_CLEARED_SOURCES`** — B-DATA-1/ADR-0023, never even queued) then enqueues; `drain_delay_queue()` delivers everything past its delay; `deliver(event)` **delegates** to `PaidAlertEmailer.process_enriched_event` (B-CMP-3 tier-gated subscriber query + per-subscriber 20/day cap + B-AI-1) and `TelegramChannelManager.post_to_paid_channel` (B-DATA-1 + B-AI-1) — gates are single-sourced, never re-implemented. Time is injected (`now`, default `time.time`) so the delay is testable without freezegun; the 900s floor is a hard constant.
+- `config/paid_tier_universe.yml` — 4 indices + 100 liquid stock F&O symbols (monthly-updated from the NSE F&O permitted list). ZEEL intentionally excluded.
+- `tests/delivery/test_paid_pipeline.py` — 14 tests (sync; coroutines via `asyncio.run` so they run in the `-k delivery` CI job, which has no pytest-asyncio): 900s delay boundary (T+899 not due, T+900 delivered); delay floor `score ≥ now+900`; durability across a simulated restart; confidence/signal-type/universe/founder-only filters; **B-DATA-1** uncleared sources (`nse_hidden`/`nse`/`bse`/`shoonya`/`alice`) never enter the queue; **B-CMP-3** `deliver` signature is event-only (no subscriber identity); **B-AI-1** event dict not mutated through the pipeline; channel-failure isolation; default universe loads from the shipped config.
+
+**Compliance (boundary-guardian — ALLOW + 4 conditions, all applied):** B-DATA-1 — `PAID_CLEARED_SOURCES` imported from the emailer (single source, not duplicated); uncleared sources dropped at ingest AND re-checked downstream (defense in depth); test asserts `nse_hidden`/`bse`/`shoonya`/`alice` produce zero queue entries. B-CMP-3 — `deliver` takes only an event dict; subscriber resolution + 20/day cap stay inside the tier-gated emailer (no parallel fan-out). B-AI-1 — pipeline never mutates the event/narrative; delivery filtering delegated to the gated components. B-DATA-1 delay floor — 900s is a hard constant, never env-reducible to zero; tests advance the injected clock. **No raw ticks handled — derived FlowEvent dicts only.**
+
+**CI note:** `services/delivery/` is ruff-gated (clean) and the `-k delivery` job runs `pytest tests/ -k delivery` which path-matches `tests/delivery/` → these 14 tests execute in CI and pass without pytest-asyncio (driven via `asyncio.run`). Forward action carried from ADR-0023: verify ingestion source-tagging so NSE-hidden events are never tagged `nse_bhavcopy`.
+
 ### Compliance — PAID-tier redistribution ToS cleared (ADR-0023)
 
 #### Changed

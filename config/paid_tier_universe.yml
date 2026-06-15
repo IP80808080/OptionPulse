@@ -1,0 +1,120 @@
+# Paid-tier (Tier 1) instrument universe — Nifty 50 + BankNifty + FinNifty +
+# MidcpNifty indices plus the top-~100 liquid stock F&O names.
+#
+# Updated monthly from the NSE F&O permitted list. Symbols must match the
+# `symbol` field on flow.enriched events (NSE trading symbols, upper-case).
+# A signal whose symbol is not in this universe is dropped before the paid
+# delay queue (PAID.1). ZEEL is intentionally excluded (illiquid / removed from
+# the active set) and serves as the negative case in the universe-filter test.
+
+indices:
+  - NIFTY
+  - BANKNIFTY
+  - FINNIFTY
+  - MIDCPNIFTY
+
+stocks:
+  - RELIANCE
+  - TCS
+  - HDFCBANK
+  - INFY
+  - ICICIBANK
+  - HINDUNILVR
+  - ITC
+  - SBIN
+  - BHARTIARTL
+  - KOTAKBANK
+  - LT
+  - AXISBANK
+  - BAJFINANCE
+  - ASIANPAINT
+  - MARUTI
+  - SUNPHARMA
+  - TITAN
+  - ULTRACEMCO
+  - WIPRO
+  - NESTLEIND
+  - ONGC
+  - NTPC
+  - POWERGRID
+  - M&M
+  - TATAMOTORS
+  - TATASTEEL
+  - JSWSTEEL
+  - ADANIENT
+  - ADANIPORTS
+  - COALINDIA
+  - HCLTECH
+  - TECHM
+  - GRASIM
+  - HINDALCO
+  - DRREDDY
+  - CIPLA
+  - DIVISLAB
+  - BAJAJFINSV
+  - BRITANNIA
+  - EICHERMOT
+  - HEROMOTOCO
+  - BAJAJ-AUTO
+  - INDUSINDBK
+  - SHRIRAMFIN
+  - APOLLOHOSP
+  - BPCL
+  - IOC
+  - GAIL
+  - DLF
+  - PIDILITIND
+  - HAVELLS
+  - GODREJCP
+  - DABUR
+  - MARICO
+  - COLPAL
+  - AMBUJACEM
+  - ACC
+  - SHREECEM
+  - SBILIFE
+  - HDFCLIFE
+  - ICICIPRULI
+  - ICICIGI
+  - BANKBARODA
+  - PNB
+  - CANBK
+  - IDFCFIRSTB
+  - FEDERALBNK
+  - AUBANK
+  - BANDHANBNK
+  - CHOLAFIN
+  - MUTHOOTFIN
+  - LICHSGFIN
+  - PFC
+  - RECLTD
+  - SRF
+  - UPL
+  - PIIND
+  - AARTIIND
+  - DEEPAKNTR
+  - NAVINFLUOR
+  - TATACONSUM
+  - JUBLFOOD
+  - PAGEIND
+  - VOLTAS
+  - SIEMENS
+  - ABB
+  - BHEL
+  - BEL
+  - HAL
+  - IRCTC
+  - INDIGO
+  - NMDC
+  - VEDL
+  - SAIL
+  - JINDALSTEL
+  - NATIONALUM
+  - HINDPETRO
+  - PETRONET
+  - IGL
+  - TORNTPHARM
+  - LUPIN
+  - AUROPHARMA
+  - BIOCON
+  - ALKEM
