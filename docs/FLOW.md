@@ -127,8 +127,8 @@ You → FLOW (this file)
 | **P2** | Enrichment & AI | Full context enrichment per signal (India VIX, FII/DII, PCR, IV percentile, sector context); SEBI-safe AI narratives 100% pass advice-filter battery; confidence scoring live |
 | **P3** | Delivery & Billing | 3-tier delivery routing working (TIER 0 real-time, TIER 1 near-real-time, TIER 2 EOD); Razorpay billing live in staging; Listmonk email sending; subscriber gating enforced per tier |
 | **FOUNDER** | Personal Terminal | Founder CLI dashboard live (real-time F&O flow, all 25 signals, multi-broker status); backtest engine working; pre-market daily brief running at 08:00 IST; personal WhatsApp + Telegram bot delivering real-time alerts |
-| **PAID** | Public Paid Launch | First 3 real paying subscribers on TIER 1; all 8 core paid signals delivering with 15-min delay; custom filters working; Razorpay payments confirmed in production |
-| **TRIAL** | Public Free Trial Launch | Trial signup working; 7-day hard gate enforced (account disabled, conversion email triggered at day 6); conversion email sequence running; trial-to-paid funnel measurable |
+| **PAID** | Public Paid Tier (built) | **Build-complete (ADR-0024):** PAID.1 15-min delay pipeline + confidence gate + daily cap, PAID.2 custom filter builder, PAID.3 launch-validation e2e + load harness + checklist — all Done, CI green, no open S1/S2. *Commercial go-live* (3 real paying subscribers, 15-min delivery, Razorpay in production) is a separate, non-blocking milestone tracked in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) — it does NOT block advancing or building the next phase. |
+| **TRIAL** | Public Free Trial (built) | **Build-complete (ADR-0024):** trial onboarding flow, conversion engine, and conversion analytics built + tested; the 7-day hard gate is DB-enforced (account disabled day 7, conversion email day 6). *Commercial go-live* (live trial signups, measurable trial→paid funnel) is tracked in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md), non-blocking. |
 
 ### Part 2 — Frontend (starts ONLY after PAID exit gate confirmed)
 
@@ -183,7 +183,7 @@ You → FLOW (this file)
 ## Gate Rules
 
 > **Hard gate (B-PLAN-1)**
-> FLOW will **never** advance into **FE1, FE2, or FE3** (Part 2 — Frontend) unless the **PAID phase exit gate is confirmed** (first 3 paying subscribers + Razorpay confirmed in production). No frontend work while the backend is incomplete. No urgency overrides this.
+> FLOW will **never** advance into **FE1, FE2, or FE3** (Part 2 — Frontend) until **Part 1 backend is functionally complete** — every backend phase P0 through TRIAL built and tested (per BOUNDARIES B-PLAN-1). No frontend work while the backend is incomplete. No urgency overrides this. (Per ADR-0024, "complete" means built + tested, not commercially launched.)
 
 > **Hard gate (B-AI-1)**
 > AI narratives must be **descriptive only, never directive**. No predictions, no advice, no "bullish/bearish/smart money/target/should." A deterministic advice-filter enforces this at the output layer. Applies across all three tiers.
@@ -198,11 +198,12 @@ You → FLOW (this file)
 > TIER 0 is a single-seat tier. It is the developer's personal account. It cannot be sold, assigned, or replicated for external users. External users are always TIER 1 or TIER 2.
 
 - Never skip phases.
+- **Exit gates verify BUILD-completeness, not commercial launch (ADR-0024):** a phase advances when its steps are Done, CI is green, docs are synced, and no S1/S2 problem is open — *not* when it has paying customers. Commercial go-live (real subscribers, revenue, live monitoring) is a separate, non-blocking milestone in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md).
 - An open S1/S2 problem owned by the current phase blocks `advance`.
 - Invariants (INV-1..INV-12) must be green to push or advance.
-- FOUNDER phase launches before any public tier is built.
-- PAID phase launches before TRIAL (build revenue path before funnel).
-- All Part 2 (frontend) work is blocked until PAID exit gate is confirmed.
+- FOUNDER phase is built before any public tier is built.
+- PAID is built before TRIAL (build the revenue path before the funnel).
+- All Part 2 (frontend) work is blocked until Part 1 backend (P0→TRIAL) is functionally complete.
 
 ---
 

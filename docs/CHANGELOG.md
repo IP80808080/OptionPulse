@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### ADR-0024 — Phase exit gates = build-complete, not launched
+
+#### Changed
+- Reframed the FLOW **PAID** and **TRIAL** exit gates from *commercial-launch* criteria (PAID required "3 real paying subscribers + Razorpay in production") to **build-completeness** (steps Done, CI green, docs synced, no open S1/S2). For a pre-launch solo founder the old gates were a deadlock — you couldn't get paying customers before the product was built and marketed, yet the gate blocked building the next phase. Commercial **go-live** (real subscribers, revenue, live monitoring) is now a separate, **non-blocking** milestone tracked in `LAUNCH_CHECKLIST.md`. New **ADR-0024** records the decision; `docs/FLOW.md` lifecycle exit gates + Gate Rules updated. **No hard boundary weakened** — this aligns FLOW's wording to BOUNDARIES' B-PLAN-1 ("functionally complete," not "earning revenue"); frontend still starts only after the backend is built through TRIAL, and the 7-day TRIAL DB hard gate, B-AI-1, B-CMP-2/3, B-DATA-1 are all unchanged.
+
 ### PRB-007 — Signal `source` provenance tagging (B-DATA-1 paid-clearance now functional + correct)
 
 #### Fixed

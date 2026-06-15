@@ -28,6 +28,7 @@
 | ADR-0021 | Broker ToS + SEBI Compliance Audit — Derived-Signals-Only Delivery | Accepted |
 | ADR-0022 | Qwen2.5:14b primary narrative model + deterministic template fallback (builds on ADR-0002) | Accepted |
 | ADR-0023 | PAID-Tier Source Allowlist — clears PRB-002/004/005/006 by restricting paid delivery to Kite + Bhavcopy (builds on ADR-0021) | Accepted |
+| ADR-0024 | Phase exit gates = build-complete, not launched — commercial go-live is a separate non-blocking checklist | Accepted |
 
 ---
 
@@ -522,5 +523,29 @@ This resolves PRB-002/004/005/006 to the extent they gate the PAID phase. It doe
 **Alternatives:** (a) Obtain a paid NSE data-redistribution arrangement/fee — deferred, unnecessary while paid uses Kite + Bhavcopy. (b) Resolve on ADR-0021's derived-vs-raw thesis alone — rejected for NSE given the Data Usage Policy finding. (c) Keep the phase blocked pending external counsel — rejected as disproportionate given the architectural exclusion already in place.
 
 **References:** ADR-0021 (broker ToS audit — governing); PRB-002/003/004/005/006; `legal/BROKER_TOS_REVIEW.md`; `services/delivery/email/paid_alert_emailer.py`; `services/delivery/telegram/channel_manager.py`; B-DATA-1; B-CMP-3
+
+**Status:** Accepted
+
+---
+
+## ADR-0024 — Phase exit gates = build-complete, not launched
+**Date:** 2026-06-15
+**Deciders:** Founder
+
+**Context:** The FLOW PAID and TRIAL exit gates were written as *commercial-launch* gates — PAID required "first 3 real paying subscribers + Razorpay confirmed in production"; TRIAL required a measurable trial-to-paid funnel. For a solo founder still **building** the backend, that is a deadlock: you cannot get paying subscribers before the product exists and is marketed, yet the gate blocks you from building the next phase until subscribers exist. It also conflated two different things — *is the phase built?* vs *has the business launched?* — into one gate, and contradicted the actual hard boundary: B-PLAN-1 in `BOUNDARIES.md` requires Part 1 backend to be **"functionally complete"** before frontend, not "earning revenue." The launch wording was an over-specification in FLOW.md, not a boundary.
+
+**Decision:** A phase **exit gate verifies BUILD completeness only**: the phase's steps are Done, code is shipped, tests/CI are green, docs are synced (INV-1..INV-12), and no open S1/S2 problem is owned by the phase. Commercial **go-live** — real paying subscribers, live delivery monitoring, email open-rate, Razorpay in production — is a **separate, non-blocking milestone** tracked in `LAUNCH_CHECKLIST.md`. Go-live never blocks advancing a phase or building the next one. The PAID and TRIAL lifecycle exit gates in `FLOW.md` are reworded accordingly, and the B-PLAN-1 operational wording is aligned to BOUNDARIES' "functionally complete" (built + tested through TRIAL) rather than "3 paying subscribers."
+
+This does **not** weaken any hard boundary: B-PLAN-1 (frontend after backend), B-AI-1 (descriptive-only), B-CMP-2/3 (append-only / tier gating), and B-DATA-1 (source clearance) are unchanged. Frontend (FE1/FE2/FE3) still starts only after the backend is functionally complete through TRIAL. The 7-day TRIAL hard gate (DB-enforced) is unchanged.
+
+**Consequences:**
+✅ The founder builds the whole backend (P0 → TRIAL) without a chicken-and-egg launch deadlock; launch happens once, when ready, not between phases.
+✅ "Built" and "launched" are tracked separately and honestly — `LAUNCH_CHECKLIST.md` remains the real go-live sign-off; faking it is neither required nor possible.
+✅ The phase-gatekeeper now advances on objective, automatable criteria (steps Done + CI green + no S1/S2), removing the manual real-world hold for build progress.
+⚠️ A phase being "complete" no longer implies it is live in production — every consumer of phase status must read `LAUNCH_CHECKLIST.md` for go-live state. Documented in ROADMAP and the checklist.
+
+**Alternatives:** (a) Keep launch-gates and force the founder to market mid-build — rejected (deadlock, and it pressures faking the checklist). (b) Delete the launch criteria entirely — rejected (go-live validation is still required before real customers; it just shouldn't block building). (c) Drop the phase system — rejected (sequencing/ordering value remains).
+
+**References:** ADR-0011 (frontend-last); B-PLAN-1; `docs/FLOW.md` (lifecycle exit gates + Gate Rules); `docs/LAUNCH_CHECKLIST.md`; `docs/ROADMAP.md`
 
 **Status:** Accepted
