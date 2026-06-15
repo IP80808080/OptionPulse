@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### PAID.2 — Custom Filter Builder — REST CRUD + instrument/signal validation + 5-filter cap
+
+#### Added
+- `services/api/routers/filters.py` — `create_filters_router(pg, tier_guard, get_current_user)` factory → FastAPI router for paid-subscriber alert filters, all gated at `TierGuard.require_tier("paid")` (B-CMP-3; trial/expired → 403): `POST /api/v1/filters` (validates ≤5 active filters, instruments ⊆ the paid-tier universe, signal types ⊆ `ALLOWED_SIGNAL_TYPES` — a founder-only type like `GEX_FLIP` is rejected — then INSERTs into the structured `user_filters` table); `GET /api/v1/filters` (active filters only); `DELETE /api/v1/filters/{id}` (soft `is_active=FALSE`, owner-scoped → 404 for another user's filter). The instrument universe is single-sourced from the PAID.1 loader (`_load_universe(_UNIVERSE_PATH)`) and the signal allowlist from the paid emailer — neither duplicated.
+- `tests/api/test_filters_router.py` (+ `tests/api/__init__.py`) — 9 tests behind `pytest.importorskip("fastapi")`: create succeeds for paid (instruments persisted upper-cased, `user_id` is the TEXT subject); 6th filter → 400; instrument not in universe → 400; founder-only signal type → 400; trial user → 403 on POST and GET; list returns active only; delete own → 200 (soft + owner-scoped params); delete other user's → 404. **Verified 9/9 in a venv** (fastapi+httpx+pyyaml); in CI the `-k` jobs collect-and-skip it cleanly (no fastapi).
+
+**Schema note:** uses the structured `user_filters` table from migration `003` (columns `filter_name`, `instruments TEXT[]`, `signal_types TEXT[]`, `min_confidence SMALLINT`, `min_notional`, `is_index_only`, `is_active`) — **no migration needed**. The ITER-001 `config`-JSONB `user_filters` (and the stale `services/api/billing/filter_store.py` that reads it) were superseded by `003`; this router talks to the structured table directly. Spec pseudocode corrected to reality: psycopg2 `%s` (not asyncpg `$1`), `current_user.user_id` (TEXT, not `.id`).
+
+**CI note:** `services/api/` is ruff-gated by the lint-billing/lint-auth jobs (clean). The router imports `fastapi` at module top so the test is `importorskip`-guarded (skips in CI, runs in venv) — same convention as the P3.6 api-keys router test; no test name contains billing/auth/delivery so those `-k` jobs deselect rather than run it.
+
 ### PAID.1 — Paid Tier Signal Pipeline — 15-min delay + confidence gate + daily cap + universe
 
 #### Added
