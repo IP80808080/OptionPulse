@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### TRIAL.3 — Trial-to-Paid Conversion Analytics — flow.trial_events + daily conversion report + open rates
+
+#### Added
+- `db/clickhouse/migrations/003_trial_events.sql` (+ `_down.sql` rollback) — `flow.trial_events` MergeTree (signup → email_sent/opened/clicked_upgrade → day7_reached → upgraded/churned), `PARTITION BY toYYYYMM(ts)`, `ORDER BY (ts, user_id, event_type)`, **TTL 365 days**. **`user_id` is `String`, not the spec's `UInt64`** — the users PK is TEXT (`trial_<uuid>`), so `UInt64` would have thrown on every insert. Added month partitioning (spec omitted it) for cheap part-drop TTL, matching the other TTL'd tables in 002. migration-reviewer: **ALLOW, risk LOW** (additive new table, no lock/backfill, DROP-based rollback correct, B-CMP-2 not implicated — it's an analytics table, not a compliance table). CH and PG migration `003`s are independent sequences (separate runners) — noted in the header.
+- `services/analytics/trial_funnel.py` — `TrialFunnelAnalytics(ch_client)`: `record_event(user_id, event_type, trial_day=0, metadata, ts)` (positional insert, all 5 columns incl. `ts` — no DEFAULT reliance; `trial_day` supplied by the caller, keeping the service ClickHouse-only); `daily_funnel_report(lookback_days=30)` (`countDistinctIf` over signups/opens/day7/upgraded → `conversion_rate`, ZeroDivision-safe); `email_open_rates_by_day()` → `{1,5,7}` sent/opened/clicked; `format_report` + `send_daily_report(telegram)` (advice-filtered, founder-facing); `schedule_daily` registers the **19:00 IST** APScheduler cron (lazy-imported). `services/analytics/__init__.py`.
+- `tests/analytics/test_trial_funnel.py` (12) — record_event inserts one positional row; `conversion_rate == 20.0` for 5 signups + 1 upgrade and `0.0` (no ZeroDivision) at zero signups; open rates keyed `{1,5,7}`; report passes the advice-filter with no "signal" token; migration types `user_id String` (not UInt64), MergeTree, TTL 365d, down drops the table; `schedule_daily` registers a 19:00 IST cron.
+
+**Compliance:** B-AI-1 — the daily report is descriptive numeric funnel metrics, re-checked with `FILTER.is_safe` before send, no advisory/"signal" wording (copy says "signups"/"upgrades"/"conversion"). B-CMP-3 — founder-facing (Tier 0) operational metrics only; no paid-tier market data read or delivered. B-CMP-2 — `flow.trial_events` is an analytics table (MergeTree append-by-nature, 365d TTL), NOT a compliance table — append-only status_attestations/audit_log rule not implicated. B-OPS-1 — rollback `_down.sql` ships with the migration. B-SEC-1 — `ch_client`/telegram injected, APScheduler lazy. Spec corrected: `user_id String` (TEXT PK), positional insert, sync.
+
+**CI note:** `services/analytics/` + `tests/analytics/` have no dedicated CI job (verified locally — 12 tests pass, ruff clean, whole-tree collection 908 tests no errors). The module imports stdlib + `advice_filter` only (apscheduler behind `importorskip`, no pandas/fastapi at module top) → the `-k` jobs collect-and-skip cleanly. Live-CH apply/rollback of 003 is not yet in `tests/db/test_clickhouse_migrations.py` (only 002) — pre-existing gap, static schema assertions cover the spec-deviation (no silent cap).
+
 ### TRIAL.2 — Conversion Engine (Trial → Paid) — day-7 hard gate + FOMO missed-activity + Razorpay upgrade CTAs
 
 #### Added
