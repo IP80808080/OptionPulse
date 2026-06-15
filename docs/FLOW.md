@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `FOUNDER — Personal Terminal` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `PAID — Public Paid Tier` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14; P3 exit gate passed — phase-gatekeeper ADVANCE) |
+| Phase | **PAID — Public Paid Tier** (entered 2026-06-15; FOUNDER exit gate passed — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | FOUNDER exit gate → PAID phase — requires `FLOW: advance` (phase-gatekeeper). All FOUNDER steps complete: FOUNDER.1 ✅ #49, FOUNDER.2 ✅ #50, FOUNDER.3 Pre-Market Daily Brief Automation ✅ Done 2026-06-15 (PR #51, main `e21ec1b`, CI 13/13 green). |
-| Next Gate | Founder CLI dashboard live (real-time F&O flow, all 25 signals, multi-broker status); backtest engine working; pre-market daily brief at 08:00 IST; personal WhatsApp + Telegram bot delivering real-time alerts |
+| Current Step | PAID.1 — Paid Tier Signal Pipeline (Filtered + Delayed) — Pending — branch `paid/paid1-signal-pipeline`. FOUNDER phase complete (FOUNDER.1 ✅ #49, FOUNDER.2 ✅ #50, FOUNDER.3 ✅ #51); redistribution-ToS blockers cleared 2026-06-15 (ADR-0023). |
+| Next Gate | First 3 real paying subscribers on TIER 1; all 8 core paid signals delivering with 15-min delay; custom filters working; Razorpay payments confirmed in production |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

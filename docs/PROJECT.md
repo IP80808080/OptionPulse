@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Phase:** FOUNDER — Personal Terminal (P3 complete 2026-06-14)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 1 — Backend · **Current Phase:** PAID — Public Paid Tier (entered 2026-06-15; FOUNDER complete)
 
 ## Goal
 
@@ -38,11 +38,13 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 1 Backend — Phase FOUNDER — Personal Terminal (entered 2026-06-14; P3 exit gate passed,
-phase-gatekeeper ADVANCE). P0, P1, P2, and P3 complete — 3-tier alert routing, Razorpay billing,
-Listmonk email engine, subscriber gating (TierGuard), and API-key auth all shipped. Now building the
-founder god-mode CLI: live dashboard, backtest engine, pre-market brief, personal WhatsApp/Telegram
-bot. Current step: FOUNDER.1 — Live CLI Dashboard. See [FLOW.md](./FLOW.md) for the
+Part 1 Backend — Phase PAID — Public Paid Tier (entered 2026-06-15; FOUNDER exit gate passed,
+phase-gatekeeper ADVANCE). P0, P1, P2, P3 and FOUNDER complete — 3-tier alert routing, Razorpay billing,
+Listmonk email engine, subscriber gating (TierGuard), API-key auth, plus the founder god-mode CLI (live
+dashboard, backtest engine, pre-market brief automation, personal WhatsApp/Telegram bot) all shipped. The
+redistribution-ToS blockers (PRB-002/004/005/006) are cleared (ADR-0023 — paid delivery allowlisted to
+Kite + Bhavcopy). Now building the public paid tier: 15-min-delayed filtered signal pipeline, custom
+filters, launch validation. Current step: PAID.1 — Paid Tier Signal Pipeline. See [FLOW.md](./FLOW.md) for the
 current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria

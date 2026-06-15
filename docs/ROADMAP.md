@@ -28,8 +28,8 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **P1** | Ingestion & All 25 Signals | ✅ Complete (2026-06-13) | All 25 signal classifiers firing on live data |
 | **P2** | Enrichment & AI Intelligence | ✅ Complete (2026-06-13) | Full enrichment, SEBI-safe narratives, YouTube/Telegram |
 | **P3** | Delivery & Billing | ✅ Complete (2026-06-14) | 3-tier routing, Razorpay, API keys, complete pipeline |
-| **FOUNDER** | Personal Command Center | 🟡 Active (entered 2026-06-14) | Rich CLI terminal, backtest engine, pre-market brief, Greeks |
-| **PAID** | Public Paid Tier Launch | 🔲 Pending | First paying subscriber, SLA met, Grafana green |
+| **FOUNDER** | Personal Command Center | ✅ Complete (2026-06-15) | Rich CLI terminal, backtest engine, pre-market brief automation, alerts |
+| **PAID** | Public Paid Tier Launch | 🟡 Active (entered 2026-06-15) | First paying subscriber, SLA met, Grafana green |
 | **TRIAL** | Free Trial Launch | 🔲 Pending | 7-day funnel live, first organic trial→paid conversion |
 | **FE1** | Web Dashboard | 🔲 Pending | Real-time signal visualization in browser |
 | **FE2** | PDF Reports | 🔲 Pending | Weekly automated PDF for paid subscribers |
@@ -364,7 +364,7 @@ Plans: ₹499/month (basic), ₹999/month (pro). Subscription lifecycle: create 
 
 ---
 
-### FOUNDER — Personal Command Center 🟡 Current (entered 2026-06-14)
+### FOUNDER — Personal Command Center ✅ Complete (entered 2026-06-14; exit gate passed 2026-06-15)
 
 **Objective:** Make the system genuinely, powerfully useful to you personally as a trading intelligence terminal before any public user touches it. This phase is about YOUR edge — not the product.
 
@@ -433,7 +433,7 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 ---
 
-### PAID — Public Paid Tier Launch
+### PAID — Public Paid Tier Launch 🟡 Current (entered 2026-06-15)
 
 **Objective:** Open paid subscriptions. First non-beta paying subscriber onboarded. Alert delivery SLA met. Custom filter builder live.
 
