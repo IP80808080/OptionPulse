@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | FOUNDER — Personal Terminal (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE; P0–P3 complete ✅) |
-| Current Step | FOUNDER.3 — Pre-Market Daily Brief Automation — Pending — branch `founder/f03-premarket-automation` (FOUNDER.1 ✅ #49, FOUNDER.2 Backtest Engine ✅ Done; PR #50, main `885bdce`, CI 13/13 green) |
+| Current Step | FOUNDER exit gate → PAID — requires `FLOW: advance` (phase-gatekeeper). All FOUNDER steps done: FOUNDER.1 ✅ #49, FOUNDER.2 ✅ #50, FOUNDER.3 Pre-Market Brief Automation ✅ Done 2026-06-15 (PR #51, main `e21ec1b`, CI 13/13 green) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

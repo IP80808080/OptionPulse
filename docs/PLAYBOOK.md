@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FOUNDER — Personal Terminal** (entered 2026-06-14 — P3 exit gate passed, phase-gatekeeper ADVANCE) |
-| Current Step | **FOUNDER.3 — Pre-Market Daily Brief Automation** — Pending — branch `founder/f03-premarket-automation` |
-| Next Step | **FOUNDER exit gate** → PAID phase (gated by PRB-002/004/005/006) |
-| Last Done | **FOUNDER.2 — Personal Backtest Engine** ✅ Done 2026-06-15 (PR #50, main `885bdce`, CI 13/13 green) |
+| Current Step | **FOUNDER exit gate** → PAID phase — requires `FLOW: advance` (phase-gatekeeper); never auto-skip a phase boundary |
+| Next Step | **PAID phase** (gated by PRB-002/004/005/006 — PUBLIC PAID redistribution ToS; all FOUNDER steps complete) |
+| Last Done | **FOUNDER.3 — Pre-Market Daily Brief Automation** ✅ Done 2026-06-15 (PR #51, main `e21ec1b`, CI 13/13 green) |
 | Blocked by | PRB-002 (NSE ToS — Paid Tier scope; Tier 0 unblocked); PRB-004, PRB-005, PRB-006 (Paid Tier gating — Tier 0 unblocked); PRB-003 CLOSED (2026-06-12) |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4069,7 +4069,7 @@ BacktestReport:
 
 ---
 
-#### FOUNDER.3 — Pre-Market Daily Brief Automation
+#### FOUNDER.3 — Pre-Market Daily Brief Automation ✅ Done (2026-06-15)
 
 **Goal:** Automate the full pre-market brief production pipeline end-to-end: fetch SGX + Asia + RBI + ET Now at 07:45 IST, compile the setup report at 08:00 IST, and deliver to WhatsApp + Telegram simultaneously — so the founder receives actionable market context before the open without manual effort.
 
