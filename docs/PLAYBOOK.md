@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **TRIAL — Public Free Trial** (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE) |
-| Current Step | **TRIAL.2 — Conversion Engine (Trial → Paid)** — Pending — branch `trial/trial2-conversion` |
-| Next Step | **TRIAL.3 — Trial-to-Paid Conversion Analytics** — branch `trial/trial3-analytics` |
-| Last Done | **TRIAL.1 — 7-Day Trial Onboarding Flow** ✅ Done 2026-06-15 (PR #56, main `d9486b0`, CI 13/13 green) |
+| Current Step | **TRIAL.3 — Trial-to-Paid Conversion Analytics** — Pending — branch `trial/trial3-analytics` |
+| Next Step | **Part 1 backend COMPLETE after TRIAL.3 → `FLOW: advance` into FE1** (Part 2 Frontend; B-PLAN-1 unlocks under ADR-0024 build-complete gate — phase boundary, never auto-skip) |
+| Last Done | **TRIAL.2 — Conversion Engine (Trial → Paid)** ✅ Done 2026-06-16 (PR #57, main `dc2b24f`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4457,7 +4457,7 @@ async def trial_signup(email: str, name: str):
 
 ---
 
-#### TRIAL.2 — Conversion Engine (Trial → Paid)
+#### TRIAL.2 — Conversion Engine (Trial → Paid) ✅ Done (2026-06-16)
 
 **Goal:** Implement the conversion funnel mechanics — hard gate on day 7, "what you missed" upgrade CTAs in every trial email, and Razorpay payment links embedded throughout — targeting 8%+ trial-to-paid conversion.
 
