@@ -40,7 +40,7 @@
 
 | # | Item | Status | Owner |
 |---|------|:---:|---|
-| 2.1 | **Verify ingestion source-tagging** — NSE-hidden events tagged `nse_hidden`/`nse`, **never** `nse_bhavcopy`, so the allowlist cannot leak (ADR-0023 forward action) | ⏳ | Founder |
+| 2.1 | **Verify ingestion source-tagging** — NSE-hidden events tagged `nse_hidden`/`nse`, **never** `kite`/`nse_bhavcopy`, so the allowlist cannot leak (ADR-0023 forward action). **Verified 2026-06-15 → FAILED: see PRB-007** — the classifier tags all signals `source='kite'`, so NSE-hidden-derived `PCR_EXTREME`/`INDIA_VIX_THRESHOLD`/`MAX_PAIN_DIVERGENCE` would reach paid. Must fix (provenance-based source tagging) before any real paid send. | ❌ PRB-007 | Founder |
 | 2.2 | Razorpay configured in **production** mode (live keys via secret manager, B-SEC-1) | ⏳ | Founder |
 | 2.3 | Listmonk transactional template (id 11) renders correctly in a real inbox | ⏳ | Founder |
 | 2.4 | Paid Telegram channel exists; bot can mint single-use invites + soft-remove | ⏳ | Founder |
