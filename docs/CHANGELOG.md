@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### TRIAL.1 — 7-Day Trial Onboarding Flow — signup + Day 1/5/7 email sequence + missed-activity FOMO
+
+#### Added
+- `services/onboarding/trial_onboarding.py` — `TrialOnboarding(listmonk, pg, compliance_store, ch_client)`: Tier-2 (PUBLIC FREE TRIAL) signup + onboarding emails. `onboard_new_user(email, name)` creates a `tier='trial'` user with a 7-day window (`user_id` is a generated `trial_<uuid>` — the schema PK is TEXT, not serial), writes the `trial_started` record **INSERT-only via `ComplianceStore.audit()`** (B-CMP-2), adds the Listmonk trial-list subscriber, and sends the Day-1 email; `schedule_followups` registers Day-5/Day-7 one-off APScheduler jobs relative to signup (DB-reconstructable; apscheduler lazy-imported). `compute_signals_missed` builds the conversion FOMO teaser — paid-visible alerts the trial user didn't get, as **category + symbol only, with NO numeric market data** (no strike/OI/PCR/premium/confidence), so no paid-tier data leaks to the free tier (B-CMP-3). Every rendered email is re-checked with the advice-filter before send (B-AI-1); templates use "alert/activity", never the filter-blocked word.
+- `services/api/routers/signup.py` — `create_signup_router(trial_onboarding)` factory → `POST /api/v1/signup/trial` (public). Creates the user at `tier='trial'` explicitly (B-CMP-3); duplicate email → 400. fastapi at module top → router test `importorskip`-guarded.
+- `templates/email/trial_welcome.html`, `trial_day5.html`, `trial_day7.html` — Day 1/5/7 emails ($-substitution; descriptive-only, all three verified `FILTER.is_safe`).
+- `tests/onboarding/test_trial_onboarding.py` (5) + `tests/onboarding/test_signup_router.py` (2, behind importorskip, verified 2/2 in a venv): trial user created with 7-day expiry; `trial_started` audited INSERT-only; duplicate → ValueError (no second user); `compute_signals_missed` excludes trial-visible alerts and carries no numeric fields; Day-5 body passes the advice-filter and ships; signup 200 + duplicate 400.
+
+**Compliance (boundary-guardian — ALLOW + 7 conditions, all applied):** B-CMP-2 audit via ComplianceStore only; B-CMP-3 explicit `tier='trial'` INSERT + teaser carries no numeric market data; B-AI-1 every body `FILTER.is_safe` before send (templates avoid the blocked "signal" token → "alert"/"activity"); B-DATA-1 teaser reads derived `flow.events` only (no raw data, no numbers); B-SEC-1 injected ListmonkClient (secrets), apscheduler lazy. Spec corrected to reality: `users.user_id` TEXT (generated uuid, not serial), `username` not `name`, psycopg2 `%s`, sync (ListmonkClient is sync), templates at repo-root `templates/email/`.
+
+**CI note:** `services/api/` ruff-gated (clean); `services/onboarding/` + `tests/onboarding/` have no dedicated CI job (verified locally — 5 logic tests pass, router 2/2 in venv). Module imports stdlib + import-safe deps (apscheduler lazy, no fastapi at onboarding-module top) → the `-k` jobs collect-and-skip cleanly (682 collected, 0 errors).
+
 ### ADR-0024 — Phase exit gates = build-complete, not launched
 
 #### Changed
