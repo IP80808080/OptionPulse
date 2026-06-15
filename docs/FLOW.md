@@ -170,7 +170,7 @@ You → FLOW (this file)
 | Phase | **TRIAL — Public Free Trial** (entered 2026-06-15; PAID exit gate passed under ADR-0024 build-complete — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | TRIAL.1 — 7-Day Trial Onboarding Flow — Pending — branch `trial/trial1-onboarding`. PAID phase built (PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ #54); commercial go-live for paid tracked non-blocking in `LAUNCH_CHECKLIST.md` (ADR-0024). |
+| Current Step | TRIAL.2 — Conversion Engine (Trial → Paid) — Pending — branch `trial/trial2-conversion`. TRIAL.1 ✅ Done 2026-06-15 (PR #56, main `d9486b0`, CI 13/13 green). |
 | Next Gate | TRIAL built (ADR-0024): trial onboarding + conversion engine + analytics built & tested; 7-day DB hard gate enforced. Then Part 1 backend complete → frontend (FE1) unlocks (B-PLAN-1). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |

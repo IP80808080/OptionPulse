@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **TRIAL — Public Free Trial** (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE) |
-| Current Step | **TRIAL.1 — 7-Day Trial Onboarding Flow** — Pending — branch `trial/trial1-onboarding` |
-| Next Step | **TRIAL.2 — Conversion Engine (Trial → Paid)** — branch `trial/trial2-conversion` |
-| Last Done | **PAID.3 — Paid Tier Launch Validation** ✅ Done 2026-06-15 (PR #54, main `e9bc522`, CI 13/13 green) — PAID phase built (1/2/3); paid go-live tracked non-blocking in `LAUNCH_CHECKLIST.md` (ADR-0024) |
+| Current Step | **TRIAL.2 — Conversion Engine (Trial → Paid)** — Pending — branch `trial/trial2-conversion` |
+| Next Step | **TRIAL.3 — Trial-to-Paid Conversion Analytics** — branch `trial/trial3-analytics` |
+| Last Done | **TRIAL.1 — 7-Day Trial Onboarding Flow** ✅ Done 2026-06-15 (PR #56, main `d9486b0`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4379,7 +4379,7 @@ LoadTest:
 
 ### Phase TRIAL — Public Free Trial (3 steps)
 
-#### TRIAL.1 — 7-Day Trial Onboarding Flow
+#### TRIAL.1 — 7-Day Trial Onboarding Flow ✅ Done (2026-06-15)
 
 **Goal:** Implement the trial user signup, onboarding email sequence (Day 1 + Day 5 + Day 7), and the EOD signal pipeline that delivers top-3 NIFTY/BANKNIFTY signals daily — making the trial experience compelling enough to drive 8%+ conversion to paid.
 
