@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | PAID — Public Paid Tier (entered 2026-06-15 — FOUNDER exit gate passed, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER complete ✅) |
-| Current Step | PAID exit gate → TRIAL — `FLOW: advance` HOLDS on operational 🔒 items (LAUNCH_CHECKLIST.md). All 3 PAID software steps done: PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ Done 2026-06-15 (PR #54, main `e9bc522`, CI 13/13 green) |
+| Phase | TRIAL — Public Free Trial (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER + PAID all built ✅) |
+| Current Step | TRIAL.1 — 7-Day Trial Onboarding Flow — Pending — branch `trial/trial1-onboarding`. PAID built (PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ #54); paid commercial go-live non-blocking in LAUNCH_CHECKLIST.md (ADR-0024) |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |

@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `PAID — Public Paid Tier` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `TRIAL — Public Free Trial` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **PAID — Public Paid Tier** (entered 2026-06-15; FOUNDER exit gate passed — phase-gatekeeper ADVANCE) |
+| Phase | **TRIAL — Public Free Trial** (entered 2026-06-15; PAID exit gate passed under ADR-0024 build-complete — phase-gatekeeper ADVANCE) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | PAID exit gate → TRIAL — requires `FLOW: advance` (phase-gatekeeper); HOLDS on the operational 🔒 items in `LAUNCH_CHECKLIST.md`. All 3 PAID software steps done: PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ Done 2026-06-15 (PR #54, main `e9bc522`, CI 13/13 green). |
-| Next Gate | First 3 real paying subscribers on TIER 1; all 8 core paid signals delivering with 15-min delay; custom filters working; Razorpay payments confirmed in production |
+| Current Step | TRIAL.1 — 7-Day Trial Onboarding Flow — Pending — branch `trial/trial1-onboarding`. PAID phase built (PAID.1 ✅ #52, PAID.2 ✅ #53, PAID.3 ✅ #54); commercial go-live for paid tracked non-blocking in `LAUNCH_CHECKLIST.md` (ADR-0024). |
+| Next Gate | TRIAL built (ADR-0024): trial onboarding + conversion engine + analytics built & tested; 7-day DB hard gate enforced. Then Part 1 backend complete → frontend (FE1) unlocks (B-PLAN-1). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

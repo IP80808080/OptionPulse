@@ -29,8 +29,8 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **P2** | Enrichment & AI Intelligence | ✅ Complete (2026-06-13) | Full enrichment, SEBI-safe narratives, YouTube/Telegram |
 | **P3** | Delivery & Billing | ✅ Complete (2026-06-14) | 3-tier routing, Razorpay, API keys, complete pipeline |
 | **FOUNDER** | Personal Command Center | ✅ Complete (2026-06-15) | Rich CLI terminal, backtest engine, pre-market brief automation, alerts |
-| **PAID** | Public Paid Tier Launch | 🟡 Active (entered 2026-06-15) | First paying subscriber, SLA met, Grafana green |
-| **TRIAL** | Free Trial Launch | 🔲 Pending | 7-day funnel live, first organic trial→paid conversion |
+| **PAID** | Public Paid Tier | ✅ Built (2026-06-15) | Pipeline + filters + validation shipped; go-live (paying subs) tracked in LAUNCH_CHECKLIST |
+| **TRIAL** | Free Trial | 🟡 Active (entered 2026-06-15) | 7-day onboarding, conversion engine, analytics |
 | **FE1** | Web Dashboard | 🔲 Pending | Real-time signal visualization in browser |
 | **FE2** | PDF Reports | 🔲 Pending | Weekly automated PDF for paid subscribers |
 | **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface |
@@ -433,11 +433,11 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 ---
 
-### PAID — Public Paid Tier Launch 🟡 Current (entered 2026-06-15)
+### PAID — Public Paid Tier ✅ Built (entered 2026-06-15; build-complete per ADR-0024)
 
 **Objective:** Open paid subscriptions. First non-beta paying subscriber onboarded. Alert delivery SLA met. Custom filter builder live.
 
-> **Build status (2026-06-15):** PAID.1 (15-min delay pipeline + universe filter), PAID.2 (custom filter builder), and PAID.3 (launch-validation e2e + load harness + `LAUNCH_CHECKLIST.md`) are all shipped — the paid software path is complete and test-covered. **The PAID phase exit gate is NOT yet passed:** its criteria are operational (3 real paying subscribers, 5-day delivery monitoring, ≥50% email open rate, Razorpay confirmed in production) and are tracked as the 🔒 items in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md). `FLOW: advance` (PAID → TRIAL) will hold until those are signed off.
+> **Build status:** PAID.1 (15-min delay pipeline + universe filter), PAID.2 (custom filter builder), and PAID.3 (launch-validation e2e + load harness + `LAUNCH_CHECKLIST.md`) are all shipped — the paid software path is complete and test-covered. **PAID exit gate passed 2026-06-15 under ADR-0024 (build-complete).** Commercial go-live for the paid tier (3 real paying subscribers, 5-day delivery monitoring, ≥50% email open rate, Razorpay confirmed in production) is a separate, **non-blocking** milestone — the 🔒 items in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) — to be signed off whenever the tier is actually marketed; it does not block building TRIAL or the frontend.
 
 #### Key Tasks
 
@@ -465,7 +465,7 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 ---
 
-### TRIAL — Free Trial Launch (7-Day Hard Gate)
+### TRIAL — Free Trial Launch (7-Day Hard Gate) 🟡 Current (entered 2026-06-15)
 
 **Objective:** Open public free trial. Conversion funnel validated. First organic trial→paid conversion measured.
 
