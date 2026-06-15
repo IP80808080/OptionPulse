@@ -60,6 +60,7 @@
 | [`CHANGELOG.md`](./CHANGELOG.md) | What shipped, per version | Any release |
 | [`DECISIONS.md`](./DECISIONS.md) | Architecture Decision Records | Any significant decision |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, milestones, sequencing (stub; detail in context/wiki) | Re-planning |
+| [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) | Paid-tier go-live sign-off gate (automated path + manual operational items) | PAID launch validation |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Ubiquitous language | New domain term |
 | [`JUGAAD.md`](./JUGAAD.md) | Clever/unconventional data source guide — legal, free, jugaad stack | New data source or legal-risk change |
 | [`FOUNDER_TIER.md`](./FOUNDER_TIER.md) | Founder Tier (Tier 0) personal god-mode specification — all 28 signals, 7 brokers, CLI terminal, backtest, Greeks | FOUNDER phase step or Tier-0 capability change |

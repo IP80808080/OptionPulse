@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### PAID.3 — Paid Tier Launch Validation — e2e signal path + billing lifecycle + load harness + checklist
+
+#### Added
+- `tests/e2e/test_paid_tier_e2e.py` (+ `tests/e2e/__init__.py`) — 4 deterministic, fake-backed e2e tests that wire the real PAID components together with no live infra: `test_full_signal_delivery_path` (a qualifying signal flows through the real `PaidTierSignalPipeline` — filter → 15-min delay → delegation — to both the paid email engine and the paid Telegram channel, never the public channel; a founder-only signal is dropped); `test_billing_webhook_lifecycle` (real `RazorpayBillingService`: HMAC-signed `payment.captured` → `tier=paid`, `charged.failed` → `grace_period`, `cancelled` → `tier=trial`); `test_trial_expiry_hard_gate` (a trial closed 8 days ago resolves to `trial_expired` in the real `TierGuard` and is denied all access); `test_daily_cap_enforcement` (25 qualifying signals → exactly 20 emails via the real emailer cap). Driven via `asyncio.run` (no pytest-asyncio); the two spec-named tests run in CI — `*delivery*` in the `-k delivery` job (now 168 passed) and `*billing*` in the `-k billing` job (now 40 passed).
+- `scripts/load_test_paid_tier.py` — operational load harness: `run_load_test(emailer, concurrent_subscribers=100)` fans one signal out concurrently via `ThreadPoolExecutor`, reports wall-clock + per-delivery latency against the < 30s target. Not a CI test (a `__main__` dry-run uses a no-op emailer); run manually against staging Listmonk.
+- `docs/LAUNCH_CHECKLIST.md` (registered in `CONTROLLER.md`) — the paid-tier go-live sign-off gate. §1 automated software-path items (✅, evidenced by tests); §2 manual pre-launch ops (staging); §3 the 🔒 PAID exit-gate items that cannot be automated (3 real paying subscribers, 5-day delivery monitoring, ≥50% email open rate, Razorpay confirmed in production). These are what `FLOW: advance` (phase-gatekeeper) verifies.
+
+**Honesty note (no silent cap):** PAID.3 ships the validation *software* (e2e scaffolds, load harness, checklist). The PAID-phase *exit gate* itself — real paying subscribers + live monitoring — is operational and is **not** satisfied by this step; it is tracked as 🔒 items in `LAUNCH_CHECKLIST.md`. The PAID phase remains Active until those are signed off; the e2e tests validate the software path, not real-world delivery. Carries forward the ADR-0023 ingestion source-tagging verification (checklist §2.1).
+
 ### PAID.2 — Custom Filter Builder — REST CRUD + instrument/signal validation + 5-filter cap
 
 #### Added

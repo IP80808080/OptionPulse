@@ -437,6 +437,8 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 **Objective:** Open paid subscriptions. First non-beta paying subscriber onboarded. Alert delivery SLA met. Custom filter builder live.
 
+> **Build status (2026-06-15):** PAID.1 (15-min delay pipeline + universe filter), PAID.2 (custom filter builder), and PAID.3 (launch-validation e2e + load harness + `LAUNCH_CHECKLIST.md`) are all shipped — the paid software path is complete and test-covered. **The PAID phase exit gate is NOT yet passed:** its criteria are operational (3 real paying subscribers, 5-day delivery monitoring, ≥50% email open rate, Razorpay confirmed in production) and are tracked as the 🔒 items in [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md). `FLOW: advance` (PAID → TRIAL) will hold until those are signed off.
+
 #### Key Tasks
 
 - Paid signal filter engine: per-subscriber filter evaluation < 10ms per 100 subscribers
