@@ -156,12 +156,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install WeasyPrint system libs (Pango/Cairo/GDK)
+      - name: Install WeasyPrint system libs (Pango/HarfBuzz/fontconfig)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 \
-            libgdk-pixbuf-2.0-0 libffi-dev libcairo2 libharfbuzz0b fonts-dejavu-core
+          # Runner executes as root (no sudo on the act image). WeasyPrint 60+
+          # dropped the Cairo backend — it needs Pango (+ glib/gobject, pulled in),
+          # HarfBuzz and fontconfig, plus a base font for deterministic render.
+          apt-get update -qq
+          apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1 fonts-dejavu-core
       - name: Bootstrap pip + ruff + pytest + render deps
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
