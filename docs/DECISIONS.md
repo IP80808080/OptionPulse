@@ -549,3 +549,33 @@ This does **not** weaken any hard boundary: B-PLAN-1 (frontend after backend), B
 **References:** ADR-0011 (frontend-last); B-PLAN-1; `docs/FLOW.md` (lifecycle exit gates + Gate Rules); `docs/LAUNCH_CHECKLIST.md`; `docs/ROADMAP.md`
 
 **Status:** Accepted
+
+---
+
+## ADR-0025 — Frontend stack: Next.js (App Router) SSR dashboard, Authentik BFF SSO, SSE real-time feed
+**Date:** 2026-06-16
+**Deciders:** Founder
+
+**Context:** FE1 is the first-ever frontend phase (B-PLAN-1 unlocked 2026-06-16; Part 1 backend P0→TRIAL build-complete). The dashboard must be fast (SSR, sub-second TTFB), SEO/AEO/GEO-discoverable (server-rendered marketing + content, JSON-LD, OpenGraph, `sitemap.xml`, `robots.txt`, `llms.txt`), authenticate via the **existing** Authentik OIDC IdP, stream a tier-gated real-time signal feed, and present tier-aware locked views **without leaking tier-restricted numeric data to a lower tier** (B-CMP-3). A research pass (4 analysts) surfaced a scope reality: the backend "API" the dashboard is meant to read is **not yet assembled** — `services/api/` holds only unmounted router *factories* (`create_*_router`), with **no `FastAPI()` app, no Authentik `/login`+`/callback` session routes, no SSE endpoint, and no concrete `query_live`/`query_eod` readers**. So FE1 cannot "read existing API only" literally; the API-assembly + read/stream/session glue is a backend prerequisite that FE1 must stand up first. No existing ADR specifies the frontend stack (ADR-0011 governs only *when* frontend may start; ADR-0024 reframed the gate as build-complete).
+
+**Decision:** Build the dashboard as a **Next.js (App Router) application** under a top-level `web/` directory, on Node, **self-hosted** in the existing Docker/Gitea stack (OSS-first; no Vercel), reading **only** the OptionPulse backend over HTTP.
+1. **Rendering — Next.js App Router (RSC + streaming SSR).** Server Components let tier gating happen at the render boundary, so lower-tier numeric values are **never serialized into the SSR HTML or hydration JSON** (`__NEXT_DATA__`). First-class `metadata`/`sitemap.ts`/`robots.ts` cover SEO/AEO/GEO. (Rejected: Pages Router — weaker server-gating story; client-only SPA — poor SEO and forces client-side fetch of gated values, risking B-CMP-3 leak.)
+2. **SSO — BFF (Backend-for-Frontend).** Next.js server route handlers drive the **existing** `AuthentikClient` OIDC Authorization-Code + PKCE flow, hold the session **server-side**, and proxy to FastAPI carrying the session identity. The browser holds only a short-lived `httpOnly`/`Secure`/`SameSite` session cookie; **no client_secret, API key, or token ever reaches the client bundle** (B-SEC-1, no `NEXT_PUBLIC_*` secret). Tier is **re-derived server-side from the DB via `TierGuard`** (authoritative, fail-closed) — the Authentik claim is treated only as a hint, never trusted for gating.
+3. **Real-time — Server-Sent Events (EventSource), not WebSocket.** The feed is unidirectional server→client; SSE auto-reconnects natively (`Last-Event-ID`), traverses proxies/HTTP cleanly, and is gated on the existing request-auth layer. Every event is filtered through `TierGuard.can_access_signal` **before serialization**, and the connection re-checks tier on reconnect / has a bounded TTL so a lapsed paid or day-7-expired trial stops receiving paid data mid-stream. (WebSocket reserved only if bidirectional interactivity is later needed.)
+4. **Backend glue is part of FE1, not a frontend concession.** FE1 first assembles the FastAPI app (mount the existing router factories + CORS locked to the dashboard origin), adds the Authentik session routes + a concrete `get_session_user`, concrete `query_live`/`query_eod` readers, the SSE `/api/v1/signals/stream` endpoint, and tier-gated read endpoints for the OI-heatmap/VIX/PCR/GEX/max-pain/option-chain views (reading existing derived state: Valkey `live:vix`/`gex:*`, ClickHouse `flow.enriched`/`flow.oi_snapshots`, the option-chain scraper's `max_pain`). Views with no backing endpoint yet ship as tier-aware "coming soon" shells — **never** scraping internal stores or inventing data.
+5. **Copy is descriptive-only (B-AI-1) and CI-gated.** All frontend-authored strings (UI chrome, SEO meta, JSON-LD, OG, `llms.txt`) are a **new** content surface the runtime advice-filter does not cover; FE1 adds a frontend copy check (mirroring the advice-filter battery) so "bullish/bearish/buy/sell/target/should/smart-money" cannot enter via UI text.
+6. **CI — a separate Node/Next.js Gitea job** (`.gitea/workflows/frontend.yml`): `npm ci` → lint → typecheck → `next build` → unit tests, scoped to `web/`, **independent** of the Python/Rust jobs (Gitea Actions only — never `.github/workflows`).
+
+**Consequences:**
+✅ One fast, crawlable web surface delivers tier-appropriate signals; SSR/RSC makes B-CMP-3 no-leak enforceable at the render boundary instead of via fragile CSS-hiding.
+✅ BFF keeps every secret and token server-side (B-SEC-1); tier stays single-sourced in the DB via `TierGuard` (no split-brain with an Authentik claim).
+✅ SSE gives native auto-reconnect with minimal new protocol surface; the existing `TierGuard` gates the stream.
+⚠️ FE1 carries real **backend** work (app assembly, session routes, SSE, read endpoints) that P3 left as unmounted factories — sequenced as the first FE1 sub-steps; this is glue, not new business logic, and adds no DB migration or data source (B-DATA-1 untouched; the existing ADR-0023 source allowlist still gates what reaches paid).
+⚠️ A new Node toolchain lengthens the serial self-hosted CI; the green-CI baseline becomes the existing distinct job-names **plus** the new frontend job.
+⚠️ New public web surface = new attack surface (CORS lockdown, cookie flags, SSE rate-limit, no client-side secrets) — hardened per B-SEC-1 in the scaffold.
+
+**Alternatives:** (a) Client-only SPA (Vite+React) — rejected: poor SEO/AEO/GEO and client-side fetch of gated values risks B-CMP-3 leak. (b) WebSocket transport — rejected: bidirectional overhead unneeded for a server→client feed. (c) Managed Vercel hosting — rejected: conflicts with the OSS-first self-hosted Docker/Gitea principle. (d) Defer all backend glue to a separate backend phase — rejected: it is thin read/stream/session glue over existing contracts, and splitting it would strand FE1 with nothing to call.
+
+**References:** ADR-0011 (frontend-last sequencing); ADR-0024 (build-complete gates); ADR-0023 (PAID source allowlist the dashboard's API enforces); B-PLAN-1, B-CMP-3, B-AI-1, B-SEC-1, B-DATA-1; `docs/PLAYBOOK.md` FE1.1–FE1.6; `feedback_cicd_docker_only`, `feedback_oss_first`
+
+**Status:** Accepted

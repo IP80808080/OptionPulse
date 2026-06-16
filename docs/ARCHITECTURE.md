@@ -119,6 +119,7 @@ Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 - flow.events ClickHouse schema + Redpanda topic contract (Indian F&O fields) — see ADR-0007.
 - Frontend-last strategy (backend complete before any frontend work) — see ADR-0011.
 - Free-first strategy (free tier is primary product, paid is enhancement) — see ADR-0012.
+- Frontend stack: Next.js App Router SSR dashboard, Authentik BFF SSO, SSE real-time feed — see ADR-0025.
 
 ---
 
@@ -697,6 +698,26 @@ exponential backoff before being marked failed for that event.
 
 ---
 
+## Frontend Tier (`web/` + `services/api/`)
+
+First frontend service; added in FE1 phase (ADR-0025). Self-hosted in the existing Docker/Gitea stack — no Vercel, no managed hosting.
+
+**Stack:** Next.js (App Router, TypeScript), Node, `web/` top-level directory. Reads **only** the OptionPulse backend over HTTP — never touches Redpanda, ClickHouse, or Valkey directly.
+
+**Rendering — Next.js App Router (RSC + streaming SSR).** Server Components resolve tier at the render boundary; lower-tier numeric values are never serialised into SSR HTML or hydration JSON. First-class `metadata`/`sitemap.ts`/`robots.ts` cover SEO/AEO/GEO discoverability.
+
+**SSO — BFF (Backend-for-Frontend).** Next.js server route handlers drive the existing `AuthentikClient` OIDC Authorization-Code + PKCE flow. The browser holds only a short-lived `httpOnly`/`Secure`/`SameSite=Lax` session cookie — no client_secret, API key, or token ever reaches the client bundle (B-SEC-1). Tier is re-derived server-side from the DB via `TierGuard` (fail-closed), never trusted from the Authentik claim alone.
+
+**FastAPI app assembly (`services/api/app.py`).** FE1 assembles the unmounted router factories that P3 built as stubs into a concrete running `FastAPI()` app: `create_app()` mounts `signals`, `filters`, `api_keys`, `signup`, `billing` routers; applies `CORSMiddleware` locked to `DASHBOARD_ORIGIN`; adds Authentik session routes (`/login`, `/callback`, `/logout`, `/me`) and a concrete `get_session_user` dependency. Assembled as part of FE1.1 — this is backend glue, not new business logic.
+
+**Real-time feed — SSE `GET /api/v1/signals/stream`.** Unidirectional server-to-client `text/event-stream` consuming `flow.enriched` (Redpanda). Every event is filtered through `TierGuard.can_access_signal` before serialisation; the connection re-checks tier on reconnect and has a bounded TTL so a lapsed or day-7-expired trial stops receiving paid data mid-stream (B-CMP-3). Added in FE1.2.
+
+**Tier-gated read endpoints.** OI-heatmap / VIX / PCR / GEX / max-pain / option-chain views read existing derived state (Valkey `live:vix`/`gex:*`, ClickHouse `flow.enriched`/`flow.oi_snapshots`). All numeric data is filtered through `TierGuard` before serialisation — lower-tier clients never receive paid-tier values.
+
+**Frontend CI job.** `.gitea/workflows/frontend.yml`: `npm ci` → lint → typecheck → `next build` → unit tests, scoped to `web/`. Runs independently from the Python/Rust CI jobs (Gitea Actions only — never `.github/workflows`).
+
+---
+
 ## Auth Service (`services/api/auth/`)
 
 Authentik is the primary identity provider (docker-compose: `authentik` + `authentik-worker`, port 9100).
@@ -729,16 +750,18 @@ Authentik is the primary identity provider (docker-compose: `authentik` + `authe
 | Enrichment | Python | GEX + max pain + OI/IV/PCR/VIX/corporate/FII + YouTube/Telegram context + descriptive AI narrative |
 | Delivery | Python | 3-tier routing (FOUNDER/PAID/TRIAL); multi-channel fan-out; idempotent; Razorpay billing gate |
 | Founder terminal | Python (Rich) | Live CLI dashboard; Redpanda WebSocket consumer; OI heatmap, signal feed, FII/DII, VIX, PCR panels |
+| Web dashboard | Next.js (App Router) | SSR tier-aware dashboard (`web/`); BFF session routes; SSE signal stream; self-hosted in Docker/Gitea |
+| FastAPI backend | Python (FastAPI) | `services/api/app.py` assembles all router factories; CORS locked to dashboard origin; Authentik session routes + SSE `/api/v1/signals/stream` |
 | State | PostgreSQL | users, billing, trial expiry, append-only compliance tables |
 | Flow store | ClickHouse | 12 MergeTree tables; partitioned by month; ordered by (underlying_index, ts) |
 | Email | Listmonk (self-hosted) | Daily digest (Trial) + real-time transactional (Paid) + Founder digest |
 | Hot cache | Valkey | NSE API response cache, dedup windows, rate limit counters |
 | Cold storage | MinIO | Raw event archive, Bhavcopy archive, replay buffer |
 | Stream | Redpanda | flow.raw → flow.events → flow.enriched; Kafka-compatible |
-| Auth / SSO | Authentik | OIDC provider; Discord linking; session management |
+| Auth / SSO | Authentik | OIDC provider; Discord linking; session management; BFF pattern for dashboard |
 | Metrics | Prometheus + Grafana | Pipeline throughput, signal counts, classifier latency, delivery success rates |
 | Logs | Loki | Aggregated logs from all services |
-| CI | Gitea Actions | Self-hosted; zero metered minutes |
+| CI | Gitea Actions | Self-hosted; zero metered minutes; Python/Rust jobs + separate Node/Next.js frontend job |
 
 ---
 

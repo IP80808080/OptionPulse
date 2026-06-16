@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.1 — Web Dashboard** — Pending — first frontend step (Next.js + Authentik SSO, real-time signal feed, tier-aware UI). Run via `/flow next`. |
-| Next Step | **FE2.1 — PDF Report Generation** (after FE1.1) |
+| Current Step | **FE1.1 — API Assembly + Authentik SSO session routes (BFF backend)** — 🔲 Pending. FE1 forged 2026-06-16 (ADR-0025) into **6 sub-steps** FE1.1–FE1.6 (backend glue FE1.1–FE1.2 → frontend FE1.3–FE1.6). FE1.1 assembles the FastAPI app + Authentik session routes the dashboard calls. Run via `/flow next`. |
+| Next Step | **FE1.2 — Tier-gated read endpoints + SSE signal stream** (after FE1.1) |
 | Last Done | **TRIAL.3 — Trial-to-Paid Conversion Analytics** ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4598,13 +4598,105 @@ TTL ts + INTERVAL 365 DAY;
 
 ---
 
-### Part 2 — Frontend (begins ONLY after TRIAL.3 complete)
+### Part 2 — Frontend (begins ONLY after TRIAL.3 complete — UNLOCKED 2026-06-16)
 
-> Frontend work does not start until the TRIAL phase is fully complete and the conversion funnel is instrumented. This is a hard sequencing constraint (ADR-0011). No frontend branches should be created until TRIAL.3 is marked Done and the founder approves the paid conversion metrics.
+> Frontend work starts only after Part 1 backend is build-complete through TRIAL (B-PLAN-1, per ADR-0024 "built + tested", not "commercially launched"). The TRIAL exit gate passed 2026-06-16 (phase-gatekeeper ADVANCE, commit `57fd708`); B-PLAN-1 is satisfied and the frontend gate is unlocked. **Stack decided in ADR-0025** (Next.js App Router SSR · Authentik BFF SSO · SSE feed · self-hosted).
+
+> **Scope reality (from the FE1 forge research, 2026-06-16):** the backend "API" the dashboard reads is **not yet assembled** — `services/api/` holds only unmounted router *factories* with no `FastAPI()` app, no Authentik session routes, no SSE endpoint, and no concrete `query_live`/`query_eod` readers. FE1 therefore stands up the API glue first (FE1.1–FE1.2, **backend**) before the Next.js app (FE1.3–FE1.6, **frontend**). This glue is thin read/stream/session plumbing over existing contracts — no new business logic, no DB migration, no new data source (B-DATA-1 untouched).
+
+FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backend glue → frontend):
+
+#### FE1.1 — API Assembly + Authentik SSO session routes (BFF backend) 🔲 Pending
+
+**Goal:** Stand up the runnable FastAPI server the dashboard calls: an app factory mounting the existing `create_*_router` factories, CORS locked to the dashboard origin, the Authentik OIDC `/login`+`/callback`+`/logout`+`/me` session routes (driving the existing `AuthentikClient` code flow + `SessionStore`), and a concrete `get_session_user` dependency wired into `make_get_current_user`. Backend only — no frontend code.
+
+**Branch:** `fe1/api-assembly-sso`
+**Files touched:** `services/api/app.py` (NEW — `create_app()` factory: `FastAPI()`, `include_router` for signals/filters/api_keys/signup/billing, `CORSMiddleware` locked to `DASHBOARD_ORIGIN`), `services/api/auth/routes.py` (NEW — `/login` `/callback` `/logout` `/me` driving `AuthentikClient` + `SessionStore`, `httpOnly`/`Secure`/`SameSite` cookie), `services/api/auth/session_user.py` (NEW — concrete `get_session_user(request) -> CurrentUser` resolving the session cookie via `SessionStore`), `services/api/__init__.py`, `tests/api/test_app_assembly.py` (NEW), `tests/api/test_auth_routes.py` (NEW).
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(api): assemble FastAPI app + Authentik SSO session routes (BFF) for the dashboard`
+
+**Acceptance criteria:**
+1. `create_app()` returns a `FastAPI` app with all existing routers mounted and CORS restricted to `DASHBOARD_ORIGIN` (never `*`); `GET /healthz` returns 200.
+2. `/login` redirects to Authentik with PKCE; `/callback` exchanges the code server-side, upserts via `SessionStore`, sets an `httpOnly`/`Secure`/`SameSite=Lax` session cookie; `/me` returns the resolved user + tier; `/logout` clears the session. No token or client_secret ever reaches the response body or a `NEXT_PUBLIC_*` surface (B-SEC-1).
+3. `get_session_user` resolves the cookie to a `CurrentUser` (`user_id` = Authentik `sub`, TEXT) and fails closed (401) on a missing/invalid session; tier is derived server-side via `TierGuard`, never from a client-supplied value (B-CMP-3).
+4. Router/route tests pass under `pytest.importorskip("fastapi")` (FE1 backend follows the existing CI image constraint); ruff clean.
+
+#### FE1.2 — Tier-gated read endpoints + SSE signal stream (backend) 🔲 Pending
+
+**Goal:** Give the dashboard real data to read: concrete `query_live`/`query_eod` readers, a tier-gated SSE `GET /api/v1/signals/stream` (text/event-stream) consuming `flow.enriched`, and read endpoints for OI-heatmap/VIX/PCR/GEX/max-pain/option-chain over **existing derived state** (Valkey `live:vix`/`gex:total:*`/`gex:prev:*`, ClickHouse `flow.enriched`/`flow.oi_snapshots`, scraper `max_pain`). Every payload is filtered through `TierGuard.can_access_signal` **before serialization** — no numeric value for a tier not entitled (B-CMP-3). Views with no backing data ship as "coming soon" 204/empty shells.
+
+**Branch:** `fe1/read-endpoints-sse`
+**Files touched:** `services/api/routers/dashboard.py` (NEW — tier-gated GET read endpoints), `services/api/routers/stream.py` (NEW — SSE, aiokafka lazy-imported, per-event `can_access_signal`, reconnect-safe re-auth + bounded TTL), `services/api/readers.py` (NEW — concrete `query_live`/`query_eod` over ClickHouse/Valkey), `services/api/app.py` (mount the new routers), `tests/api/test_dashboard_endpoints.py` (NEW — asserts a trial/anon response contains NO restricted numeric value: negative-leak test), `tests/api/test_stream.py` (NEW).
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `context/technical/05-API-SPEC.md`, `MEMORY`
+**Commit template:** `feat(api): tier-gated read endpoints + SSE signal stream over existing derived state`
+
+**Acceptance criteria:**
+1. `GET /api/v1/signals/stream` emits `text/event-stream`; a paid session receives live core-subset events, a trial session receives only EOD top-3 (NIFTY/BANKNIFTY, conf≥80), an anon connection receives none — gated server-side via `TierGuard` before serialization.
+2. A negative-leak test asserts a trial/anon serialized response (JSON + SSE frames) contains **none** of the numeric values present in the paid fixture (B-CMP-3); locked tiles carry category+symbol labels only.
+3. Read endpoints serve VIX/PCR/GEX/max-pain/OI/option-chain from existing derived state where present, and a tier-aware empty/"coming soon" shape where no data exists — never scraping internal stores or inventing data; ADR-0023 `PAID_CLEARED_SOURCES` still gates what reaches paid (B-DATA-1).
+4. SSE re-checks tier on reconnect / honours a bounded connection TTL so a lapsed paid or day-7-expired trial stops receiving paid data mid-stream.
+
+#### FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend) 🔲 Pending
+
+**Goal:** Create the Next.js (App Router, TypeScript) app under `web/`, isolated from the Python/Rust services, with the SEO/AEO/GEO surface (SSR landing, JSON-LD, OpenGraph, `sitemap.xml`, `robots.txt`, `llms.txt`, fast metadata) and a **separate** Node/Next.js Gitea CI job (install → lint → typecheck → `next build` → unit tests). All copy descriptive-only (B-AI-1), enforced by a frontend copy check.
+
+**Branch:** `fe1/web-scaffold-seo-ci`
+**Files touched:** `web/package.json`, `web/package-lock.json`, `web/next.config.mjs`, `web/tsconfig.json`, `web/.eslintrc.json`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/app/sitemap.ts`, `web/app/robots.ts`, `web/public/llms.txt`, `web/lib/seo.ts` (JSON-LD/OG helpers), `web/lib/advice_copy_check.ts` + `web/__tests__/advice_copy.test.ts` (descriptive-only gate over UI strings), `.gitea/workflows/frontend.yml` (NEW — Node job, separate from `ci.yml`).
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `CLAUDE.md` (Node toolchain + new CI job), `CONTROLLER` (register the frontend CI job), `GLOSSARY` (SSR/SSE/BFF/AEO/GEO/JSON-LD), `MEMORY`
+**Commit template:** `feat(web): Next.js App Router scaffold + SEO/AEO/GEO surface + frontend Gitea CI job`
+
+**Acceptance criteria:**
+1. `next build` succeeds; the landing route is server-rendered HTML containing JSON-LD, OG meta, and a canonical tag (verifiable by curl + assertions, no browser).
+2. `/sitemap.xml`, `/robots.txt`, `/llms.txt` are served with correct content-types and content.
+3. The frontend copy check passes over all UI/SEO/JSON-LD/OG strings — no "bullish/bearish/buy/sell/smart-money/target/should" (B-AI-1) — and fails CI if a directive token is introduced.
+4. The new `.gitea/workflows/frontend.yml` Node job (install→lint→typecheck→build→test) is green and independent of the Python/Rust jobs (Gitea Actions only — never `.github/workflows`).
+
+#### FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend) 🔲 Pending
+
+**Goal:** Wire the browser session: Next.js server route handlers that drive the FE1.1 `/login`+`/callback` flow, hold the session server-side, and expose `tier` (founder/paid/trial/anon) to Server Components. `middleware.ts` guards authenticated routes; tier is read from the verified server session, never a client param, and fails closed to the most-restrictive view on a missing/malformed claim.
+
+**Branch:** `fe1/web-sso-tier`
+**Files touched:** `web/app/(auth)/login/route.ts`, `web/app/(auth)/callback/route.ts`, `web/app/(auth)/logout/route.ts`, `web/lib/session.ts` (server-only session/tier resolver), `web/middleware.ts`, `web/lib/api.ts` (BFF proxy to FastAPI carrying the session; no token in client bundle), `web/__tests__/session_tier.test.ts`.
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(web): Authentik BFF SSO + server-side tier derivation`
+
+**Acceptance criteria:**
+1. Login round-trips through Authentik via the FE1.1 routes; the browser holds only an `httpOnly`/`Secure`/`SameSite` cookie — no token/secret in `__NEXT_DATA__`, the client bundle, or source maps (B-SEC-1).
+2. `tier` is resolved server-side from the session and threaded to Server Components; a missing/malformed claim fails CLOSED to anon/trial (never defaults to paid), matching the backend fail-closed `TierGuard`.
+3. `middleware.ts` redirects unauthenticated access to gated routes to `/login`; SSR pages for anon visitors still render the public SEO surface without 401-blanking.
+
+#### FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend) 🔲 Pending
+
+**Goal:** Build the signal-feed view: an `EventSource` client wrapper with auto-reconnect/backoff against the FE1.2 SSE endpoint, rendering live (paid) / EOD top-3 (trial) feeds, a non-blocking degraded/reconnecting state, and **server-rendered** tier gating so a lower tier's DOM/hydration JSON never carries a restricted numeric value (B-CMP-3).
+
+**Branch:** `fe1/web-signal-feed`
+**Files touched:** `web/app/dashboard/feed/page.tsx` (Server Component, tier-gated render), `web/components/SignalFeed.tsx`, `web/components/LockedPanel.tsx` (category+symbol teaser, ARIA locked state), `web/lib/sse.ts` (EventSource wrapper, reconnect, `Last-Event-ID`), `web/components/ConnectionStatus.tsx`, `web/__tests__/feed_no_leak.test.ts` (asserts trial DOM contains no paid numeric).
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(web): real-time signal feed view + SSE client with auto-reconnect + tier gating`
+
+**Acceptance criteria:**
+1. A paid session renders the live feed from the SSE stream; a trial session renders only the EOD top-3; an anon visitor sees locked teasers — all decided server-side.
+2. A no-leak test asserts no numeric value from the paid fixture appears in a trial/anon rendered DOM or hydration payload (B-CMP-3).
+3. On backend drop/error the feed shows a non-blocking reconnecting state and resumes automatically on recovery without a full-page reload; on tier downgrade/trial-expiry mid-session previously-visible paid panels lock immediately.
+
+#### FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend) 🔲 Pending
+
+**Goal:** Build the remaining views over the FE1.2 read endpoints — OI heatmap, VIX/PCR/GEX/max-pain panels, option-chain table — each tier-gated with locked-teaser fallbacks and "coming soon" shells where no backing data exists, fully mobile-responsive and accessible (keyboard nav, ARIA, contrast). Descriptive-only copy throughout (B-AI-1).
+
+**Branch:** `fe1/web-dashboard-views`
+**Files touched:** `web/app/dashboard/heatmap/page.tsx`, `web/app/dashboard/indicators/page.tsx` (VIX/PCR/GEX/max-pain), `web/app/dashboard/option-chain/page.tsx`, `web/components/OIHeatmap.tsx`, `web/components/IndicatorPanel.tsx`, `web/components/OptionChainTable.tsx`, `web/components/ComingSoon.tsx`, `web/app/globals.css` (responsive/a11y tokens), `web/__tests__/views_tier_gate.test.ts`.
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`, `ROADMAP` (FE1 build-complete → FE2 next)
+**Commit template:** `feat(web): dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + tier-aware locked UI + a11y`
+
+**Acceptance criteria:**
+1. Each view renders its data tier-gated server-side; views with no backing endpoint render a "coming soon" shell (never an invented value); locked tiles expose category+symbol only with an ARIA-announced locked state.
+2. All views are responsive at narrow viewports and keyboard/screen-reader operable; contrast meets WCAG AA.
+3. A tier-gate test asserts no restricted numeric leaks to a lower tier across all views (B-CMP-3); the frontend copy check passes (B-AI-1). **FE1 is build-complete when FE1.1–FE1.6 are Done + CI green + docs synced** → FE2 (PDF reports).
+
+#### Later frontend phases (stubs — expand with `/flow-forge` when reached)
 
 | Step | Title | Minimal Spec | Status |
 |---|---|---|:---:|
-| FE1.1 | Web Dashboard | React + Next.js, real-time signal feed, OI heatmap, VIX/PCR dashboard. Authentication via Authentik. Tier-gated views. | 🔲 Pending |
 | FE2.1 | PDF Report Generation | Weekly F&O intelligence PDF report generated from ClickHouse data. Puppeteer/WeasyPrint. Sent to paid subscribers Sunday evening. | 🔲 Pending |
 | FE3.1 | Alert Management UI | Filter management UI (PAID.2 backend), signal history, preference management. | 🔲 Pending |
 

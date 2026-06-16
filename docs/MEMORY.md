@@ -8,12 +8,12 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate UNLOCKED.** P0–P3 + FOUNDER + PAID + TRIAL all built ✅) |
-| Current Step | **FE1.1 — Web Dashboard** — Pending — FIRST frontend step (Next.js + Authentik SSO, real-time signal feed, tier-aware UI). Run via `/flow next`. TRIAL phase complete: TRIAL.1 ✅ PR #56 · TRIAL.2 ✅ PR #57 · TRIAL.3 ✅ PR #58 (main `ed3bbea`). |
+| Current Step | **FE1.1 — API Assembly + Authentik SSO session routes (BFF backend)** — Pending. FE1 forged 2026-06-16 (ADR-0025) into **6 sub-steps** FE1.1–FE1.6: backend glue FE1.1–FE1.2 (FastAPI app assembly, SSE endpoint, tier-gated reads) → frontend FE1.3–FE1.6 (Next.js scaffold, signal feed UI, option-chain/GEX views, tier-aware paywall). Stack: Next.js App Router SSR in `web/`, BFF session routes, SSE `/api/v1/signals/stream`, separate Node/Next.js Gitea CI job. Run via `/flow next`. TRIAL: TRIAL.1 ✅ PR #56 · TRIAL.2 ✅ PR #57 · TRIAL.3 ✅ PR #58 (main `ed3bbea`). |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
 | Open S1/S2 | **None.** PRB-002/004/005/006 all Resolved 2026-06-15 (ADR-0023 — PAID source allowlist: paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 (Kite) CLOSED 2026-06-12. FOUNDER→PAID no longer ToS-blocked. |
-| ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul), ADR-0021 (broker ToS audit), ADR-0023 (PAID source allowlist — clears PRB-002/004/005/006) |
+| ADRs active | ADR-0018 (7-broker, supersedes 0013), ADR-0019 (28 signals, supersedes 0016), ADR-0020 (plan overhaul), ADR-0021 (broker ToS audit), ADR-0023 (PAID source allowlist), ADR-0025 (FE1 frontend stack: Next.js App Router + Authentik BFF + SSE, 2026-06-16) |
 
 ## Key Learnings
 - **L1:** Indian NSE data is accessible free via broker APIs (Zerodha Kite Connect). No redistribution license equivalent. Kite WebSocket provides real-time tick data for any active Zerodha account holder at zero ongoing cost.

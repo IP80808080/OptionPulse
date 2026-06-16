@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### FE1 — Web Dashboard forged (ADR-0025) — frontend stack decided + 6 sub-steps
+
+#### Changed
+- **ADR-0025 — Frontend stack** added (Accepted): **Next.js (App Router) SSR** dashboard under `web/`, **Authentik BFF SSO** (server-side OIDC code+PKCE, token never in the client bundle — B-SEC-1), **SSE** real-time feed (unidirectional, native auto-reconnect, gated on the existing `TierGuard` before serialization), **self-hosted** (OSS-first, no Vercel). Server-side tier gating at the SSR/RSC boundary so lower-tier numeric values never reach the client (B-CMP-3, no CSS-hiding). All frontend-authored copy (UI/SEO/JSON-LD/OG/`llms.txt`) is descriptive-only and CI-gated by a new frontend copy check (B-AI-1).
+- **`docs/PLAYBOOK.md`** — the one-line FE1.1 stub expanded into **6 sub-steps** (one commit each): FE1.1 API assembly + Authentik SSO session routes (BFF backend) · FE1.2 tier-gated read endpoints + SSE stream (backend) · FE1.3 Next.js scaffold + SEO/AEO/GEO + separate Node Gitea CI job · FE1.4 frontend BFF SSO + tier derivation · FE1.5 real-time feed view + SSE client · FE1.6 dashboard views + locked UI + a11y. Current-step pointer → FE1.1.
+- **Scope reality recorded:** `services/api/` ships only **unmounted router factories** — no assembled `FastAPI()` app, no Authentik session routes, no SSE endpoint, no concrete `query_live`/`query_eod` readers. FE1 therefore stands up this API glue (FE1.1–FE1.2) before the Next.js app (FE1.3–FE1.6). The glue is thin read/stream/session plumbing over existing contracts — **no new business logic, no DB migration, no new data source** (B-DATA-1 untouched; ADR-0023 `PAID_CLEARED_SOURCES` still gates what reaches paid).
+
+**Compliance:** B-PLAN-1 satisfied (frontend gate unlocked 2026-06-16 — backend P0→TRIAL build-complete). No hard boundary violation (forge research, `hard_violation: false`). B-CMP-3 (server-side gating), B-AI-1 (frontend copy is a new surface, now CI-gated), B-SEC-1 (BFF, no client-side secrets) wired into the step acceptance criteria. PRB-007 confirmed **Resolved** (PROBLEM_LOG 🟢 2026-06-15) — provenance source-tagging fix landed, so paid PCR/VIX/max-pain views are not blocked.
+
 ### TRIAL.3 — Trial-to-Paid Conversion Analytics — flow.trial_events + daily conversion report + open rates
 
 #### Added

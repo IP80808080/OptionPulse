@@ -67,8 +67,10 @@ You talk to **FLOW**. FLOW checks **BOUNDARIES**, does the work, triggers **CONT
 | PAID | Public Paid Tier launch — Tier 1 routing, billing (Razorpay), 15-min delay gate |
 | TRIAL | Public Free Trial launch — Tier 2 routing, 7-day hard paywall, conversion funnel |
 
-**PART 2 — FRONTEND** (starts only after PAID exit gate):
-FE1 Web Dashboard · FE2 PDF Report Generation · FE3 Alert Management UI
+**PART 2 — FRONTEND** (B-PLAN-1 gate UNLOCKED 2026-06-16; backend P0→TRIAL build-complete):
+FE1 Web Dashboard (Next.js App Router, `web/`, Node toolchain, BFF SSO, SSE signal feed — ADR-0025) · FE2 PDF Report Generation · FE3 Alert Management UI
+
+Frontend CI: `.gitea/workflows/frontend.yml` — `npm ci` → lint → typecheck → `next build` → unit tests. Scoped to `web/`. Runs independently from Python/Rust jobs. Gitea Actions only — never `.github/workflows`.
 
 ## Data sources (jugaad stack — all free)
 
