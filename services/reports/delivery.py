@@ -16,6 +16,8 @@ from __future__ import annotations
 import logging
 from datetime import date, timedelta
 
+from zoneinfo import ZoneInfo
+
 log = logging.getLogger(__name__)
 
 TEMPLATE_ID_WEEKLY_PDF = 13
@@ -159,9 +161,9 @@ class WeeklyReportDelivery:
         APScheduler is lazy-imported inside this method (never at module top)
         so the module imports cleanly in CI images without apscheduler installed.
         """
-        # TODO: implement
-        from zoneinfo import ZoneInfo
-        from apscheduler.triggers.cron import CronTrigger  # lazy import
+        # apscheduler is the only optional (third-party) dep here — lazy-imported so the
+        # module loads in CI images without apscheduler. zoneinfo is stdlib (module top).
+        from apscheduler.triggers.cron import CronTrigger
 
         ist = ZoneInfo("Asia/Kolkata")
         scheduler.add_job(

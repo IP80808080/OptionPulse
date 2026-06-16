@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### FE2.1 — PDF report data layer + WeasyPrint generator (implemented 2026-06-16, ADR-0026)
+
+#### Added
+- **`.gitea/workflows/ci.yml`** — new `lint-reports` job: installs WeasyPrint system libs (Pango/Cairo/GDK + `fonts-dejavu-core`) and `weasyprint>=60`/`jinja2>=3.1`, ruff-checks `services/reports/`, and runs `tests/reports/` so the five FE2.1 acceptance criteria — incl. the real `%PDF` magic-byte assertions (AC1/AC4) — actually execute in CI (locally they `importorskip` when WeasyPrint's native libs are absent).
+
+#### Changed
+- **`services/reports/generator.py`** — promoted from scaffold to implemented: `_query_expiry_analysis` now issues a real `flow.max_pain_history` query (latest snapshot per NIFTY/BANKNIFTY via `argMax`), parsing rows into a per-symbol `max_pain` dict and returning an empty dict for a holiday week (no fabricated values — B-AI-3). Import order corrected (`paid_alert_emailer` before `advice_filter`); `PAID_CLEARED_SOURCES`/`ALLOWED_SIGNAL_TYPES` stay single-sourced via import (B-DATA-1/ADR-0023). Source clearance is inlined into the `flow.events` WHERE clause (internal constants, injection-safe) so the cleared sources are auditable in the emitted SQL and `nse_hidden` never appears.
+- **`templates/pdf/weekly_report.html`** — expiry section finalized: renders a NIFTY/BANKNIFTY max-pain / spot / divergence table (was a placeholder). SEBI disclaimer footer is `position: fixed` → repeats on every PDF page (B-CMP-1). Descriptive-only copy throughout (B-AI-1).
+- **`services/reports/delivery.py`** — lazy-import block in `schedule_weekly()` reordered to satisfy ruff isort now that the `services/reports/` package is linted (no behavior change; FE2.2 logic untouched).
+- **`tests/reports/test_pdf_generator.py`** — the five AC skeletons implemented and asserting; two tests added for the new expiry query (populated parse + holiday-week empty-but-no-raise). Module-level `importorskip("weasyprint")` retained as the skip guard.
+
+**Compliance:** B-AI-1 — `FILTER.is_safe()` on every dynamic narrative block; directive word (`bullish`) → safe fallback, verified. B-AI-3 — empty CH results yield placeholders, never fabricated numbers. B-DATA-1/ADR-0023 — `nse_hidden` excluded from the paid PDF; only `{kite,bhavcopy,nse_bhavcopy}` sourced rows included, verified. B-CMP-3 — generator only assembles + renders; tier gating is FE2.2's `WeeklyReportDelivery` (generator is not wired to any route/cron in this step). B-SEC-1 — no credentials in module; `ch_client` injected. **boundary-guardian: ALLOW (2 conditions: per-page disclaimer ✓, generator unreachable until FE2.2 ✓).** Data-layer logic + HTML render verified locally (ruff clean); PDF byte assertions run in the CI `lint-reports` job.
+
+---
+
 ### FE2 — Weekly F&O Intelligence PDF Report (forged 2026-06-16, ADR-0026)
 
 #### Added
