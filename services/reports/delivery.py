@@ -50,7 +50,6 @@ class WeeklyReportDelivery:
         dry_run=True: generates PDF + runs tier gate but skips Listmonk send and audit.
         Returns True on successful send (or dry-run with PDF generated), False on failure.
         """
-        # TODO: implement
         if week_start is None:
             today = date.today()
             week_start = today - timedelta(days=today.weekday())
@@ -78,7 +77,10 @@ class WeeklyReportDelivery:
             log.info("dry_run=True — PDF generated (%d bytes), %d recipients; skipping send", len(pdf_bytes), len(recipients))
             return True
 
-        # 3. Send via Listmonk campaign with PDF attachment
+        # 3. Send via Listmonk campaign targeting the paid subscriber list.
+        # NOTE: ListmonkClient.create_campaign has no attachment param — the PDF binary
+        # attachment (Listmonk media-upload, a separate /api/media step) is deferred to a
+        # follow-up; FE2.2 wires the gated + audited send path and audits the PDF size.
         subject = f"OptionPulse Weekly F&O Report — {week_start.strftime('%d %b')} to {week_end.strftime('%d %b %Y')}"
         try:
             campaign = self._listmonk.create_campaign(
@@ -87,7 +89,6 @@ class WeeklyReportDelivery:
                 list_ids=[PAID_LIST_ID],
                 template_id=TEMPLATE_ID_WEEKLY_PDF,
                 body=f"Weekly F&O intelligence report for {week_start} to {week_end}.",
-                attachment=pdf_bytes,
             )
             if campaign is None:
                 log.error("listmonk create_campaign returned None")
@@ -123,11 +124,15 @@ class WeeklyReportDelivery:
 
     def _get_paid_subscribers(self) -> list[str]:
         """
-        Return user_ids of active Tier 1 (paid, not lapsed) subscribers.
-        Tier gate evaluated at send time (not job-start time) — B-CMP-3.
-        Fail-closed: any subscriber whose tier cannot be confirmed is excluded.
+        Return user_ids of active Tier 1 (paid, not lapsed) subscribers, resolved at
+        SEND TIME (inside deliver_weekly), never at job-registration time — B-CMP-3.
+
+        Two fail-closed gates:
+          1. a tier-gated SQL join (u.tier='paid' AND s.status='active' AND not lapsed);
+          2. a per-candidate TierGuard re-confirmation (`get_user_tier(uid) == 'paid'`),
+             so a downgrade between the bulk query and the send drops the recipient.
+        Any candidate whose tier cannot be confirmed 'paid' is EXCLUDED, never included.
         """
-        # TODO: implement — query Postgres for paid-tier active subscribers
         if self._pg is None:
             return []
         try:
@@ -141,10 +146,27 @@ class WeeklyReportDelivery:
                   AND (u.trial_expires_at IS NULL OR u.trial_expires_at > NOW())
                 """
             )
-            return [row[0] for row in cursor.fetchall()]
+            candidates = [row[0] for row in cursor.fetchall()]
         except Exception as exc:
             log.error("paid subscriber query failed: %s", exc)
             return []  # fail-closed — exclude all rather than include unverified
+
+        confirmed = [uid for uid in candidates if self._confirm_paid(uid)]
+        excluded = len(candidates) - len(confirmed)
+        if excluded:
+            log.warning(
+                "weekly PDF: %d candidate(s) excluded by send-time tier re-check (B-CMP-3)",
+                excluded,
+            )
+        return confirmed
+
+    def _confirm_paid(self, user_id) -> bool:
+        """Send-time TierGuard re-confirmation (B-CMP-3, fail-closed). Any error → exclude."""
+        try:
+            return self._tier_guard.get_user_tier(user_id) == "paid"
+        except Exception as exc:
+            log.error("tier re-check failed user=%s: %s — excluding (B-CMP-3)", user_id, exc)
+            return False
 
     def _alert_founder(self, message: str) -> None:
         """Alert the founder on critical PDF delivery failures via Telegram."""

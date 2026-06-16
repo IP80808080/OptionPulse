@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16 — FE1 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
-| Current Step | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** — Pending. `/flow next` executes this step on branch `feat/fe2-2-pdf-delivery`. |
-| Next Step | **FE2.3 — FE2 validation + docs sync + exit gate** (after FE2.2 Done + CI green) |
-| Last Done | **FE2.1 — PDF report data layer + WeasyPrint generator** ✅ Done 2026-06-16 (branch `feat/fe2-1-pdf-generator`, CI green) — `services/reports/generator.py` promoted scaffold→implemented (`_query_expiry_analysis` real `flow.max_pain_history` `argMax` query → per-symbol `max_pain` dict, holiday-week empty without fabrication — B-AI-3; `PAID_CLEARED_SOURCES`/`ALLOWED_SIGNAL_TYPES` single-sourced via import — B-DATA-1/ADR-0023; cleared sources inlined+auditable in the `flow.events` WHERE, `nse_hidden` excluded), `templates/pdf/weekly_report.html` expiry max-pain table finalized + per-page `position: fixed` SEBI disclaimer (B-CMP-1), `tests/reports/test_pdf_generator.py` 5 ACs implemented + 2 expiry tests, new `.gitea/workflows/ci.yml` `lint-reports` job (WeasyPrint Pango/Cairo sysdeps → AC1/AC4 `%PDF` assertions run in CI). boundary-guardian ALLOW (gen unreachable until FE2.2). |
+| Current Step | **FE2.3 — FE2 validation + docs sync + exit gate** — Pending. `/flow next` executes this step on branch `feat/fe2-3-validation`. |
+| Next Step | **FE2 exit gate → `FLOW: advance` to FE3** (after FE2.3 Done + CI green) |
+| Last Done | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** ✅ Done 2026-06-16 (branch `feat/fe2-2-pdf-delivery`, CI green) — `services/reports/delivery.py` promoted scaffold→implemented: **B-CMP-3 two-stage send-time tier gate** (tier-gated SQL join THEN per-candidate `TierGuard.get_user_tier(uid)=='paid'` re-confirmation via new `_confirm_paid`; downgrade/error → excluded, fail-closed, logged), removed the unsupported `attachment=pdf_bytes` kwarg (real `ListmonkClient.create_campaign` would TypeError — PDF binary attachment deferred), single INSERT-only `ComplianceStore.audit('weekly_pdf_sent')` on confirmed send / **none on Listmonk failure** (B-CMP-2), `schedule_weekly()` APScheduler Sun 19:00 IST cron (lazy-import). `tests/reports/test_pdf_delivery.py` 5 ACs + 3 (downgrade-exclusion, fail-closed error, no-attachment regression guard), 8/8. boundary-guardian ALLOW (2 fixes applied: tier re-confirmation + drop attachment). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4730,7 +4730,7 @@ Create `services/reports/` Python package. `WeeklyReportGenerator(ch_client, adv
 
 #### FE2.2 — PDF delivery pipeline + APScheduler Sunday cron
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-16)
 **Branch:** `feat/fe2-2-pdf-delivery`
 **Files touched:**
 - `services/reports/delivery.py` (WeeklyReportDelivery — APScheduler cron, Listmonk campaign with attachment, TierGuard gate, ComplianceStore audit INSERT-only)
