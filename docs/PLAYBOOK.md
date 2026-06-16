@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16 — FE1 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
-| Current Step | **FE2.1 — PDF report data layer + WeasyPrint generator skeleton** — Pending. `/flow next` executes this step on branch `feat/fe2-1-pdf-generator`. |
-| Next Step | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** (after FE2.1 Done + CI green) |
-| Last Done | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** ✅ Done 2026-06-16 (PR #64, main d922f67, CI green) — `web/components/IndicatorPanel.tsx` (pure `gatePanel` normalizer: numeric `data` only on `status==="ok"`, locked drops stray numerics, fail-closed to `coming_soon` — B-CMP-3 + B-AI-3; `isPanelEntitled` founder/paid), `OIHeatmap`/`OptionChainTable` (accessible tables, magnitude-only red intensity — not directional, B-AI-1), `ComingSoon` shell, `web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx` (server-rendered, non-entitled → locked WITHOUT fetching → zero client payload), `web/app/globals.css` (a11y/responsive tokens). boundary-guardian ALLOW. vitest 32/32. |
+| Current Step | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** — Pending. `/flow next` executes this step on branch `feat/fe2-2-pdf-delivery`. |
+| Next Step | **FE2.3 — FE2 validation + docs sync + exit gate** (after FE2.2 Done + CI green) |
+| Last Done | **FE2.1 — PDF report data layer + WeasyPrint generator** ✅ Done 2026-06-16 (branch `feat/fe2-1-pdf-generator`, CI green) — `services/reports/generator.py` promoted scaffold→implemented (`_query_expiry_analysis` real `flow.max_pain_history` `argMax` query → per-symbol `max_pain` dict, holiday-week empty without fabrication — B-AI-3; `PAID_CLEARED_SOURCES`/`ALLOWED_SIGNAL_TYPES` single-sourced via import — B-DATA-1/ADR-0023; cleared sources inlined+auditable in the `flow.events` WHERE, `nse_hidden` excluded), `templates/pdf/weekly_report.html` expiry max-pain table finalized + per-page `position: fixed` SEBI disclaimer (B-CMP-1), `tests/reports/test_pdf_generator.py` 5 ACs implemented + 2 expiry tests, new `.gitea/workflows/ci.yml` `lint-reports` job (WeasyPrint Pango/Cairo sysdeps → AC1/AC4 `%PDF` assertions run in CI). boundary-guardian ALLOW (gen unreachable until FE2.2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4705,7 +4705,7 @@ FE2 decomposes into **3 steps** (one commit each):
 
 #### FE2.1 — PDF report data layer + WeasyPrint generator skeleton
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-16)
 **Branch:** `feat/fe2-1-pdf-generator`
 **Files touched:**
 - `services/reports/__init__.py` (new package — empty)

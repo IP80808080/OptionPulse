@@ -20,13 +20,12 @@ import logging
 import pathlib
 from datetime import date, timedelta
 
-from services.enrichment.advice_filter import FILTER
-
 # Single-source PAID_CLEARED_SOURCES and ALLOWED_SIGNAL_TYPES — never duplicate (B-DATA-1)
 from services.delivery.email.paid_alert_emailer import (
     ALLOWED_SIGNAL_TYPES,
     PAID_CLEARED_SOURCES,
 )
+from services.enrichment.advice_filter import FILTER
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +44,6 @@ class WeeklyReportGenerator:
 
     def generate(self, week_start: date | None = None) -> bytes:
         """Return PDF bytes for the week beginning `week_start` (defaults to last Monday)."""
-        # TODO: implement
         if week_start is None:
             today = date.today()
             week_start = today - timedelta(days=today.weekday())
@@ -73,10 +71,13 @@ class WeeklyReportGenerator:
         """
         if self._ch is None:
             return []
+        # Both source values are internal constants imported from paid_alert_emailer
+        # (never caller-supplied), so inlining them is injection-safe and keeps the
+        # WHERE clause auditable — the FE2.1 AC2 test asserts the cleared sources are
+        # visible in the emitted SQL and nse_hidden is not (B-DATA-1 / ADR-0023).
         cleared = ", ".join(f"'{s}'" for s in sorted(PAID_CLEARED_SOURCES))
         allowed = ", ".join(f"'{t}'" for t in sorted(ALLOWED_SIGNAL_TYPES))
         try:
-            # TODO: implement — replace with parameterised query using %(param)s dict
             sql = f"""
                 SELECT
                     toDateTime(ts / 1000) AS event_time,
@@ -134,12 +135,36 @@ class WeeklyReportGenerator:
             return {"fii_net": None, "dii_net": None, "days": 0}
 
     def _query_expiry_analysis(self, week_start: date, week_end: date) -> dict:
-        """Max pain + OI summary from flow.max_pain_history and flow.oi_snapshots."""
+        """
+        Max pain summary per index from flow.max_pain_history for the week.
+        Takes the latest snapshot per (symbol) within the window. Returns an empty
+        max_pain dict when no rows exist (holiday week) — never raises (B-AI-3:
+        only real recorded values, no fabricated fallbacks).
+        """
         if self._ch is None:
             return {"max_pain": {}, "oi_summary": []}
         try:
-            # TODO: implement — query flow.max_pain_history for NIFTY/BANKNIFTY
-            return {"max_pain": {}, "oi_summary": []}
+            sql = f"""
+                SELECT
+                    symbol,
+                    argMax(max_pain_strike, snapshot_time)   AS max_pain_strike,
+                    argMax(spot_price, snapshot_time)        AS spot_price,
+                    argMax(divergence_points, snapshot_time) AS divergence_points
+                FROM flow.max_pain_history
+                WHERE toDate(snapshot_time) BETWEEN '{week_start}' AND '{week_end}'
+                  AND symbol IN ('NIFTY', 'BANKNIFTY')
+                GROUP BY symbol
+                ORDER BY symbol
+            """
+            res = self._ch.query(sql)
+            max_pain = {}
+            for r in res.result_rows:
+                max_pain[str(r[0])] = {
+                    "max_pain_strike": float(r[1]),
+                    "spot_price": float(r[2]),
+                    "divergence_points": float(r[3]),
+                }
+            return {"max_pain": max_pain, "oi_summary": []}
         except Exception as exc:
             log.warning("weekly report expiry query failed: %s", exc)
             return {"max_pain": {}, "oi_summary": []}
@@ -163,9 +188,7 @@ class WeeklyReportGenerator:
         fii_dii: dict,
         expiry: dict,
     ) -> str:
-        """Render Jinja2 template to HTML string."""
-        # TODO: implement — lazy-import jinja2 here (same pattern as weasyprint below)
-        # jinja2 = pytest.importorskip-safe; use lazy import so CI images without jinja2 skip cleanly
+        """Render Jinja2 template to HTML string (jinja2 lazy-imported, same pattern as WeasyPrint)."""
         try:
             from jinja2 import Environment, FileSystemLoader
 
@@ -184,8 +207,7 @@ class WeeklyReportGenerator:
             return f"<html><body><p>Weekly F&amp;O Report — {week_start} to {week_end}</p><p>No data for this period.</p></body></html>"
 
     def _render_pdf(self, html: str) -> bytes:
-        """Render HTML to PDF bytes via WeasyPrint (lazy-imported, ADR-0026)."""
-        # TODO: implement — WeasyPrint lazy-imported to keep module import-safe in CI images
+        """Render HTML to PDF bytes via WeasyPrint (lazy-imported to keep the module import-safe in CI images, ADR-0026)."""
         try:
             from weasyprint import HTML  # type: ignore[import]
 

@@ -151,6 +151,34 @@ jobs:
             echo "auth tests not yet present"
           fi
 
+  lint-reports:
+    name: Lint — reports (ruff) + PDF generator tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WeasyPrint system libs (Pango/Cairo/GDK)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 \
+            libgdk-pixbuf-2.0-0 libffi-dev libcairo2 libharfbuzz0b fonts-dejavu-core
+      - name: Bootstrap pip + ruff + pytest + render deps
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install ruff pytest "jinja2>=3.1" "weasyprint>=60" --quiet --root-user-action=ignore
+      - name: Ruff check
+        run: |
+          if [ -d services/reports ]; then
+            ruff check services/reports/ --select E,F,I --ignore E501
+          fi
+      - name: PDF generator unit tests
+        run: |
+          if [ -d tests/reports ] && find tests/ -name "test_pdf*" | grep -q .; then
+            python3 -m pytest tests/reports/ -q --ignore=tests/ingestion
+          else
+            echo "reports tests not yet present"
+          fi
+
   ingestion-tests:
     name: Ingestion adapter tests (pytest)
     runs-on: ubuntu-latest

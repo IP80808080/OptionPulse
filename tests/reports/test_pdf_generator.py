@@ -15,12 +15,14 @@ from datetime import date
 
 import pytest
 
-# Guard: skip if weasyprint absent (CI images don't have it yet — FE2.1 TODO: add to image)
-# Must be BEFORE importing services.reports (which lazy-imports weasyprint)
-weasyprint = pytest.importorskip("weasyprint")
+from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES
+from services.reports.generator import WeeklyReportGenerator
 
-from services.reports.generator import WeeklyReportGenerator  # noqa: E402
-from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES  # noqa: E402
+# Skip the whole module if WeasyPrint is unavailable. The generator imports fine
+# without it (WeasyPrint is lazy-imported at render time); this guard simply skips
+# the tests that exercise real PDF bytes when the render lib is absent. CI installs
+# weasyprint + Pango/Cairo system libs (see .gitea/workflows/ci.yml lint-reports).
+weasyprint = pytest.importorskip("weasyprint")
 
 
 # ── Fake ClickHouse ──────────────────────────────────────────────────────────
@@ -68,7 +70,6 @@ def test_generate_returns_non_empty_pdf_bytes_when_ch_returns_rows():
     AC1: generate(week_start) returns non-empty bytes starting with %PDF magic bytes
     when ClickHouse mock returns canned signal rows.
     """
-    # TODO: implement
     ch = _FakeCh(signal_rows=[_canned_signal()], fii_rows=[(1500.0, 900.0, 4)])
     gen = WeeklyReportGenerator(ch_client=ch)
     week_start = date(2026, 6, 9)
@@ -85,7 +86,6 @@ def test_nse_hidden_source_events_excluded_from_pdf():
     AC2: Signal events with source='nse_hidden' are excluded; only PAID_CLEARED_SOURCES
     rows appear in the PDF data (B-DATA-1/ADR-0023).
     """
-    # TODO: implement
     cleared_signal = _canned_signal(source="kite", signal_type="OI_SPIKE")
     hidden_signal = _canned_signal(source="nse_hidden", signal_type="PCR_EXTREME")
 
@@ -108,7 +108,6 @@ def test_directive_narrative_replaced_with_safe_fallback(monkeypatch):
     AC3: Dynamic text containing a banned word ('bullish') is replaced with a safe fallback
     and NOT included in the rendered PDF (B-AI-1).
     """
-    # TODO: implement
     directive_row = list(_canned_signal())
     directive_row[5] = "This is bullish momentum."  # inject banned word
     ch = _FakeCh(signal_rows=[tuple(directive_row)])
@@ -130,7 +129,6 @@ def test_empty_ch_results_produce_pdf_with_placeholder_not_exception():
     AC4: Empty ClickHouse results (holiday week) produce PDF bytes with placeholder text,
     not a ZeroDivisionError or IndexError.
     """
-    # TODO: implement
     ch = _FakeCh(signal_rows=[], fii_rows=[], expiry_rows=[])
     gen = WeeklyReportGenerator(ch_client=ch)
 
@@ -146,7 +144,6 @@ def test_paid_cleared_sources_imported_not_duplicated():
     from services.delivery.email.paid_alert_emailer, not duplicated.
     This test reads the source file and asserts no set literal duplicates the constants.
     """
-    # TODO: implement
     src = pathlib.Path(__file__).parents[2] / "services" / "reports" / "generator.py"
     content = src.read_text()
 
@@ -162,3 +159,34 @@ def test_paid_cleared_sources_imported_not_duplicated():
     assert "ALLOWED_SIGNAL_TYPES = {" not in content, (
         "generator.py must not duplicate ALLOWED_SIGNAL_TYPES as a set literal"
     )
+
+
+def test_expiry_query_reads_max_pain_history_and_parses_rows():
+    """
+    Expiry analysis queries flow.max_pain_history (NIFTY/BANKNIFTY) and parses the
+    latest-snapshot rows into a per-symbol max_pain dict (graceful-empty when no rows).
+    """
+    # (symbol, max_pain_strike, spot_price, divergence_points)
+    expiry_rows = [
+        ("BANKNIFTY", 48000.0, 48125.0, 125.0),
+        ("NIFTY", 22500.0, 22480.0, 20.0),
+    ]
+    ch = _FakeCh(expiry_rows=expiry_rows)
+    gen = WeeklyReportGenerator(ch_client=ch)
+
+    expiry = gen._query_expiry_analysis(date(2026, 6, 9), date(2026, 6, 13))
+
+    assert set(expiry["max_pain"]) == {"NIFTY", "BANKNIFTY"}
+    assert expiry["max_pain"]["NIFTY"]["max_pain_strike"] == 22500.0
+    expiry_query = next((q for q in ch.queries if "flow.max_pain_history" in q), None)
+    assert expiry_query is not None, "generator must query flow.max_pain_history"
+
+
+def test_expiry_query_empty_returns_empty_max_pain_not_exception():
+    """Holiday-week expiry mock (no rows) yields an empty max_pain dict, never raises."""
+    ch = _FakeCh(expiry_rows=[])
+    gen = WeeklyReportGenerator(ch_client=ch)
+
+    expiry = gen._query_expiry_analysis(date(2026, 6, 9), date(2026, 6, 13))
+
+    assert expiry["max_pain"] == {}

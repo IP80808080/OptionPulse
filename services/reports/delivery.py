@@ -159,9 +159,8 @@ class WeeklyReportDelivery:
         APScheduler is lazy-imported inside this method (never at module top)
         so the module imports cleanly in CI images without apscheduler installed.
         """
-        # TODO: implement
-        from zoneinfo import ZoneInfo
         from apscheduler.triggers.cron import CronTrigger  # lazy import
+        from zoneinfo import ZoneInfo
 
         ist = ZoneInfo("Asia/Kolkata")
         scheduler.add_job(

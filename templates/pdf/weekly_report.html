@@ -8,7 +8,7 @@
   <meta charset="UTF-8" />
   <title>OptionPulse Weekly F&amp;O Report — {{ week_start }} to {{ week_end }}</title>
   <style>
-    /* TODO: implement — replace with final Swiss/International style tokens */
+    /* Swiss/International: light theme, single red accent (#d32f2f), tabular figures. */
     body {
       font-family: Helvetica, Arial, sans-serif;
       font-size: 11pt;
@@ -164,12 +164,28 @@
     {% endif %}
 
     <!-- Expiry Analysis Section -->
-    <div class="section-title">Expiry Analysis</div>
+    <div class="section-title">Expiry Analysis — Max Pain</div>
     {% if expiry and expiry.max_pain %}
-    <div class="summary-box">
-      {# TODO: implement — render max pain levels for NIFTY/BANKNIFTY expiry #}
-      <p>Max pain data: {{ expiry.max_pain }}</p>
-    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Index</th>
+          <th class="confidence">Max Pain</th>
+          <th class="confidence">Spot (latest)</th>
+          <th class="confidence">Divergence (pts)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sym, mp in expiry.max_pain.items() %}
+        <tr>
+          <td>{{ sym }}</td>
+          <td class="confidence">{{ "%.0f"|format(mp.max_pain_strike) }}</td>
+          <td class="confidence">{{ "%.0f"|format(mp.spot_price) }}</td>
+          <td class="confidence">{{ "%.0f"|format(mp.divergence_points) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
     {% else %}
     <p class="no-data">Expiry analysis data not available for this period.</p>
     {% endif %}
