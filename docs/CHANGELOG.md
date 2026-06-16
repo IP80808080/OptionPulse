@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + tier-aware locked UI + a11y (frontend) — FE1 build-complete
+
+#### Added
+- **`web/components/IndicatorPanel.tsx`** — the shared tier-gate normalizer + scalar panel. Pure **`gatePanel(raw)`** maps a backend `/api/v1/dashboard/*` response (`{status:"ok"|"locked"|"coming_soon",…}`) to a discriminated view whose numeric/array `data` is carried **only** when `status==="ok"`; a `locked` response yields empty `data` (**drops any stray numeric** — defense-in-depth on B-CMP-3), and a missing/garbled/unknown-status (or an `"ok"` with no payload) **fails closed to `coming_soon`** with no value (never fabricated — B-AI-3). `isPanelEntitled(tier)` = founder/paid only (mirrors backend `PANEL_MIN_TIER`); `lockedPanel()` builds a locked view without fetching. The `IndicatorPanel` renders measured values (entitled) / a locked teaser (reuses the FE1.5 `LockedPanel` — category+symbol only) / a `ComingSoon` shell.
+- **`web/components/OIHeatmap.tsx`** + **`web/components/OptionChainTable.tsx`** — render the `strikes` arrays as accessible, horizontally-scrollable tables (`scope`, `<caption>`/`op-sr-only`, `tabular-nums`). The heatmap uses a magnitude-only red-accent intensity shade on the OI column (a descriptive scale, **not** a directional up/down colour, B-AI-1); the OI-change column is a muted signed integer with no directional cue. Locked/coming-soon via the shared gate.
+- **`web/components/ComingSoon.tsx`** — a labelled "no data yet" shell for an entitled view with no backing derived state — never a fabricated value (B-AI-3).
+- **`web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx`** — Server Components (`force-dynamic`). Each resolves tier via `getSession()`; a **non-entitled tier renders LOCKED without fetching** (no restricted numeric ever enters the response or DOM — B-CMP-3), an entitled tier fetches via `bffFetch` (server-side cookie forward, B-SEC-1) and renders measured values or a coming-soon shell. The **entire FE1.6 surface is server-rendered (no `"use client"`)** → a locked tier ships **zero client payload** for these views.
+- **`web/app/globals.css`** — dashboard a11y/responsive tokens: a `:focus-visible` red-accent outline (WCAG 2.4.7 keyboard focus), an `op-sr-only` screen-reader utility, an auto-fit responsive grid + horizontal table-scroll wrapper, `prefers-reduced-motion`, and the Swiss/International light-theme colour/space tokens. Imported by the view pages.
+- **`web/__tests__/views_tier_gate.test.ts`** — (1) **no-leak**: a `locked` response — even one carrying a stray numeric — normalizes to no value across scalar and table panels; the JSON contains none of the entitled numerics (B-CMP-3); (2) **fail-closed**: `coming_soon`/unknown/null/`{}`/`"ok"`-with-no-payload → `coming_soon`, no value (B-AI-3); (3) `isPanelEntitled` founder/paid-only; (4) **B-AI-1**: `assertDescriptive` over every view copy string.
+
+**Compliance:** B-CMP-3 — tier gating at the SSR boundary (no fetch for a lower tier) **and** the `gatePanel` normalizer drops any stray numeric on a locked response; no restricted value reaches a lower tier's DOM/hydration. B-AI-1 — all view copy descriptive-only and CI-asserted; the heatmap colour is magnitude-only, not directional. B-AI-3 — no fabricated values (coming-soon shells). B-SEC-1 — no client token; cookie forwarded server-side. No backend change, no migration, no new data source. **boundary-guardian: ALLOW.** **FE1.1–FE1.6 all Done → FE1 (Web Dashboard) is build-complete; the FE1→FE2 phase transition is the next gate (`FLOW: advance` via phase-gatekeeper).**
+
+**Note:** `globals.css` is imported by the three view pages (Next App Router permits global-CSS imports in pages; `app/layout.tsx` is outside this step's file set). Local pipeline green: ESLint, `tsc --noEmit`, `next build` (`/dashboard/{indicators,heatmap,option-chain}` server-rendered on demand), vitest 32/32 (4 + 10 + 9 + 9 new).
+
 ### FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)
 
 #### Added

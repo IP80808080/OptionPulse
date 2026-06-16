@@ -31,7 +31,7 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **FOUNDER** | Personal Command Center | ✅ Complete (2026-06-15) | Rich CLI terminal, backtest engine, pre-market brief automation, alerts |
 | **PAID** | Public Paid Tier | ✅ Built (2026-06-15) | Pipeline + filters + validation shipped; go-live (paying subs) tracked in LAUNCH_CHECKLIST |
 | **TRIAL** | Free Trial | ✅ Built (2026-06-16) | 7-day onboarding, conversion engine, trial→paid funnel analytics; go-live tracked in LAUNCH_CHECKLIST |
-| **FE1** | Web Dashboard | 🟡 Active (entered 2026-06-16) | Real-time signal visualization in browser — **first frontend phase; B-PLAN-1 unlocked (Part 1 backend build-complete)** |
+| **FE1** | Web Dashboard | 🟢 Build-complete (FE1.1–FE1.6 Done, 2026-06-16) | Real-time signal visualization in browser — **first frontend phase; FE1.1–FE1.6 all shipped & CI green. Awaiting FE1→FE2 `FLOW: advance` (phase-gatekeeper)** |
 | **FE2** | PDF Reports | 🔲 Pending | Weekly automated PDF for paid subscribers |
 | **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface |
 | **P5** | Scale | 🔲 Pending | Break-even (~100 paid subscribers), stable under expiry spikes |
@@ -497,11 +497,12 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 > B-PLAN-1 is immutable: No frontend code, UI component, or web dashboard before backend is complete.
 > **Gate satisfied 2026-06-16:** all Part 1 backend phases (P0→TRIAL) are build-complete (phase-gatekeeper
-> ADVANCE). Frontend work is now permitted. **FE1 — Web Dashboard is the active phase.**
+> ADVANCE). Frontend work is now permitted. **FE1 — Web Dashboard is build-complete (FE1.1–FE1.6 Done,
+> 2026-06-16); the FE1→FE2 transition is the next gate (`FLOW: advance` via phase-gatekeeper).**
 
 | Phase | Name | Exit Gate |
 |---|---|---|
-| **FE1** | Web Dashboard | Next.js + Authentik SSO; real-time signal feed (SSE); option chain viewer with GEX bars; PCR/max pain overlays; tier-aware locked UI; mobile responsive |
+| **FE1** | Web Dashboard | ✅ Build-complete — Next.js + Authentik BFF SSO (FE1.1/FE1.4); tier-gated read endpoints + SSE feed (FE1.2); SSR scaffold + SEO/AEO/GEO + frontend CI (FE1.3); real-time signal feed view + SSE client (FE1.5); dashboard views (OI heatmap, VIX/PCR/GEX/max-pain, option chain) + tier-aware locked UI + a11y (FE1.6). All server-side tier-gated (B-CMP-3), descriptive-only (B-AI-1), no client secrets (B-SEC-1) |
 | **FE2** | PDF Reports | Automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint); sent Sunday evening to paid subscribers; covers week's top signals, expiry analysis, FII/DII summary |
 | **FE3** | Alert Management UI | Filter builder web interface; signal history search; delivery preference management; Telegram account linking; API key management |
 | **P5** | Scale | Break-even (~100 paid subscribers) crossed; stable under weekly expiry volume spikes; TRIAL→PAID conversion > 10%; SLA maintained at scale |
