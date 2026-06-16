@@ -416,6 +416,44 @@ The server sends a `tier_info` frame on connect:
 
 Signal delivery ceases outside NSE trading hours (09:15–15:30 IST). The stream stays connected but idle; a `market_closed` control frame is sent at 15:30.
 
+### Dashboard SSE feed (FE1.2)
+
+The web dashboard's real-time feed uses **Server-Sent Events** (`text/event-stream`), not WebSocket — a unidirectional server→client stream with native browser auto-reconnect (ADR-0025). It is consumed by the BFF over the session cookie; the WebSocket protocol above remains the spec for the programmatic PAID API.
+
+```text
+GET /api/v1/signals/stream      Accept: text/event-stream
+```
+
+Each frame carries the descriptive-only event subset (`id`, `timestamp`, `signal_type`, `symbol`, `confidence`, `tier_min`, `payload`):
+
+```text
+id: sig_01HZX...
+event: signal
+data: {"confidence":82,"id":"sig_01HZX...","signal_type":"OI_SPIKE","symbol":"NIFTY",...}
+```
+
+Every event is gated server-side **before serialisation**: FOUNDER receives all; PAID receives the cleared core subset; TRIAL receives only its EOD top-3 majors; an anon connection is rejected (401). Non-founder tiers see only ToS-cleared sources (ADR-0023 `PAID_CLEARED_SOURCES`). The stream re-resolves tier per event and has a bounded connection TTL — a lapsed PAID or day-7-expired TRIAL stops receiving paid data mid-stream and is forced to reconnect (B-CMP-3 / B-DATA-1). `Last-Event-ID` is supported for resume.
+
+### Dashboard read endpoints (FE1.2)
+
+Tier-gated indicator reads over existing derived state, consumed by the dashboard views:
+
+```text
+GET /api/v1/dashboard/vix
+GET /api/v1/dashboard/pcr/{symbol}
+GET /api/v1/dashboard/gex/{symbol}
+GET /api/v1/dashboard/max-pain/{symbol}
+GET /api/v1/dashboard/oi/{symbol}
+GET /api/v1/dashboard/option-chain/{symbol}
+```
+
+Each returns one of three shapes. An entitled tier (FOUNDER/PAID) gets the numeric panel (`"status": "ok"`); a lower tier gets a locked teaser carrying only a category + symbol label — **no numeric** (`"status": "locked"`, B-CMP-3); a panel with no backing data gets a `"status": "coming_soon"` shell (never a fabricated value, B-AI-3). The numeric is computed only for an entitled tier, so a locked response structurally cannot leak a restricted value.
+
+```json
+{ "panel": "vix", "symbol": "INDIA_VIX", "status": "ok", "vix": 14.27 }
+{ "panel": "vix", "symbol": "INDIA_VIX", "status": "locked", "category": "India VIX" }
+```
+
 ---
 
 ## Object Schemas

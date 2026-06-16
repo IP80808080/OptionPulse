@@ -59,13 +59,34 @@ def create_app(
     return app
 
 
-def build_app() -> FastAPI:
-    """Env-wired production app: Authentik SSO routes + health + locked CORS.
+def _build_valkey():  # pragma: no cover - needs a live Valkey
+    import redis  # lazy: absent from create_app() unit tests / CI image
 
-    FE1.2 extends this with the signal / dashboard / SSE routers once their concrete
-    ClickHouse/Valkey readers exist."""
+    return redis.from_url(
+        os.environ.get("VALKEY_URL", "redis://localhost:6379"), decode_responses=True
+    )
+
+
+def _build_ch_client():  # pragma: no cover - needs a live ClickHouse
+    import clickhouse_connect  # lazy: absent from create_app() unit tests / CI image
+
+    return clickhouse_connect.get_client(
+        host=os.environ.get("CLICKHOUSE_HOST", "localhost"),
+        port=int(os.environ.get("CLICKHOUSE_PORT", "8123")),
+        username=os.environ.get("CLICKHOUSE_USER", "default"),
+        password=os.environ.get("CLICKHOUSE_PASSWORD", ""),
+    )
+
+
+def build_app() -> FastAPI:
+    """Env-wired production app: Authentik SSO routes + tier-gated read endpoints +
+    SSE signal stream + health + locked CORS.
+
+    FE1.2 mounts the signal / dashboard / SSE routers over their concrete
+    ClickHouse/Valkey readers (`services.api.readers`)."""
     import psycopg2  # lazy: not needed for create_app() unit tests
 
+    from services.api import readers
     from services.api.auth.api_keys import APIKeyManager
     from services.api.auth.authentik_client import AuthentikClient
     from services.api.auth.config import AuthConfig
@@ -74,6 +95,9 @@ def build_app() -> FastAPI:
     from services.api.auth.session_user import make_get_session_user
     from services.api.auth.tier_guard import TierGuard
     from services.api.dependencies import make_get_current_user
+    from services.api.routers.dashboard import create_dashboard_router
+    from services.api.routers.signals import create_signals_router
+    from services.api.routers.stream import create_stream_router
 
     cfg = AuthConfig.from_env()
     session_secret = os.environ["SESSION_SECRET"]  # B-SEC-1: required, no default
@@ -86,9 +110,9 @@ def build_app() -> FastAPI:
     authentik = AuthentikClient(cfg)
     session_store = SessionStore(db)
     tier_guard = TierGuard(db)
-    # The dashboard authenticates via the BFF session path; the API-key fallback
-    # (and its Valkey rate-limiter) is wired in FE1.2 alongside the programmatic API.
-    api_key_manager = APIKeyManager(db, None)
+    valkey = _build_valkey()
+    ch_client = _build_ch_client()
+    api_key_manager = APIKeyManager(db, valkey)
     get_session_user = make_get_session_user(session_secret)
     get_current_user = make_get_current_user(api_key_manager, get_session_user)
     auth_router = create_auth_router(
@@ -100,6 +124,17 @@ def build_app() -> FastAPI:
         session_secret=session_secret,
         cookie_secure=cookie_secure,
     )
+    signals_router = create_signals_router(
+        tier_guard,
+        get_current_user,
+        readers.make_query_live(ch_client),
+        readers.make_query_eod(ch_client),
+    )
+    dashboard_router = create_dashboard_router(
+        tier_guard, get_current_user, valkey=valkey, ch_client=ch_client
+    )
+    stream_router = create_stream_router(tier_guard, get_current_user)
     return create_app(
-        [auth_router], cors_origins=parse_origins(os.environ.get("DASHBOARD_ORIGIN"))
+        [auth_router, signals_router, dashboard_router, stream_router],
+        cors_origins=parse_origins(os.environ.get("DASHBOARD_ORIGIN")),
     )
