@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### FE1.3 — Next.js App Router scaffold + SEO/AEO/GEO surface + frontend Gitea CI job
+
+#### Added
+- **`web/` — the first frontend** (Next.js **16** App Router, React 19, TypeScript 5; ADR-0025). `package.json` + `package-lock.json` (pinned), `next.config.mjs` (`reactStrictMode`, no powered-by header), `tsconfig.json` (Next-managed), `eslint.config.mjs`, `web/.gitignore` (artifacts never committed). Reads only the OptionPulse backend over HTTP — never Redpanda/ClickHouse/Valkey directly; no client-side secrets (B-SEC-1).
+- **SSR landing + SEO/AEO/GEO surface** — `app/layout.tsx` (canonical Metadata via `lib/seo.ts` `buildMetadata`, `Organization` JSON-LD, Swiss/International light-theme + single red accent inline per ADR-0025 UI direction — no network font fetch), `app/page.tsx` (server-rendered landing, `WebApplication` JSON-LD), `app/sitemap.ts` (`/sitemap.xml`, `application/xml`), `app/robots.ts` (`/robots.txt`, crawlable public surface, `/dashboard/` + `/api/` disallowed), `public/llms.txt` (descriptive product brief for answer/generative engines). `lib/seo.ts` centralises all marketing copy + JSON-LD builders.
+- **B-AI-1 frontend copy gate** — `lib/advice_copy_check.ts` (`findAdviceViolations`/`assertDescriptive` over a banned directive-token list — bullish/bearish/buy/sell/smart-money/price-target/should/recommend/…; recursive string collection) + `__tests__/advice_copy.test.ts` (vitest: asserts the whole UI/SEO/JSON-LD surface is clean, that the gate catches a planted directive token, and that it does not false-positive on descriptive phrasing). The compliance disclaimer was reworded ("…is investment advice" instead of "…a recommendation") to clear the gate.
+- **`.gitea/workflows/frontend.yml`** — a SEPARATE Node CI job (`npm ci` → ESLint → `tsc --noEmit` → `next build` → vitest), path-filtered to `web/**` + the workflow file, on the `node:20-bullseye` runner. Independent of the Python/Rust `ci.yml` and `advice-filter.yml` jobs. **Gitea Actions only — never `.github/workflows`.**
+
+**Compliance:** B-AI-1 — all UI/SEO/JSON-LD/OG copy is descriptive-only and now CI-gated by the vitest copy check (fails the build on any directive token). B-SEC-1 — no secret in the client bundle; any backend base URL is a public build-time value. B-PLAN-1 — frontend gate already unlocked (backend P0→TRIAL build-complete, 2026-06-16); this is the first permitted frontend commit. No backend change, no migration, no new data source.
+
+**Toolchain note:** the FE1.3 sketch named an `.eslintrc.json`, but eslint-config-next@16 requires ESLint ≥9 (flat config); eslint-config-next ships native flat-config entrypoints (`/core-web-vitals`, `/typescript`), so the lint surface is `web/eslint.config.mjs` (spreading those arrays directly — FlatCompat trips an ESLint-9 circular-validation bug). Added `web/.gitignore` (scaffold hygiene). Full pipeline verified locally on Node 22: lint clean, `tsc` clean, `next build` green (landing prerendered with JSON-LD + OG + canonical; `/sitemap.xml` `application/xml`, `/robots.txt` `text/plain`), vitest 4/4.
+
 ### FE1.2 — Tier-gated read endpoints + SSE signal stream (backend)
 
 #### Added

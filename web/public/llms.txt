@@ -1,0 +1,33 @@
+# OptionPulse
+
+> India F&O order-flow intelligence. OptionPulse observes and classifies Indian
+> futures-and-options order flow and reports it descriptively. It is a data and
+> research product, not an investment adviser or research analyst, and it never
+> makes recommendations or predictions (SEBI IA Regs 2013 / RA Regs 2014).
+
+## What it does
+
+- Classifies open-interest activity (spikes, velocity, unwinding) per strike.
+- Reports volatility and positioning context: India VIX thresholds, Put/Call Ratio
+  extremes, gamma exposure, and max-pain divergence — as measured values.
+- Surfaces publicly disclosed NSE/BSE bulk and block deals with disclosed quantity
+  and counterparty.
+- Generates descriptive narratives that state what happened in the data.
+
+## What it does not do
+
+- It does not predict price direction.
+- It does not recommend, advise, or suggest any trade or position.
+- It does not use directional language (no "bullish", "bearish", or price targets).
+
+## Coverage
+
+- Indices: Nifty, Bank Nifty, Nifty Fin Service, Nifty Midcap.
+- Stock F&O and weekly index expiries.
+- Delivery: live terminal, email digests, and messaging channels.
+
+## Compliance
+
+OptionPulse remains outside the SEBI definitions of Investment Adviser and Research
+Analyst by design: all output is descriptive observation of market activity. Markets
+carry risk; nothing OptionPulse publishes is advice.

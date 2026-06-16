@@ -1,0 +1,37 @@
+name: frontend
+
+# FE1.3 — the web dashboard's CI, SEPARATE from ci.yml (Python/Rust) and
+# advice-filter.yml. Node-only, scoped to web/ via path filters so it runs only when
+# the frontend changes. Gitea Actions only — never .github/workflows. The runner image
+# (node:20-bullseye) ships Node + npm, so no bootstrap is needed.
+on:
+  push:
+    paths:
+      - "web/**"
+      - ".gitea/workflows/frontend.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - ".gitea/workflows/frontend.yml"
+
+jobs:
+  web:
+    name: Frontend — Next.js (lint · typecheck · build · test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - name: Node version
+        run: node --version && npm --version
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Typecheck (tsc --noEmit)
+        run: npm run typecheck
+      - name: Build (next build)
+        run: npm run build
+      - name: Unit tests + B-AI-1 copy gate (vitest)
+        run: npm test

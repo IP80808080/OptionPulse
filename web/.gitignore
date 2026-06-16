@@ -1,0 +1,10 @@
+# Next.js / Node build artifacts — never committed
+/node_modules
+/.next
+/out
+/build
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.env*.local
+.DS_Store
