@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.2 — Tier-gated read endpoints + SSE signal stream (backend)** — 🔲 Pending. FE1.1 ✅ Done 2026-06-16 (PR #59, main `bd71c4f`, CI 13/13 green) — FastAPI app assembly + Authentik OIDC+PKCE BFF session routes (`/auth/login·callback·logout·me`) + signed-cookie `get_session_user`. FE1.2 adds concrete `query_live`/`query_eod` readers, the tier-gated SSE `/api/v1/signals/stream`, and the OI/VIX/PCR/GEX/max-pain/option-chain read endpoints. Run via `/flow next`. |
-| Next Step | **FE1.3 — Next.js scaffold + SEO/AEO/GEO + frontend CI job** (after FE1.2; first FRONTEND step — applies the Swiss/International, light-theme, red-accent UI direction) |
-| Last Done | **FE1.1 — API Assembly + Authentik SSO session routes (BFF backend)** ✅ Done 2026-06-16 (PR #59, main `bd71c4f`, CI 13/13 green) |
+| Current Step | **FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend)** — 🔲 Pending. **First FRONTEND step** — creates the Next.js (App Router, TypeScript) app under `web/`, the SEO/AEO/GEO surface (SSR landing, JSON-LD, OG, sitemap/robots/llms.txt), the descriptive-only frontend copy gate (B-AI-1), and a **separate** Node `.gitea/workflows/frontend.yml` CI job (NOT `.github`, independent of the Python/Rust jobs). Applies the Swiss/International, light-theme, red-accent UI direction. Run via `/flow next`. |
+| Next Step | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** (after FE1.3) |
+| Last Done | **FE1.2 — Tier-gated read endpoints + SSE signal stream (backend)** ✅ Done 2026-06-16 (PR #60, main `59a89a3`, CI 13/13 green) — `services/api/readers.py` (defensive Valkey/CH readers + pure no-leak tier-gating core), `routers/dashboard.py` (`/api/v1/dashboard/{vix,pcr,gex,max-pain,oi,option-chain}`), `routers/stream.py` (SSE `/api/v1/signals/stream`), `app.py` mounts them. B-CMP-3 gate-before-serialize, B-DATA-1 `PAID_CLEARED_SOURCES`, no migration. |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4623,7 +4623,7 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 3. `get_session_user` resolves the cookie to a `CurrentUser` (`user_id` = Authentik `sub`, TEXT) and fails closed (401) on a missing/invalid session; tier is derived server-side via `TierGuard`, never from a client-supplied value (B-CMP-3).
 4. Router/route tests pass under `pytest.importorskip("fastapi")` (FE1 backend follows the existing CI image constraint); ruff clean.
 
-#### FE1.2 — Tier-gated read endpoints + SSE signal stream (backend) 🔲 Pending
+#### FE1.2 — Tier-gated read endpoints + SSE signal stream (backend) ✅ Done (2026-06-16, PR #60)
 
 **Goal:** Give the dashboard real data to read: concrete `query_live`/`query_eod` readers, a tier-gated SSE `GET /api/v1/signals/stream` (text/event-stream) consuming `flow.enriched`, and read endpoints for OI-heatmap/VIX/PCR/GEX/max-pain/option-chain over **existing derived state** (Valkey `live:vix`/`gex:total:*`/`gex:prev:*`, ClickHouse `flow.enriched`/`flow.oi_snapshots`, scraper `max_pain`). Every payload is filtered through `TierGuard.can_access_signal` **before serialization** — no numeric value for a tier not entitled (B-CMP-3). Views with no backing data ship as "coming soon" 204/empty shells.
 
