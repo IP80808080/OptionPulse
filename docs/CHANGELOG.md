@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE1.1 — API assembly + Authentik SSO session routes (BFF backend)
+
+#### Added
+- `services/api/app.py` — `create_app(routers, *, cors_origins, …)` assembles the runnable FastAPI server the dashboard calls: mounts pre-built routers, locks CORS to an **explicit** dashboard-origin allowlist (fails closed with `ValueError` on `*` or an empty list — B-SEC-1), adds `/healthz`. `build_app()` wires the env-configured production app (Authentik SSO routes + health + CORS); the signal/dashboard/SSE routers come in FE1.2 once their concrete readers exist. `parse_origins()` splits `DASHBOARD_ORIGIN`.
+- `services/api/auth/routes.py` — `create_auth_router(...)`: the **OIDC Authorization-Code + PKCE** BFF flow — `GET /auth/login` (CSRF `state` + S256 PKCE challenge, short-lived signed `op_oauth` flow cookie) → `GET /auth/callback` (state verify, server-side code exchange with the PKCE verifier, userinfo, `SessionStore.upsert_user`, signed `op_session` cookie) → `POST /auth/logout` → `GET /auth/me` (principal + **server-derived** tier via `TierGuard`). The client_secret, tokens, and PKCE verifier never reach the browser (B-SEC-1); tier is never trusted from a claim (B-CMP-3).
+- `services/api/auth/session_user.py` — pure-stdlib HMAC-SHA256 session signing (`sign_session`/`verify_session`, generic `sign_blob`/`verify_blob` with optional `iat` TTL) + `SessionUser` principal + `make_get_session_user` (a SOFT dependency returning `SessionUser|None`, binding the cookie via `Cookie(alias=…)` so it resolves under `from __future__ import annotations`). No web dependency at module top → the signing primitives unit-test in the auth CI image.
+- `services/api/auth/authentik_client.py` — `authorization_url`/`exchange_code` gain **backward-compatible optional PKCE params** (`code_challenge`/`code_verifier`); omitting them preserves the existing confidential-client flow (existing `tests/test_auth.py` stays green).
+- `tests/api/test_auth_session_signing.py` (7, **CI-run** under `-k auth`) — sign/verify roundtrip, tamper/forgery rejection, wrong-secret rejection, malformed-token handling, TTL expiry, blob field preservation, empty-secret raises. `tests/api/test_app_assembly.py` (5) + `tests/api/test_auth_routes.py` (6) — fastapi-guarded (`importorskip`, verified 11/11 in a venv): `/healthz`, router mounting, CORS allowlist + wildcard/empty fail-closed, login redirect + PKCE cookie, callback exchange + user upsert + session cookie, forged-state → 400, `/me` server-derived tier, logout, and signed-session → principal resolution.
+
+**Compliance:** B-SEC-1 — `SESSION_SECRET`/client_secret/DB DSN from env (no defaults for the secret); tokens + PKCE verifier server-side only; session cookie is `httpOnly`/`Secure`/`SameSite=lax`; CORS never `*`. B-CMP-3 — `/auth/me` and every gated route derive tier server-side via `TierGuard` (fail-closed), never from a client value or Authentik claim. B-AI-1 — no narrative/market copy on this surface. No DB migration; no new data source (B-DATA-1 untouched).
+
+**CI note:** `services/api/__init__.py` is left EMPTY on purpose — importing `app` there would pull fastapi into every `import services.api` and break the fastapi-less `-k` jobs. `lint-auth` ruffs `services/api/auth/` + runs `pytest -k auth` (the pure signing tests run; the fastapi modules `importorskip`-skip; `test_auth.py` PKCE-compat passes — verified by a fastapi-less run: 34 passed, 3 skipped). `lint-billing` ruffs `services/api/` (clean) + `-k billing` (collect-and-skip clean). No psycopg2/fastapi needed in either image.
+
 ### FE1 — Web Dashboard forged (ADR-0025) — frontend stack decided + 6 sub-steps
 
 #### Changed
