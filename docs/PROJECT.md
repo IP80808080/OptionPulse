@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 2 — Frontend · **Current Phase:** FE2 — PDF Reports (entered 2026-06-16; FE1 exit gate passed — phase-gatekeeper ADVANCE)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 2 — Frontend · **Current Phase:** FE3 — Alert Management UI (entered 2026-06-16; FE2 exit gate passed — phase-gatekeeper ADVANCE)
 
 ## Goal
 
@@ -38,14 +38,14 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 2 Frontend — Phase FE2 — PDF Reports (entered 2026-06-16; FE1 exit gate passed under ADR-0024
+Part 2 Frontend — Phase FE3 — Alert Management UI (entered 2026-06-16; FE2 exit gate passed under ADR-0024
 build-complete, phase-gatekeeper ADVANCE). **Part 1 Backend (P0→TRIAL) is build-complete**. **FE1 (Web Dashboard)
-is build-complete** — FE1.1–FE1.6 all Done (PRs #59–#64), CI green: API assembly + BFF SSO, tier-gated read
-endpoints + SSE stream, Next.js scaffold + frontend CI, Authentik SSO frontend, real-time signal feed + SSE
-client, dashboard views (OI heatmap, VIX/PCR/GEX/max-pain, option chain) + locked tier UI + a11y. Now building
-FE2 — automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint) for paid subscribers. Current step: FE2.1
-(expand with `/flow-forge` on entry). See [FLOW.md](./FLOW.md) for the current position and
-[PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
+and FE2 (PDF Reports) are build-complete.** FE2 (PRs #65–#67, CI green): weekly F&O intelligence PDF via WeasyPrint
+(ADR-0026) — descriptive-only (B-AI-1), source-cleared (B-DATA-1), Sunday 19:00 IST cron to send-time-confirmed
+paid subscribers (B-CMP-3), INSERT-only audit (B-CMP-2); PDF binary attachment to Listmonk deferred. Now building
+FE3 — web UI for filter + delivery-preference management (TIER 1 subscribers configure their own filters over the
+PAID.2 backend) + signal-history search. Current step: FE3.1 (expand with `/flow-forge` on entry). See
+[FLOW.md](./FLOW.md) for the current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria
 

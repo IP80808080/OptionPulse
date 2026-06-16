@@ -4,7 +4,7 @@
 
 > The canonical phase map. You advance when each phase exit gate is met, not when the calendar says so.
 > **The founder is the primary product.** Public subscribers are the revenue engine that funds the founder's system.
-> Version: `0.2.0` · Iteration: `ITER-002` · Phase: `FE2`
+> Version: `0.2.0` · Iteration: `ITER-002` · Phase: `FE3`
 
 </div>
 
@@ -33,7 +33,7 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **TRIAL** | Free Trial | ✅ Built (2026-06-16) | 7-day onboarding, conversion engine, trial→paid funnel analytics; go-live tracked in LAUNCH_CHECKLIST |
 | **FE1** | Web Dashboard | ✅ Built (2026-06-16) | FE1.1–FE1.6 all Done (PRs #59–#64, CI green) — API + BFF SSO, SSE feed, Next.js dashboard, tier-locked UI, a11y |
 | **FE2** | PDF Reports | ✅ Built (2026-06-16) | Weekly F&O intelligence PDF (WeasyPrint, ADR-0026) — FE2.1 generator (PR #65) + FE2.2 delivery/Sunday-19:00-IST cron (PR #66) + FE2.3 e2e validation, all Done, CI green. Descriptive-only (B-AI-1), source-cleared (B-DATA-1), send-time paid gating (B-CMP-3), INSERT-only audit (B-CMP-2). PDF binary attachment to Listmonk deferred |
-| **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface — **next phase; enter via `FLOW: advance` (phase-gatekeeper verifies the FE2 exit gate)** |
+| **FE3** | Alert Management UI | 🔵 In Progress (entered 2026-06-16) | Filter management web interface — FE2 exit gate passed (phase-gatekeeper ADVANCE). Filter builder over the PAID.2 backend, signal-history search, delivery-preference management for TIER 1 subscribers. FE3.1 Pending (expand with `/flow-forge`) |
 | **P5** | Scale | 🔲 Pending | Break-even (~100 paid subscribers), stable under expiry spikes |
 
 **Hard sequencing rule:** P0 → P1 → P2 → P3 → FOUNDER → PAID → TRIAL → FE1 → FE2 → FE3 → P5. No phase skipping. Backend complete before any frontend.
@@ -497,14 +497,14 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 > B-PLAN-1 is immutable: No frontend code, UI component, or web dashboard before backend is complete.
 > **Gate satisfied 2026-06-16:** all Part 1 backend phases (P0→TRIAL) are build-complete (phase-gatekeeper
-> ADVANCE). Frontend work is now permitted. **FE1 — Web Dashboard is build-complete (FE1.1–FE1.6 Done,
-> 2026-06-16); FE1 exit gate passed (phase-gatekeeper ADVANCE 2026-06-16) — now in FE2 — PDF Reports.**
+> ADVANCE). Frontend work is now permitted. **FE1 — Web Dashboard and FE2 — PDF Reports are both
+> build-complete (2026-06-16); FE2 exit gate passed (phase-gatekeeper ADVANCE 2026-06-16) — now in FE3 — Alert Management UI.**
 
 | Phase | Name | Exit Gate |
 |---|---|---|
 | **FE1** | Web Dashboard | ✅ Built (2026-06-16) — Next.js + Authentik BFF SSO (FE1.1/FE1.4); tier-gated read endpoints + SSE feed (FE1.2); SSR scaffold + SEO/AEO/GEO + frontend CI (FE1.3); real-time signal feed view + SSE client (FE1.5); dashboard views (OI heatmap, VIX/PCR/GEX/max-pain, option chain) + tier-aware locked UI + a11y (FE1.6). All server-side tier-gated (B-CMP-3), descriptive-only (B-AI-1), no client secrets (B-SEC-1) |
 | **FE2** | PDF Reports | ✅ Built (2026-06-16) — Weekly F&O intelligence PDF (WeasyPrint, ADR-0026); Sunday 19:00 IST cron to send-time-confirmed paid subscribers; covers week's top order-flow detections, expiry max-pain, FII/DII summary. FE2.1–FE2.3 Done; descriptive-only + source-cleared + tier-gated + INSERT-only audit. PDF binary attachment to Listmonk deferred |
-| **FE3** | Alert Management UI | Filter builder web interface; signal history search; delivery preference management; Telegram account linking; API key management |
+| **FE3** | Alert Management UI | 🔵 In Progress (entered 2026-06-16) — Filter builder web interface; signal history search; delivery preference management; Telegram account linking; API key management. Final Part 2 frontend phase → Scale (P5) |
 | **P5** | Scale | Break-even (~100 paid subscribers) crossed; stable under weekly expiry volume spikes; TRIAL→PAID conversion > 10%; SLA maintained at scale |
 
 ---
