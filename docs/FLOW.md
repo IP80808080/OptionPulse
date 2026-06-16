@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `TRIAL — Public Free Trial` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `FE1 — Web Dashboard` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **TRIAL — Public Free Trial** (entered 2026-06-15; PAID exit gate passed under ADR-0024 build-complete — phase-gatekeeper ADVANCE) |
+| Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16; TRIAL exit gate passed under ADR-0024 build-complete — phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | TRIAL.2 — Conversion Engine (Trial → Paid) — Pending — branch `trial/trial2-conversion`. TRIAL.1 ✅ Done 2026-06-15 (PR #56, main `d9486b0`, CI 13/13 green). |
-| Next Gate | TRIAL built (ADR-0024): trial onboarding + conversion engine + analytics built & tested; 7-day DB hard gate enforced. Then Part 1 backend complete → frontend (FE1) unlocks (B-PLAN-1). |
+| Current Step | FE1.1 — Web Dashboard — Pending. TRIAL phase complete: TRIAL.1 ✅ (PR #56) · TRIAL.2 ✅ (PR #57) · TRIAL.3 ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green). |
+| Next Gate | FE1 built: web dashboard (Next.js + Authentik SSO, real-time signal feed, tier-aware UI) built & tested → FE2 (PDF reports). First-ever frontend phase (B-PLAN-1 unlocked). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

@@ -30,8 +30,8 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **P3** | Delivery & Billing | ✅ Complete (2026-06-14) | 3-tier routing, Razorpay, API keys, complete pipeline |
 | **FOUNDER** | Personal Command Center | ✅ Complete (2026-06-15) | Rich CLI terminal, backtest engine, pre-market brief automation, alerts |
 | **PAID** | Public Paid Tier | ✅ Built (2026-06-15) | Pipeline + filters + validation shipped; go-live (paying subs) tracked in LAUNCH_CHECKLIST |
-| **TRIAL** | Free Trial | 🟡 Active (entered 2026-06-15) | 7-day onboarding, conversion engine, analytics |
-| **FE1** | Web Dashboard | 🔲 Pending | Real-time signal visualization in browser |
+| **TRIAL** | Free Trial | ✅ Built (2026-06-16) | 7-day onboarding, conversion engine, trial→paid funnel analytics; go-live tracked in LAUNCH_CHECKLIST |
+| **FE1** | Web Dashboard | 🟡 Active (entered 2026-06-16) | Real-time signal visualization in browser — **first frontend phase; B-PLAN-1 unlocked (Part 1 backend build-complete)** |
 | **FE2** | PDF Reports | 🔲 Pending | Weekly automated PDF for paid subscribers |
 | **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface |
 | **P5** | Scale | 🔲 Pending | Break-even (~100 paid subscribers), stable under expiry spikes |
@@ -465,7 +465,7 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 ---
 
-### TRIAL — Free Trial Launch (7-Day Hard Gate) 🟡 Current (entered 2026-06-15)
+### TRIAL — Free Trial Launch (7-Day Hard Gate) ✅ Built (2026-06-16)
 
 **Objective:** Open public free trial. Conversion funnel validated. First organic trial→paid conversion measured.
 
@@ -493,9 +493,11 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 
 ---
 
-## Part 2 — Frontend (starts ONLY after TRIAL exit gate confirmed)
+## Part 2 — Frontend (UNLOCKED 2026-06-16 — TRIAL exit gate confirmed, Part 1 backend build-complete) 🟡 Active
 
 > B-PLAN-1 is immutable: No frontend code, UI component, or web dashboard before backend is complete.
+> **Gate satisfied 2026-06-16:** all Part 1 backend phases (P0→TRIAL) are build-complete (phase-gatekeeper
+> ADVANCE). Frontend work is now permitted. **FE1 — Web Dashboard is the active phase.**
 
 | Phase | Name | Exit Gate |
 |---|---|---|

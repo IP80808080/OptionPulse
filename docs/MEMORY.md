@@ -7,8 +7,8 @@
 ## Current State Snapshot
 | Field | Value |
 |---|---|
-| Phase | TRIAL — Public Free Trial (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER + PAID all built ✅) |
-| Current Step | **TRIAL phase BUILD-COMPLETE — at the TRIAL exit gate; Part 1 backend (P0→TRIAL) build-complete.** Next move is a phase boundary: `FLOW: advance` (phase-gatekeeper) into **FE1 — Web Dashboard** (Part 2 Frontend; B-PLAN-1 unlocks under ADR-0024 build-complete gate). NOT `/flow next`. TRIAL.3 ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green) — `TrialFunnelAnalytics` + `flow.trial_events` MergeTree migration (003, `user_id String` not spec's UInt64, TTL 365d; migration-reviewer ALLOW risk-LOW), daily funnel/conversion report → founder Telegram 19:00 IST, `FILTER.is_safe`. TRIAL.1 PR #56 · TRIAL.2 PR #57. |
+| Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate UNLOCKED.** P0–P3 + FOUNDER + PAID + TRIAL all built ✅) |
+| Current Step | **FE1.1 — Web Dashboard** — Pending — FIRST frontend step (Next.js + Authentik SSO, real-time signal feed, tier-aware UI). Run via `/flow next`. TRIAL phase complete: TRIAL.1 ✅ PR #56 · TRIAL.2 ✅ PR #57 · TRIAL.3 ✅ PR #58 (main `ed3bbea`). |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
