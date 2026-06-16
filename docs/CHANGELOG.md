@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE1.4 — Authentik BFF SSO + server-side tier derivation (frontend)
+
+#### Added
+- **BFF auth route handlers** — `web/app/(auth)/login/route.ts`, `callback/route.ts`, `logout/route.ts`: thin server-side proxies that drive the FE1.1 backend `/auth/login` · `/auth/callback` · `/auth/logout`. Each forwards the inbound cookie, follows the backend response with `redirect: "manual"`, and re-emits the backend `Set-Cookie` **first-party** so the OIDC flow cookie (`op_oauth`, CSRF state + PKCE verifier) and the session cookie (`op_session`) are first-party to the dashboard origin. The code exchange, tokens, and PKCE verifier never reach the browser — only opaque httpOnly cookies do (B-SEC-1). `/callback` re-routes a backend 4xx (bad/expired state) to `/login` without leaking the backend error body; `/logout` is POST-only.
+- **`web/lib/api.ts`** — server-only BFF proxy layer. `API_BASE` from the **server-only** `OP_API_BASE` env var (deliberately NOT `NEXT_PUBLIC_*`, so it never enters `__NEXT_DATA__` or the client bundle — B-SEC-1). `bffFetch` forwards the httpOnly session cookie to the backend on the OUTBOUND request only; `applySetCookies`/`forwardCookieHeader` carry cookies first-party. `next/headers` is imported dynamically so the module stays edge- and unit-test-safe (no static Next-runtime import).
+- **`web/lib/session.ts`** — server-side tier resolver. `getSession()`/`resolveSessionFromToken()` forward the session cookie to the FE1.1 `/auth/me`, which returns the DB-derived tier via the backend `TierGuard`. **Fails closed to `anon`** on a missing cookie, any non-200 response, a JSON parse error, a network throw, or an unrecognised tier value. `normalizeTier` whitelists only `founder`/`paid`/`trial` — every other value collapses to `anon`, never an elevated tier (B-CMP-3). The pure resolver takes an injectable `fetch`/`apiBase` so it is unit-testable without a Next request context.
+- **`web/middleware.ts`** — guards `/dashboard/*`: presence-checks the `op_session` cookie and redirects to `/login?next=…` if absent. Documented as a UX convenience gate only — NOT the tier authority; every gated page re-derives tier server-side via `getSession()` and treats that as authoritative. The public SEO surface (`/`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`) is unmatched, so anon visitors still get the full server-rendered SEO surface with no 401 blank.
+- **`web/__tests__/session_tier.test.ts`** — 10 vitest cases: `normalizeTier` whitelist (founder/paid/trial pass; `anon`/`admin`/`superuser`/`PAID`/empty/null/number → `anon`); `resolveSessionFromToken` no-token → anon without calling the backend, 200 → paid/trial, userId omitted → null, 401/403/500 → anon, unrecognised tier → anon, non-JSON body → anon, fetch throw → anon; and an assertion that the session cookie is forwarded **only** to the backend `/auth/me` (B-SEC-1).
+
+**Compliance:** B-SEC-1 — no token/secret/backend-credential in the client bundle; the session cookie is forwarded server-side only. B-CMP-3 — tier is derived server-side and fails closed to the most-restrictive view on any missing/malformed claim, mirroring the backend `TierGuard`. B-AI-1 — no user-facing copy added (the descriptive-only copy gate is unchanged). B-PLAN-1 — frontend gate already unlocked (backend P0→TRIAL build-complete). No backend change, no migration, no new data source. **boundary-guardian: ALLOW (unconditional).**
+
+**Toolchain note:** Next 16 emits a deprecation warning preferring a `proxy.ts` filename over `middleware.ts`; `middleware.ts` (the PLAYBOOK-documented filename) still builds green and is retained. Full pipeline verified locally on Node 22: ESLint clean, `tsc --noEmit` clean, `next build` green (`/login` · `/callback` · `/logout` server-rendered on demand; middleware compiled), vitest 14/14 (4 existing + 10 new).
+
 ### FE1.3 — Next.js App Router scaffold + SEO/AEO/GEO surface + frontend Gitea CI job
 
 #### Added
