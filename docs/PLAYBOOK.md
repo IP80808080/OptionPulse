@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **TRIAL — Public Free Trial** (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE) |
-| Current Step | **TRIAL.3 — Trial-to-Paid Conversion Analytics** — Pending — branch `trial/trial3-analytics` |
-| Next Step | **Part 1 backend COMPLETE after TRIAL.3 → `FLOW: advance` into FE1** (Part 2 Frontend; B-PLAN-1 unlocks under ADR-0024 build-complete gate — phase boundary, never auto-skip) |
-| Last Done | **TRIAL.2 — Conversion Engine (Trial → Paid)** ✅ Done 2026-06-16 (PR #57, main `dc2b24f`, CI 13/13 green) |
+| Current Step | **TRIAL phase BUILD-COMPLETE — at the TRIAL exit gate.** All TRIAL steps (1/2/3) Done. **Part 1 — Backend is now build-complete (P0→TRIAL).** Next move is a **phase boundary**: `FLOW: advance` runs the phase-gatekeeper to cross into **FE1 — Web Dashboard** (Part 2 Frontend; B-PLAN-1 unlocks under the ADR-0024 build-complete gate). NOT a `/flow next` step — never auto-skip a phase boundary. |
+| Next Step | **FE1.1 — Web Dashboard** (Part 2 Frontend) — after `FLOW: advance` passes the phase-gatekeeper exit gate |
+| Last Done | **TRIAL.3 — Trial-to-Paid Conversion Analytics** ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4524,7 +4524,7 @@ ConversionEngine:
 
 ---
 
-#### TRIAL.3 — Trial-to-Paid Conversion Analytics
+#### TRIAL.3 — Trial-to-Paid Conversion Analytics ✅ Done (2026-06-16)
 
 **Goal:** Instrument the complete trial funnel in ClickHouse's `flow.trial_events` table, produce a daily funnel report (signups → opens → day-7 → upgraded), and establish the baseline metrics needed to optimize toward the 8-12% conversion target.
 

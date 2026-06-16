@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Phase | TRIAL — Public Free Trial (entered 2026-06-15 — PAID exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE; P0–P3 + FOUNDER + PAID all built ✅) |
-| Current Step | TRIAL.3 — Trial-to-Paid Conversion Analytics — Pending — branch `trial/trial3-analytics`. TRIAL.2 ✅ Done 2026-06-16 (PR #57, main `dc2b24f`, CI 13/13 green) — `ConversionEngine`: day-7 hard gate (schema-safe `trial_expires_at` expiry, NOT `tier='trial_expired'`; TierGuard derives that state), FOMO delegates to TRIAL.1 no-leak teaser (dropped spec's `confidence%` as B-CMP-3 leak), Razorpay upgrade URLs/CTA, all bodies `FILTER.is_safe`. After TRIAL.3 → Part 1 backend COMPLETE → `FLOW: advance` into FE1 (B-PLAN-1). TRIAL.1 PR #56. |
+| Current Step | **TRIAL phase BUILD-COMPLETE — at the TRIAL exit gate; Part 1 backend (P0→TRIAL) build-complete.** Next move is a phase boundary: `FLOW: advance` (phase-gatekeeper) into **FE1 — Web Dashboard** (Part 2 Frontend; B-PLAN-1 unlocks under ADR-0024 build-complete gate). NOT `/flow next`. TRIAL.3 ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green) — `TrialFunnelAnalytics` + `flow.trial_events` MergeTree migration (003, `user_id String` not spec's UInt64, TTL 365d; migration-reviewer ALLOW risk-LOW), daily funnel/conversion report → founder Telegram 19:00 IST, `FILTER.is_safe`. TRIAL.1 PR #56 · TRIAL.2 PR #57. |
 | Version | 0.2.0 |
 | Iteration | ITER-002 |
 | Plan | ADR-0020 (god-tier overhaul, 2026-06-05) |
