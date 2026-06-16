@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE3 — Alert Management UI forged (2026-06-17, ADR-0027) — 4 steps scaffolded
+
+#### Added
+- **`docs/DECISIONS.md`** — **ADR-0027** (Accepted): BFF-proxied authenticated mutation pattern for subscriber-owned state. FE3 is the first frontend surface with browser-originated **writes**; all mutations flow through Next.js BFF route handlers that re-derive tier server-side and proxy to FastAPI via `bffFetch` (cookie server-side only, B-SEC-1). FastAPI stays authoritative for tier gating (`require_tier('paid')`), owner-scoping (`user_id` from the verified session, `WHERE id AND user_id` — IDOR closed at the backend), and allowlist validation. Builds on ADR-0025, does not supersede it. No DB migration.
+- **`docs/PLAYBOOK.md`** — FE3 phase section + **4 step definitions** (FE3.1 backend filter-router mount + owner-scoped `PUT` edit · FE3.2 filter builder UI + BFF mutation routes · FE3.3 signal-history browse view · FE3.4 delivery-preferences read-only + nav + FE3 validation/exit-gate), replacing the single FE3.1 stub row. Current Position advanced to the concrete FE3.1.
+
+#### Notes (research-surfaced, drive the steps)
+- The PAID.2 filter API (`services/api/routers/filters.py`) has POST/GET/DELETE (owner-scoped, `require_tier('paid')`) but **no edit** and is **not mounted** in `build_app()` — FE3.1 adds the owner-scoped `PUT` and wires the router. No migration (`user_filters` exists, migration 003; in-place column UPDATE, no `updated_at`).
+- Signal-history "search" has no backend params (`/signals/live?limit`, `/signals/eod` only) → FE3.3 scopes controls to the **entitled fetched window**. Delivery preferences have **no backing store** → FE3.4 surfaces them **read-only** (the 20/day cap).
+- Compliance: boundary research returned **no hard violations**. B-CMP-3 (SSR tier gate before any fetch + backend owner-scoping/IDOR), B-AI-1 (`advice_copy_check` over all FE3 copy + dynamic-narrative screening), B-SEC-1 (cookie/`OP_API_BASE` server-side only), B-CMP-2 untouched (`user_filters` is subscriber config, not a compliance table). Do not touch the legacy `billing/filter_store.py` (divergent schema).
+
+---
+
 ### FE2.3 — FE2 validation e2e + docs sync — FE2 build-complete (2026-06-16, ADR-0026)
 
 #### Added

@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE2.1–FE2.3 all Done, CI green, docs synced) |
-| Current Step | **FE3.1 — Alert Management UI** — Pending. Expand the FE3 step catalog with `/flow-forge` on entry, then `/flow next`. (FE2 — PDF Reports build-complete: FE2.1 PR #65 · FE2.2 PR #66 · FE2.3 PR #67.) |
-| Next Step | **FE3 exit gate → Scale (P5)** (after the FE3 steps are Done + CI green) — FE3 is the final Part 2 frontend phase. |
+| Current Step | **FE3.1 — Backend: mount filters router + owner-scoped edit endpoint** — Pending. `/flow next` executes this step on branch `feat/fe3-1-filter-api`. (FE3 forged 2026-06-17 — ADR-0027, 4 steps FE3.1–FE3.4.) |
+| Next Step | **FE3.2 — Filter builder UI (web/) + BFF mutation routes** (after FE3.1 Done + CI green). |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4776,11 +4776,100 @@ Write `tests/e2e/test_fe2_pdf_e2e.py`: (1) end-to-end test using fake CH, fake L
 
 ---
 
-#### Later frontend phases (stubs — expand with `/flow-forge` when reached)
+### FE3 — Alert Management UI (current phase — entered 2026-06-16 after FE2 exit gate passed; forged 2026-06-17)
 
-| Step | Title | Minimal Spec | Status |
-|---|---|---|:---:|
-| FE3.1 | Alert Management UI | Filter management UI (PAID.2 backend), signal history, preference management. | 🔲 Pending |
+> **ADR-0027 (Accepted 2026-06-17):** FE3 is the first frontend surface with browser-originated **mutation** of subscriber-owned state. All writes flow through Next.js BFF route handlers that re-derive tier server-side and proxy to FastAPI via `bffFetch` (cookie server-side only, B-SEC-1); the FastAPI endpoints stay authoritative for tier gating (`require_tier('paid')`), owner-scoping (`user_id` from the verified session, `WHERE id AND user_id` — IDOR closed at the backend), and allowlist validation (paid universe + `ALLOWED_SIGNAL_TYPES`). Builds on ADR-0025 (frontend stack), does not supersede it. No DB migration (`user_filters` exists, migration 003). Trial/anon get a locked teaser rendered **before any fetch** (B-CMP-3); all copy passes `web/lib/advice_copy_check.ts` (B-AI-1).
+
+FE3 decomposes into **4 steps** (one commit each). The PAID.2 filter API (`services/api/routers/filters.py`) has POST/GET/DELETE but **no edit** and is **not mounted** in `build_app()` — FE3.1 fixes both. Signal-history "search" has no backend params (`/signals/live?limit`, `/signals/eod` only) → FE3.3 scopes it to client-free controls over the entitled window. Delivery preferences have no backing store → FE3.4 surfaces them **read-only**.
+
+#### FE3.1 — Backend: mount filters router + owner-scoped edit endpoint
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe3-1-filter-api`
+**Files touched:**
+- `services/api/routers/filters.py` (add `PUT /{filter_id}` — owner-scoped edit; reuse the create() validators)
+- `services/api/app.py` (mount `create_filters_router(db, tier_guard, get_current_user)` in `build_app()` — currently unmounted)
+- `tests/api/test_filters_router.py` (add edit happy-path + cross-user-isolation + invalid-instrument/invalid-signal rejection)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `DECISIONS` (ADR-0027 referenced)
+**Commit template:** `feat(api): FE3.1 mount filters router + owner-scoped PUT edit endpoint`
+
+**Work:**
+Add `PUT /api/v1/filters/{filter_id}` to `create_filters_router` under `require_tier('paid')`: re-validate `instruments` against the paid universe, `signal_types` against `ALLOWED_SIGNAL_TYPES` (imported from `paid_alert_emailer`, never duplicated), `min_confidence` 60–100, and the active-filter/instrument caps exactly as `create()` does; run an owner-scoped `UPDATE … WHERE id = %s AND user_id = %s` (the verified session `user_id`, never client-supplied), returning 404 on no rowcount and 400 on validation failure. Wire `create_filters_router` into `build_app()` (it is currently never mounted). No migration — edit existing `user_filters` columns in place (no `updated_at`). Reuse the existing owner-scoping + validation; do not touch the legacy `billing/filter_store.py`.
+
+**Acceptance criteria:**
+1. `PUT /api/v1/filters/{id}` updates the caller's own filter (200) and a non-owned / unknown id returns 404 — owner-scoped `WHERE id AND user_id`, never a client-supplied user_id (B-CMP-3 / IDOR).
+2. An edit with an out-of-universe instrument or a founder-only `signal_type` (e.g. `GEX_FLIP`) is rejected (400), reusing the create() validators (no privilege escalation via edit).
+3. A `trial`/`anon` principal calling `PUT` is rejected by `require_tier('paid')` (403).
+4. The `filters` router is mounted in `build_app()` — `GET/POST/PUT/DELETE /api/v1/filters` are reachable (a route-table assertion or TestClient 200/404, not 404-not-found).
+5. `tests/api/test_filters_router.py` passes in the `-k` CI job that collects it (sync TestClient, `pytest.importorskip("fastapi")`).
+
+#### FE3.2 — Filter builder UI (web/) + BFF mutation routes
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe3-2-filter-builder`
+**Files touched:**
+- `web/app/dashboard/filters/page.tsx` (SSR `force-dynamic`; `getSession()` gate — paid/founder fetch `GET /api/v1/filters` via `bffFetch`; trial/anon → `LockedPanel`, no fetch)
+- `web/app/api/filters/route.ts` (BFF route handler: GET list, POST create — proxy via `bffFetch`, forward cookie)
+- `web/app/api/filters/[id]/route.ts` (BFF route handler: PUT edit, DELETE — owner-scoped via backend)
+- `web/components/FilterBuilder.tsx` (`'use client'` form — instruments/signal_types multiselect from the paid subset, min_confidence slider 60–100, create/edit/delete)
+- `web/components/FilterList.tsx` (render the user's `is_active` filters with edit/delete affordances)
+- `web/__tests__/filters_tier_gate.test.ts` · `web/__tests__/filter_builder.test.ts`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): FE3.2 filter builder UI + BFF mutation routes (tier-gated, owner-scoped)`
+
+**Work:**
+Build the filter-management surface mirroring the FE1 `dashboard/feed/page.tsx` SSR gate: a paid/founder session lists + mutates its own filters; trial/anon render `LockedPanel` **without fetching** (no filter data in the DOM/`__NEXT_DATA__` — B-CMP-3). The client form posts to **same-origin BFF route handlers** (`web/app/api/filters/*`) which call `bffFetch` server-side (cookie/`OP_API_BASE` never in the client bundle — B-SEC-1). Re-validate instruments/`signal_types` against the paid subset client-side before submit (the picker offers only the paid `ALLOWED_SIGNAL_TYPES`, never founder-only). Surface the backend 400 (5-filter cap) / 404 (non-owned) inline without losing form state. All copy descriptive-only, asserted via `advice_copy_check`.
+
+**Acceptance criteria:**
+1. Paid/founder SSR renders the live builder; trial/anon render the locked teaser and the rendered HTML / hydration JSON carry **no** filter data (B-CMP-3, no-leak test).
+2. Create → POST, edit → PUT, delete → DELETE round-trip through the BFF route handlers; the 6th active filter surfaces the backend 400 and a non-owned delete surfaces 404 — without losing form state.
+3. The `signal_type` / instrument pickers offer only the paid subset; a founder-only signal name never appears in a paid user's selectable set.
+4. No `OP_API_BASE` / token / cookie appears in any client component or `__NEXT_DATA__` (B-SEC-1).
+5. `web/__tests__/*` (relative imports, vitest) pass incl. an `assertDescriptive` copy test (B-AI-1); frontend CI green.
+
+#### FE3.3 — Signal-history browse view (web/)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe3-3-signal-history`
+**Files touched:**
+- `web/app/dashboard/history/page.tsx` (SSR tier-gated over the FE1.2 read endpoints — `/api/v1/signals/live` paid/founder, `/signals/eod` trial)
+- `web/components/SignalHistory.tsx` (client-free instrument / signal_type / date controls over the **entitled window**; descriptive rows only)
+- `web/__tests__/history_no_leak.test.ts`
+**Docs triggered:** `CHANGELOG`
+**Commit template:** `feat(web): FE3.3 signal-history browse view (tier-gated, descriptive-only)`
+
+**Work:**
+Browse/filter the entitled signal window: paid/founder read `/signals/live`, trial reads `/signals/eod`, anon → locked. The controls narrow **only within** what `TierGuard` already serialized for that tier (no client-side filter can surface a value the backend withheld). Rows show descriptive fields (`signal_type`/`symbol`/`confidence`/`payload`) — any narrative field is screened through `advice_copy_check` defense-in-depth before render, never blindly shown. No backend search params exist, so the controls operate over the fetched window only (documented; a server-side history query is a future backend addition).
+
+**Acceptance criteria:**
+1. Paid/founder see the live window, trial sees EOD-only, anon → locked — a lower tier's response/DOM never carries a paid signal value (B-CMP-3, no-leak test).
+2. Instrument/signal_type/date controls narrow only within the entitled fetched set (a hidden value cannot be revealed client-side).
+3. A narrative field containing a directive token is screened/substituted so the rendered output passes `advice_copy_check` (B-AI-1).
+4. Backend down / non-200 / malformed JSON → a safe empty/error shell (no crash, no directive copy), matching the FE1 `gatePanel(null)` degrade pattern.
+5. `web/__tests__/history_no_leak.test.ts` + copy assertions pass; frontend CI green.
+
+#### FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe3-4-prefs-validation`
+**Files touched:**
+- `web/app/dashboard/preferences/page.tsx` (read-only email/Telegram channel state + daily-cap visibility, SSR tier-gated)
+- `web/components/DeliveryPreferences.tsx` (read-only display; toggles disabled — no dead write path, no prefs backend exists)
+- `web/app/dashboard/layout.tsx` (dashboard nav linking filters / history / preferences)
+- `web/__tests__/preferences_copy.test.ts`
+- `docs/CHANGELOG.md` · `docs/ARCHITECTURE.md` · `docs/ROADMAP.md` · `docs/FLOW.md` · `docs/PLAYBOOK.md` · `docs/MEMORY.md`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `ROADMAP`, `FLOW`, `PLAYBOOK`, `MEMORY`
+**Commit template:** `feat(web): FE3.4 delivery-preferences view + nav + FE3 validation — FE3 build-complete`
+
+**Work:**
+Surface delivery preferences **read-only** for paid/founder: email/Telegram channel state and the paid emailer's daily cap (`MAX_EMAILS_PER_DAY_PER_SUBSCRIBER = 20`) shown as a value, toggles disabled (no write backend — a writable-prefs store is out of FE3 scope, ADR-0027). Add the dashboard nav (`layout.tsx`) linking the three FE3 surfaces. Assert all FE3 copy descriptive-only. Sync the docs the CONTROLLER matrix names; verify `make doctor` / INV-1..INV-12 green. **FE3 is build-complete when FE3.1–FE3.4 are Done + frontend CI green + docs synced + no open S1/S2** → `FLOW: advance` (phase-gatekeeper) to **Scale (P5)** — the final Part 2 frontend phase.
+
+**Acceptance criteria:**
+1. Paid/founder see read-only channel state + the daily-cap value (matching the backend constant); trial/anon → locked teaser.
+2. Preference toggles are disabled/read-only — no client write path to a non-existent backend (no dead 404 path).
+3. Dashboard nav links filters / history / preferences; each route remains independently SSR tier-gated.
+4. `web/__tests__/preferences_copy.test.ts` + the FE3 copy battery pass `assertDescriptive` (B-AI-1); frontend CI green.
+5. `make doctor` returns INV-1..INV-12 green after docs sync; no open S1/S2 for FE3 → ready for `FLOW: advance` to Scale (P5).
 
 ---
 

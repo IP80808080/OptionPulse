@@ -608,3 +608,36 @@ Reasoning for each option:
 **References:** ADR-0023 (PAID_CLEARED_SOURCES gate on all paid deliverables); ADR-0022 (advice-filter on all AI narrative copy in the PDF); ADR-0025 (OSS-first, no Vercel, self-hosted philosophy); B-AI-1, B-CMP-2, B-CMP-3, B-DATA-1, B-SEC-1; `services/reports/generator.py`; `services/reports/delivery.py`; `templates/pdf/weekly_report.html`; `docs/PLAYBOOK.md` FE2.1–FE2.3
 
 **Status:** Accepted
+
+---
+
+## ADR-0027 — BFF-proxied authenticated mutation pattern for subscriber-owned state (FE3 alert management)
+**Date:** 2026-06-17
+**Deciders:** Founder
+
+**Context:** FE3 (Alert Management UI) is the first frontend surface that lets the **browser mutate persisted subscriber records** — a Tier 1 (paid) subscriber creates / edits / deletes their **own** alert filters (`user_filters`) and views delivery preferences. FE1 (read dashboard) and FE2 (outbound PDF email) were both read-only / outbound; ADR-0025 (the governing frontend-stack ADR — Next.js App Router SSR + Authentik BFF SSO + server-side tier re-derivation + `bffFetch` cookie-forwarding + the `advice_copy_check` copy gate) fits FE3's stack, rendering, SSO, and gating **unchanged**, but its decision item #4 explicitly scoped only **read / stream / session** endpoints — it never authorized browser-originated **writes**. A 4-analyst research pass surfaced the backend reality: the PAID.2 filter API (`services/api/routers/filters.py`) exposes `POST` (create) / `GET` (list) / `DELETE` (soft, owner-scoped) under `require_tier('paid')` — but has **no edit (PUT/PATCH)** endpoint and is **not mounted** in `services/api/app.py` `build_app()`. New browser writes through the BFF are a significant decision with a security/compliance surface (CSRF, owner-scoping, no client-trusted tier on writes) that ADR-0025 does not address — exactly as ADR-0026 added a narrow engine ADR on top of ADR-0025 for FE2. This is a **narrow companion** to ADR-0025, not a supersession.
+
+**Decision:** Subscriber-state mutations flow **exclusively through Next.js server route handlers (the BFF)** that re-derive tier server-side via `getSession()`/`TierGuard` and proxy to FastAPI carrying the server-held session identity (httpOnly `op_session` cookie via `bffFetch` — never a client-held token, B-SEC-1). The **FastAPI** endpoints remain authoritative for:
+1. **Tier gating** — `require_tier('paid')` (paid/founder only; trial/anon → 403, never a client-supplied tier).
+2. **Owner-scoping (IDOR defense)** — the target `user_id` is taken from the **verified session subject server-side, never from a client-supplied field**; every mutation carries the existing `WHERE id = %s AND user_id = %s` predicate (404 on no rowcount).
+3. **Input validation** — instruments re-validated against the paid universe and `signal_types` against the paid `ALLOWED_SIGNAL_TYPES` allowlist (reuse, not duplicate, the PAID.2 validators), so an edit cannot smuggle in a founder-only signal or out-of-universe instrument.
+
+The one missing backend endpoint — **`PUT /api/v1/filters/{id}`** (owner-scoped edit, mirroring the existing create/delete guards) — is added in FE3, and the `filters` router is **mounted** in `build_app()`. Delivery-preference **writes are out of scope** for FE3 (no backing store exists) — preferences are surfaced **read-only**; a future writable-prefs surface follows this same owner-scoped, tier-gated, allowlist-validated pattern. All mutating BFF routes use SameSite cookies; trial/anon never reach a client mutation component (SSR gate short-circuits to the locked teaser **before** any fetch or hydration — B-CMP-3). All static and dynamic copy passes `web/lib/advice_copy_check.ts` (B-AI-1). No new auth, no new data source, no broker work, no append-only-table writes from the UI (B-CMP-2 untouched — `user_filters` is subscriber-owned config, not a compliance table).
+
+**Options considered:**
+1. Stretch ADR-0025 to cover mutation implicitly, no new ADR — **rejected**: leaves the write-path security model (CSRF, server-only owner-scoping, no client-trusted tier) undocumented and un-auditable.
+2. A narrow mutation-pattern ADR on top of ADR-0025 — **chosen**.
+3. Let the browser call FastAPI mutation endpoints directly (skip the BFF for writes) — **rejected**: breaks B-SEC-1 (needs a client-held token) and the single server-side tier-derivation guarantee of ADR-0025.
+4. A separate mutation microservice — **rejected**: disproportionate; the endpoints are thin owner-scoped CRUD over the existing `user_filters` table and belong in `services/api` beside the PAID.2 router.
+
+**Consequences:**
+✅ FE3 reuses the FE1 BFF wholesale — no new auth, no client secret, OP_API_BASE stays server-only.
+✅ The edit endpoint inherits the exact owner-scoping + tier-gate + allowlist-validation already proven on create/delete; IDOR is closed at the backend, not the UI.
+✅ No DB migration — `user_filters` (migration 003: `id, user_id, filter_name, instruments[], signal_types[], min_confidence, min_notional, is_index_only, is_active, created_at`) is edited in place (no `updated_at` column ⇒ no DDL).
+⚠️ The `filters` router was never mounted in `build_app()` — FE3.1 must wire it in or every filter endpoint 404s with no obvious cause.
+⚠️ A legacy `services/api/billing/filter_store.py` (JSONB `config` blob over the pre-003 schema) is a **separate** code path — FE3 must drive only the structured `routers/filters.py`; do not bind both to `user_filters`.
+⚠️ Signal-history "search" has no backend params (`/signals/live?limit`, `/signals/eod` only) — FE3 scopes history to client-free controls over the **entitled window**, not a server-side query; a richer history search is a future backend addition.
+
+**References:** ADR-0025 (governing frontend stack — this builds on it, does not supersede); ADR-0024 (build-complete exit gate); ADR-0023 (PAID source allowlist gating what signal-history data reaches paid); ADR-0011 / B-PLAN-1 (frontend-last, gate unlocked 2026-06-16); B-CMP-3, B-AI-1, B-SEC-1, B-CMP-2; `services/api/routers/filters.py`; `services/api/app.py`; `web/lib/api.ts`; `web/lib/session.ts`; `docs/PLAYBOOK.md` FE3.1–FE3.4
+
+**Status:** Accepted

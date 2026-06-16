@@ -163,6 +163,8 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | 2026-06-13 | ITER-002 | P2 — Enrichment & AI closed; P3 — Delivery & Billing entered (phase-gatekeeper ADVANCE, PR #42 merged, main b6f3366); FLOW, PLAYBOOK, PROJECT, ROADMAP, MEMORY updated | ✅ green |
 | 2026-06-16 | ITER-002 | FE1 — Web Dashboard phase entered (phase-gatekeeper ADVANCE, commit 57fd708); `/flow-forge` expanded FE1 into 6 sub-steps FE1.1–FE1.6 (ADR-0025 Accepted — Next.js App Router SSR + Authentik BFF + SSE); DECISIONS, PLAYBOOK, CHANGELOG, ARCHITECTURE, MEMORY, CONTROLLER updated | ✅ green |
 | 2026-06-16 | ITER-002 | FE1.3 — `web/` Next.js 16 scaffold + SEO/AEO/GEO surface (SSR landing, JSON-LD, sitemap/robots/llms.txt) + B-AI-1 frontend copy gate (vitest) + the separate Node CI job `.gitea/workflows/frontend.yml` (path-filtered to `web/**`, independent of ci.yml — registered here). FE1.1/FE1.2 backend glue done; FE1.3 is the first FRONTEND step. CHANGELOG, ARCHITECTURE, CLAUDE.md, GLOSSARY (JSON-LD), CONTROLLER, MEMORY updated | ✅ green |
+| 2026-06-16 | ITER-002 | FE2 — PDF Reports build-complete (FE2.1 #65 + FE2.2 #66 + FE2.3 #67, WeasyPrint ADR-0026) → FE2→FE3 phase ADVANCE (phase-gatekeeper, PR #68, main ce96b64); FLOW, PROJECT, ROADMAP, PLAYBOOK, MEMORY updated | ✅ green |
+| 2026-06-17 | ITER-002 | FE3 — Alert Management UI forged: `/flow-forge` expanded the FE3.1 stub into 4 steps FE3.1–FE3.4 (ADR-0027 Accepted — BFF-proxied authenticated mutation pattern over subscriber-owned `user_filters`, builds on ADR-0025); DECISIONS, PLAYBOOK, CHANGELOG, ARCHITECTURE, CONTROLLER, MEMORY updated. No DB migration | ✅ green |
 
 ---
 
