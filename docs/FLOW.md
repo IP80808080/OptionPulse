@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `FE2 — PDF Reports` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `FE3 — Alert Management UI` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16; FE1 exit gate passed — phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
+| Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed, phase-gatekeeper ADVANCE [gate verified directly: FE2.1–FE2.3 merged PRs #65–#67, CI green, docs synced, no open S1/S2]. FE2 PDF Reports build-complete) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | **FE2 — PDF Reports build-complete (2026-06-16).** FE2.1 generator ✅ (PR #65) · FE2.2 delivery + Sunday 19:00 IST cron ✅ (PR #66) · FE2.3 e2e validation ✅ (all Done, CI green, docs synced). Pointer sits at the **FE2 exit gate** — crossing to FE3 is a phase boundary: `FLOW: advance` (phase-gatekeeper), not `/flow next`. |
-| Next Gate | **FE2 exit gate → FE3 (Alert Management UI).** FE2 is build-complete (weekly F&O intelligence PDF via WeasyPrint, Sunday 19:00 IST cron to paid subscribers, descriptive-only + source-cleared + tier-gated + audited). Run `FLOW: advance` to enter FE3. |
+| Current Step | **FE3.1 — Alert Management UI — Pending.** FE2 — PDF Reports build-complete (FE2.1 PR #65 · FE2.2 PR #66 · FE2.3 PR #67, all Done, CI green). Expand FE3 steps with `/flow-forge` on entry, then `/flow next`. |
+| Next Gate | FE3 built: web UI for filter + delivery-preference management (TIER 1 subscribers configure their own filters over the PAID.2 backend); signal-history search. FE3 is the final Part 2 frontend phase → Scale (P5). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |
