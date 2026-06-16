@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** — 🔲 Pending. Builds the remaining views over the FE1.2 read endpoints — OI heatmap, VIX/PCR/GEX/max-pain panels, option-chain table — each tier-gated with locked-teaser fallbacks and "coming soon" shells where no backing data exists, fully mobile-responsive and accessible (keyboard nav, ARIA, contrast). Descriptive-only copy throughout (B-AI-1). **Final FE1 step → FE1 build-complete.** Run via `/flow next`. |
-| Next Step | **FE2.1 — PDF Report Generation** (FE2 phase, after FE1 build-complete) |
-| Last Done | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** ✅ Done 2026-06-16 (PR #63, CI green) — `web/lib/sse.ts` `openSignalStream` (EventSource wrapper, exponential-backoff reconnect, non-blocking status, `Last-Event-ID` resume, same-origin cookie via `withCredentials` — no client token, B-SEC-1), `web/app/dashboard/feed/page.tsx` server-side tier-gated render (fetches live ONLY for paid/founder, EOD for trial, nothing for anon — no paid numeric in a lower tier's DOM/hydration, B-CMP-3), `web/components/{SignalFeed,LockedPanel,ConnectionStatus}.tsx` (pure `selectFeedForTier` no-leak gate; locked teaser = category+symbol only; ARIA degraded state). boundary-guardian ALLOW. vitest 23/23 (incl. no-leak + SSE reconnect + B-AI-1 copy). |
+| Current Step | **FE1 EXIT GATE → FE2 — PDF Reports.** FE1 (Web Dashboard) is **build-complete** — FE1.1–FE1.6 all Done, CI green, docs synced. Crossing into **FE2** is a PHASE boundary → run **`FLOW: advance`** (phase-gatekeeper verifies the FE1 exit gate), **NOT `/flow next`** (never auto-skip a phase boundary). |
+| Next Step | **FE2.1 — PDF Report Generation** (FE2 phase — expand with `/flow-forge` on entry) |
+| Last Done | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** ✅ Done 2026-06-16 (PR #64, CI green) — `web/components/IndicatorPanel.tsx` (pure `gatePanel` normalizer: numeric `data` only on `status==="ok"`, locked drops stray numerics, fail-closed to `coming_soon` — B-CMP-3 + B-AI-3; `isPanelEntitled` founder/paid), `OIHeatmap`/`OptionChainTable` (accessible tables, magnitude-only red intensity — not directional, B-AI-1), `ComingSoon` shell, `web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx` (server-rendered, non-entitled → locked WITHOUT fetching → zero client payload), `web/app/globals.css` (a11y/responsive tokens). boundary-guardian ALLOW. vitest 32/32. |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4681,7 +4681,7 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 2. A no-leak test asserts no numeric value from the paid fixture appears in a trial/anon rendered DOM or hydration payload (B-CMP-3).
 3. On backend drop/error the feed shows a non-blocking reconnecting state and resumes automatically on recovery without a full-page reload; on tier downgrade/trial-expiry mid-session previously-visible paid panels lock immediately.
 
-#### FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend) 🔲 Pending
+#### FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend) ✅ Done (2026-06-16, PR #64) — FE1 build-complete
 
 **Goal:** Build the remaining views over the FE1.2 read endpoints — OI heatmap, VIX/PCR/GEX/max-pain panels, option-chain table — each tier-gated with locked-teaser fallbacks and "coming soon" shells where no backing data exists, fully mobile-responsive and accessible (keyboard nav, ARIA, contrast). Descriptive-only copy throughout (B-AI-1).
 

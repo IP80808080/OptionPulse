@@ -1,0 +1,144 @@
+/*
+ * Dashboard global tokens — FE1.6.
+ *
+ * Responsive + accessibility baseline for the dashboard views (Swiss/International light
+ * theme, single red accent per ADR-0025). Imported by the dashboard view pages. Keeps copy
+ * and layout descriptive/objective (B-AI-1 is about copy, not styling).
+ */
+
+:root {
+  --op-accent: #e4002b; /* the single foreground accent */
+  --op-ink: #111111;
+  --op-muted: #555555;
+  --op-faint: #777777;
+  --op-line: #e5e5e5;
+  --op-ground: #ffffff;
+  --op-ground-2: #fafafa;
+  --op-warn: #946200;
+  --op-space: 24px;
+  --op-radius: 4px;
+  --op-font: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --op-mono: "SFMono-Regular", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.op-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px var(--op-space);
+  color: var(--op-ink);
+  font-family: var(--op-font);
+}
+
+.op-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--op-accent);
+}
+
+.op-h1 {
+  margin: 8px 0 24px;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+/* Responsive auto-fit grid — collapses to a single column on narrow viewports. */
+.op-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--op-space);
+}
+
+.op-card {
+  border: 1px solid var(--op-line);
+  border-radius: var(--op-radius);
+  padding: 20px;
+  background: var(--op-ground);
+}
+
+/* Scrollable table wrapper so wide tables stay usable on small screens. */
+.op-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.op-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.op-table caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.op-table th,
+.op-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--op-line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.op-table th:first-child,
+.op-table td:first-child {
+  text-align: left;
+}
+
+.op-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--op-ground-2);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--op-muted);
+}
+
+/* Visible keyboard focus for every interactive/scrollable element (WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+}
+
+/* Screen-reader-only utility. */
+.op-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .op-page {
+    padding: 32px 16px;
+  }
+  .op-h1 {
+    font-size: 26px;
+  }
+}
