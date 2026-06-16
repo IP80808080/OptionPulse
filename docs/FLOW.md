@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `FE1 — Web Dashboard` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `FE2 — PDF Reports` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16; TRIAL exit gate passed under ADR-0024 build-complete — phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
+| Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16; FE1 exit gate passed — phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | FE1.1 — Web Dashboard — Pending. TRIAL phase complete: TRIAL.1 ✅ (PR #56) · TRIAL.2 ✅ (PR #57) · TRIAL.3 ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green). |
-| Next Gate | FE1 built: web dashboard (Next.js + Authentik SSO, real-time signal feed, tier-aware UI) built & tested → FE2 (PDF reports). First-ever frontend phase (B-PLAN-1 unlocked). |
+| Current Step | FE2.1 — PDF Report Generation — Pending. FE1 complete: FE1.1 ✅ (PR #59) · FE1.2 ✅ (PR #60) · FE1.3 ✅ (PR #61) · FE1.4 ✅ (PR #62) · FE1.5 ✅ (PR #63) · FE1.6 ✅ (PR #64, main d922f67, CI green). Expand FE2 steps with `/flow-forge` on entry. |
+| Next Gate | FE2 built: automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint) sent Sunday evening to paid subscribers → FE3 (Alert Management UI). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

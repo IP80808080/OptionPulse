@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 2 — Frontend · **Current Phase:** FE1 — Web Dashboard (entered 2026-06-16; Part 1 Backend P0→TRIAL build-complete)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 2 — Frontend · **Current Phase:** FE2 — PDF Reports (entered 2026-06-16; FE1 exit gate passed — phase-gatekeeper ADVANCE)
 
 ## Goal
 
@@ -38,17 +38,14 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 2 Frontend — Phase FE1 — Web Dashboard (entered 2026-06-16; TRIAL exit gate passed under ADR-0024
-build-complete, phase-gatekeeper ADVANCE). **Part 1 Backend (P0→TRIAL) is build-complete** — P0, P1, P2,
-P3, FOUNDER, PAID and TRIAL all built: 3-tier alert routing, Razorpay billing, Listmonk email engine,
-subscriber gating (TierGuard), API-key auth, the founder god-mode CLI, the public paid tier (15-min-delayed
-filtered pipeline, custom filter builder, launch-validation e2e), and the free trial (7-day onboarding,
-conversion engine, trial→paid funnel analytics). Per ADR-0024, phase gates verify build-completeness;
-commercial go-live (real subscribers, revenue, monitoring) is tracked non-blocking in
-[LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md). **B-PLAN-1 frontend gate now unlocked.** Now building the
-web dashboard (Next.js + Authentik SSO, real-time signal feed, tier-aware UI). Current step: FE1.1 — Web Dashboard.
-See [FLOW.md](./FLOW.md) for the
-current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
+Part 2 Frontend — Phase FE2 — PDF Reports (entered 2026-06-16; FE1 exit gate passed under ADR-0024
+build-complete, phase-gatekeeper ADVANCE). **Part 1 Backend (P0→TRIAL) is build-complete**. **FE1 (Web Dashboard)
+is build-complete** — FE1.1–FE1.6 all Done (PRs #59–#64), CI green: API assembly + BFF SSO, tier-gated read
+endpoints + SSE stream, Next.js scaffold + frontend CI, Authentik SSO frontend, real-time signal feed + SSE
+client, dashboard views (OI heatmap, VIX/PCR/GEX/max-pain, option chain) + locked tier UI + a11y. Now building
+FE2 — automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint) for paid subscribers. Current step: FE2.1
+(expand with `/flow-forge` on entry). See [FLOW.md](./FLOW.md) for the current position and
+[PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria
 

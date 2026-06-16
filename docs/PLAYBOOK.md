@@ -17,10 +17,10 @@
 
 | Field | Value |
 |---|---|
-| Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1 EXIT GATE → FE2 — PDF Reports.** FE1 (Web Dashboard) is **build-complete** — FE1.1–FE1.6 all Done, CI green, docs synced. Crossing into **FE2** is a PHASE boundary → run **`FLOW: advance`** (phase-gatekeeper verifies the FE1 exit gate), **NOT `/flow next`** (never auto-skip a phase boundary). |
-| Next Step | **FE2.1 — PDF Report Generation** (FE2 phase — expand with `/flow-forge` on entry) |
-| Last Done | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** ✅ Done 2026-06-16 (PR #64, CI green) — `web/components/IndicatorPanel.tsx` (pure `gatePanel` normalizer: numeric `data` only on `status==="ok"`, locked drops stray numerics, fail-closed to `coming_soon` — B-CMP-3 + B-AI-3; `isPanelEntitled` founder/paid), `OIHeatmap`/`OptionChainTable` (accessible tables, magnitude-only red intensity — not directional, B-AI-1), `ComingSoon` shell, `web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx` (server-rendered, non-entitled → locked WITHOUT fetching → zero client payload), `web/app/globals.css` (a11y/responsive tokens). boundary-guardian ALLOW. vitest 32/32. |
+| Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16 — FE1 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
+| Current Step | **FE2.1 — PDF Report Generation** — Pending. Expand FE2 steps with `/flow-forge` on entry, then execute with `/flow next`. |
+| Next Step | FE2.1 — PDF Report Generation (first step of FE2 — forge it first) |
+| Last Done | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** ✅ Done 2026-06-16 (PR #64, main d922f67, CI green) — `web/components/IndicatorPanel.tsx` (pure `gatePanel` normalizer: numeric `data` only on `status==="ok"`, locked drops stray numerics, fail-closed to `coming_soon` — B-CMP-3 + B-AI-3; `isPanelEntitled` founder/paid), `OIHeatmap`/`OptionChainTable` (accessible tables, magnitude-only red intensity — not directional, B-AI-1), `ComingSoon` shell, `web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx` (server-rendered, non-entitled → locked WITHOUT fetching → zero client payload), `web/app/globals.css` (a11y/responsive tokens). boundary-guardian ALLOW. vitest 32/32. |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
