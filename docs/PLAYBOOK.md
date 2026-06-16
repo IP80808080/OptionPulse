@@ -4604,6 +4604,8 @@ TTL ts + INTERVAL 365 DAY;
 
 > **Scope reality (from the FE1 forge research, 2026-06-16):** the backend "API" the dashboard reads is **not yet assembled** — `services/api/` holds only unmounted router *factories* with no `FastAPI()` app, no Authentik session routes, no SSE endpoint, and no concrete `query_live`/`query_eod` readers. FE1 therefore stands up the API glue first (FE1.1–FE1.2, **backend**) before the Next.js app (FE1.3–FE1.6, **frontend**). This glue is thin read/stream/session plumbing over existing contracts — no new business logic, no DB migration, no new data source (B-DATA-1 untouched).
 
+> **UI direction (founder, 2026-06-16):** **Swiss / International Typographic Style** — strict grid, generous whitespace, Helvetica/Inter-class neo-grotesque type, flush-left/objective, no decorative chrome. **Light theme** (white/near-white ground, near-black text). **Red as the single foreground accent** (signal emphasis, active state, CTAs) — one accent only, used sparingly. Applies to the frontend steps **FE1.3 (establishes the design tokens/theme) → FE1.6**; the backend steps FE1.1–FE1.2 are unaffected. Copy stays descriptive-only (B-AI-1) regardless of styling.
+
 FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backend glue → frontend):
 
 #### FE1.1 — API Assembly + Authentik SSO session routes (BFF backend) 🔲 Pending
