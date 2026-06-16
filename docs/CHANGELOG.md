@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### FE2.2 — PDF delivery pipeline + APScheduler Sunday cron (implemented 2026-06-16, ADR-0026)
+
+#### Changed
+- **`services/reports/delivery.py`** — `WeeklyReportDelivery` promoted scaffold→implemented:
+  - **B-CMP-3 send-time tier gating** — `_get_paid_subscribers()` now runs at send time (inside `deliver_weekly`, never at job-registration) via two fail-closed gates: (1) the tier-gated SQL join (`u.tier='paid' AND s.status='active'` AND not lapsed), then (2) a per-candidate `TierGuard.get_user_tier(uid) == 'paid'` re-confirmation (new `_confirm_paid` helper) — any candidate downgraded between the bulk query and the send (or whose tier raises) is **excluded, never included**, and the exclusion count is logged. With zero confirmed paid recipients no campaign is created.
+  - **Real-client correctness fix** — removed the `attachment=pdf_bytes` kwarg from the `create_campaign` call; the real `ListmonkClient.create_campaign(name, subject, list_ids, template_id, body)` has no attachment param (the previous scaffold call would `TypeError` against the real client). The PDF binary attachment (Listmonk media-upload) is **deferred** to a follow-up; FE2.2 wires the gated + audited campaign-send path and audits the PDF size.
+  - **B-CMP-2 audit** — exactly one INSERT-only `ComplianceStore.audit(action='weekly_pdf_sent', details={week_start, week_end, recipient_count, campaign_id, pdf_size_bytes})` on a confirmed send; **no audit row on a Listmonk failure** (no false record); never an UPDATE/DELETE.
+  - `schedule_weekly()` registers the APScheduler `CronTrigger(day_of_week='sun', hour=19, minute=0, timezone=Asia/Kolkata)` with apscheduler lazy-imported; `zoneinfo` is module-top (FE2.1).
+- **`tests/reports/test_pdf_delivery.py`** — the 5 ACs implemented + 3 added: B-CMP-3 send-time-downgrade exclusion (no send, no audit), fail-closed tier-check error exclusion, and a regression guard that `create_campaign` is never passed an `attachment` kwarg.
+
+**Compliance:** B-CMP-3 — send-time, per-candidate, fail-closed tier re-confirmation (the FE2.1 boundary condition "generator unreachable until FE2.2 wires the tier gate" is now satisfied). B-CMP-2 — single INSERT-only audit on success, none on failure. B-DATA-1 — source clearance is enforced upstream in the FE2.1 generator (unchanged). B-SEC-1 — all clients injected; no credentials in module. **boundary-guardian: ALLOW (2 required fixes — tier re-confirmation ✓, drop attachment kwarg ✓).** Tests 8/8 (no weasyprint/apscheduler needed for the gating/audit ACs; apscheduler-guarded cron test runs where present); ruff clean under the pinned 0.4.10 `lint-reports` job.
+
+---
+
 ### FE2.1 — PDF report data layer + WeasyPrint generator (implemented 2026-06-16, ADR-0026)
 
 #### Added
