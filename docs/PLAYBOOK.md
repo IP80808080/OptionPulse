@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend)** — 🔲 Pending. **First FRONTEND step** — creates the Next.js (App Router, TypeScript) app under `web/`, the SEO/AEO/GEO surface (SSR landing, JSON-LD, OG, sitemap/robots/llms.txt), the descriptive-only frontend copy gate (B-AI-1), and a **separate** Node `.gitea/workflows/frontend.yml` CI job (NOT `.github`, independent of the Python/Rust jobs). Applies the Swiss/International, light-theme, red-accent UI direction. Run via `/flow next`. |
-| Next Step | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** (after FE1.3) |
-| Last Done | **FE1.2 — Tier-gated read endpoints + SSE signal stream (backend)** ✅ Done 2026-06-16 (PR #60, main `59a89a3`, CI 13/13 green) — `services/api/readers.py` (defensive Valkey/CH readers + pure no-leak tier-gating core), `routers/dashboard.py` (`/api/v1/dashboard/{vix,pcr,gex,max-pain,oi,option-chain}`), `routers/stream.py` (SSE `/api/v1/signals/stream`), `app.py` mounts them. B-CMP-3 gate-before-serialize, B-DATA-1 `PAID_CLEARED_SOURCES`, no migration. |
+| Current Step | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** — 🔲 Pending. Wires the browser session: Next.js server route handlers (`web/app/(auth)/{login,callback,logout}/route.ts`) that drive the FE1.1 `/auth/login`+`/callback` flow, hold the session server-side (`web/lib/session.ts`), and expose `tier` (founder/paid/trial/anon) to Server Components; `web/middleware.ts` guards authenticated routes; `web/lib/api.ts` is the BFF proxy carrying the session (no token in the client bundle — B-SEC-1). Tier read from the verified server session, fail-closed to most-restrictive on a missing/malformed claim (mirrors backend `TierGuard`). Run via `/flow next`. |
+| Next Step | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** (after FE1.4) |
+| Last Done | **FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend)** ✅ Done 2026-06-16 (PR #61, main `a354d1c`, CI 14/14 green incl. the new `frontend` job) — `web/` Next.js 16 App Router scaffold, SSR landing + JSON-LD/OG/canonical + sitemap/robots/llms.txt, B-AI-1 vitest copy gate (`web/lib/advice_copy_check.ts`), and the separate Node `.gitea/workflows/frontend.yml` (path-filtered, independent of ci.yml). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4638,7 +4638,7 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 3. Read endpoints serve VIX/PCR/GEX/max-pain/OI/option-chain from existing derived state where present, and a tier-aware empty/"coming soon" shape where no data exists — never scraping internal stores or inventing data; ADR-0023 `PAID_CLEARED_SOURCES` still gates what reaches paid (B-DATA-1).
 4. SSE re-checks tier on reconnect / honours a bounded connection TTL so a lapsed paid or day-7-expired trial stops receiving paid data mid-stream.
 
-#### FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend) 🔲 Pending
+#### FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend) ✅ Done (2026-06-16, PR #61)
 
 **Goal:** Create the Next.js (App Router, TypeScript) app under `web/`, isolated from the Python/Rust services, with the SEO/AEO/GEO surface (SSR landing, JSON-LD, OpenGraph, `sitemap.xml`, `robots.txt`, `llms.txt`, fast metadata) and a **separate** Node/Next.js Gitea CI job (install → lint → typecheck → `next build` → unit tests). All copy descriptive-only (B-AI-1), enforced by a frontend copy check.
 
