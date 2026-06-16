@@ -702,9 +702,9 @@ exponential backoff before being marked failed for that event.
 
 First frontend service; added in FE1 phase (ADR-0025). Self-hosted in the existing Docker/Gitea stack — no Vercel, no managed hosting.
 
-**Stack:** Next.js (App Router, TypeScript), Node, `web/` top-level directory. Reads **only** the OptionPulse backend over HTTP — never touches Redpanda, ClickHouse, or Valkey directly.
+**Stack (scaffold landed FE1.3).** Next.js **16** (App Router, TypeScript 5, React 19), Node 20+ runner, `web/` top-level directory. Reads **only** the OptionPulse backend over HTTP — never touches Redpanda, ClickHouse, or Valkey directly. Lint is ESLint 9 flat config (`web/eslint.config.mjs`, eslint-config-next@16 native flat entrypoints); unit tests are vitest. UI is the Swiss/International light-theme, single-red-accent direction (ADR-0025) — established inline at FE1.3, full token system in FE1.6.
 
-**Rendering — Next.js App Router (RSC + streaming SSR).** Server Components resolve tier at the render boundary; lower-tier numeric values are never serialised into SSR HTML or hydration JSON. First-class `metadata`/`sitemap.ts`/`robots.ts` cover SEO/AEO/GEO discoverability.
+**Rendering — Next.js App Router (RSC + streaming SSR).** Server Components resolve tier at the render boundary; lower-tier numeric values are never serialised into SSR HTML or hydration JSON. First-class `metadata`/`sitemap.ts`/`robots.ts` cover SEO/AEO/GEO discoverability. **FE1.3 (landed):** the SSR landing page emits `Organization` + `WebApplication` JSON-LD, OpenGraph, and a canonical tag; `/sitemap.xml`, `/robots.txt`, and `/llms.txt` are served; `web/lib/advice_copy_check.ts` + its vitest test are the B-AI-1 descriptive-only copy gate over all UI/SEO/JSON-LD strings.
 
 **SSO — BFF (Backend-for-Frontend).** Next.js server route handlers drive the existing `AuthentikClient` OIDC Authorization-Code + PKCE flow. The browser holds only a short-lived `httpOnly`/`Secure`/`SameSite=Lax` session cookie — no client_secret, API key, or token ever reaches the client bundle (B-SEC-1). Tier is re-derived server-side from the DB via `TierGuard` (fail-closed), never trusted from the Authentik claim alone.
 
@@ -714,7 +714,7 @@ First frontend service; added in FE1 phase (ADR-0025). Self-hosted in the existi
 
 **Tier-gated read endpoints (`services/api/routers/dashboard.py`).** `GET /api/v1/dashboard/{vix,pcr,gex,max-pain,oi,option-chain}` read existing derived state (Valkey `live:vix`/`live:pcr:*`/`gex:total:*`→`gex:prev:*`, ClickHouse `flow.oi_snapshots`/`flow.max_pain_history`) via `readers.py`. Each panel passes through `gate_panel`: the numeric is **computed only for an entitled tier** (founder/paid), so a `locked` teaser (trial/expired — category + symbol label only) structurally cannot leak a restricted value (B-CMP-3); a panel with no backing state returns a `coming_soon` shell, never a fabricated number (B-AI-3).
 
-**Frontend CI job.** `.gitea/workflows/frontend.yml`: `npm ci` → lint → typecheck → `next build` → unit tests, scoped to `web/`. Runs independently from the Python/Rust CI jobs (Gitea Actions only — never `.github/workflows`).
+**Frontend CI job (landed FE1.3).** `.gitea/workflows/frontend.yml`: `npm ci` → ESLint → `tsc --noEmit` → `next build` → vitest, path-filtered to `web/**` (+ the workflow file) on the `node:20-bullseye` runner. Runs independently from the Python/Rust CI jobs (Gitea Actions only — never `.github/workflows`).
 
 ---
 

@@ -162,6 +162,7 @@ These files are registered in the SSoT map; changes to them cascade per the Upda
 | 2026-05-30 | ITER-001 | Initial docs OS scaffolded | ✅ green |
 | 2026-06-13 | ITER-002 | P2 — Enrichment & AI closed; P3 — Delivery & Billing entered (phase-gatekeeper ADVANCE, PR #42 merged, main b6f3366); FLOW, PLAYBOOK, PROJECT, ROADMAP, MEMORY updated | ✅ green |
 | 2026-06-16 | ITER-002 | FE1 — Web Dashboard phase entered (phase-gatekeeper ADVANCE, commit 57fd708); `/flow-forge` expanded FE1 into 6 sub-steps FE1.1–FE1.6 (ADR-0025 Accepted — Next.js App Router SSR + Authentik BFF + SSE); DECISIONS, PLAYBOOK, CHANGELOG, ARCHITECTURE, MEMORY, CONTROLLER updated | ✅ green |
+| 2026-06-16 | ITER-002 | FE1.3 — `web/` Next.js 16 scaffold + SEO/AEO/GEO surface (SSR landing, JSON-LD, sitemap/robots/llms.txt) + B-AI-1 frontend copy gate (vitest) + the separate Node CI job `.gitea/workflows/frontend.yml` (path-filtered to `web/**`, independent of ci.yml — registered here). FE1.1/FE1.2 backend glue done; FE1.3 is the first FRONTEND step. CHANGELOG, ARCHITECTURE, CLAUDE.md, GLOSSARY (JSON-LD), CONTROLLER, MEMORY updated | ✅ green |
 
 ---
 

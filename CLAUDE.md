@@ -70,7 +70,7 @@ You talk to **FLOW**. FLOW checks **BOUNDARIES**, does the work, triggers **CONT
 **PART 2 — FRONTEND** (B-PLAN-1 gate UNLOCKED 2026-06-16; backend P0→TRIAL build-complete):
 FE1 Web Dashboard (Next.js App Router, `web/`, Node toolchain, BFF SSO, SSE signal feed — ADR-0025) · FE2 PDF Report Generation · FE3 Alert Management UI
 
-Frontend CI: `.gitea/workflows/frontend.yml` — `npm ci` → lint → typecheck → `next build` → unit tests. Scoped to `web/`. Runs independently from Python/Rust jobs. Gitea Actions only — never `.github/workflows`.
+Frontend CI: `.gitea/workflows/frontend.yml` (landed FE1.3) — `npm ci` → lint → typecheck → `next build` → unit tests. Scoped to `web/` via path filters. Runs independently from Python/Rust jobs. Gitea Actions only — never `.github/workflows`. **Node toolchain:** the act-runner image is `node:20-bullseye` (Node 20, no bootstrap); the `web/` app is Next.js **16** (App Router) + React 19 + TypeScript 5 + **ESLint 9 flat config** (`web/eslint.config.mjs` — eslint-config-next@16 ships native flat entrypoints; no `.eslintrc`) + **vitest** (the B-AI-1 frontend copy gate runs here). `web/lib/advice_copy_check.ts` is the browser-side descriptive-only gate; no client-side secrets (B-SEC-1).
 
 ## Data sources (jugaad stack — all free)
 
