@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+{# templates/pdf/weekly_report.html — FE2 weekly F&O intelligence PDF template (ADR-0026) #}
+{# Rendered by WeasyPrint (Python, HTML+CSS→PDF). #}
+{# Rules: descriptive-only copy (B-AI-1); no directional language; table-based layout (WeasyPrint CSS limits). #}
+{# Variables: week_start, week_end, signals (list[dict]), fii_dii (dict), expiry (dict), no_signals (bool) #}
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OptionPulse Weekly F&amp;O Report — {{ week_start }} to {{ week_end }}</title>
+  <style>
+    /* TODO: implement — replace with final Swiss/International style tokens */
+    body {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 11pt;
+      color: #1a1a1a;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+
+    .page {
+      padding: 28mm 20mm;
+    }
+
+    .header {
+      border-bottom: 2px solid #d32f2f;
+      padding-bottom: 8pt;
+      margin-bottom: 20pt;
+    }
+
+    .header h1 {
+      font-size: 18pt;
+      font-weight: 700;
+      letter-spacing: -0.5pt;
+      margin: 0 0 4pt 0;
+      color: #1a1a1a;
+    }
+
+    .header .period {
+      font-size: 10pt;
+      color: #555555;
+      margin: 0;
+    }
+
+    .section-title {
+      font-size: 12pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1pt;
+      color: #d32f2f;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 4pt;
+      margin: 20pt 0 10pt 0;
+    }
+
+    /* Data table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5pt;
+    }
+
+    th {
+      background: #f5f5f5;
+      text-align: left;
+      padding: 5pt 8pt;
+      font-weight: 600;
+      border-bottom: 1px solid #cccccc;
+    }
+
+    td {
+      padding: 4pt 8pt;
+      border-bottom: 1px solid #eeeeee;
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .confidence {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-data {
+      color: #888888;
+      font-style: italic;
+      padding: 10pt 0;
+    }
+
+    .summary-box {
+      background: #f9f9f9;
+      border-left: 3px solid #d32f2f;
+      padding: 8pt 12pt;
+      margin: 8pt 0;
+      font-size: 10pt;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 10mm;
+      left: 20mm;
+      right: 20mm;
+      font-size: 8pt;
+      color: #aaaaaa;
+      border-top: 1px solid #e0e0e0;
+      padding-top: 4pt;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Header -->
+    <div class="header">
+      <h1>OptionPulse Weekly F&amp;O Intelligence Report</h1>
+      <p class="period">Week of {{ week_start }} to {{ week_end }} &nbsp;&bull;&nbsp; Tier 1 — Paid Subscribers</p>
+    </div>
+
+    <!-- Top Signals Section -->
+    <div class="section-title">Top Order Flow Detections</div>
+    {% if no_signals or not signals %}
+    <p class="no-data">No order flow detections recorded for this period.</p>
+    {% else %}
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Type</th>
+          <th>Instrument</th>
+          <th class="confidence">Confidence</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in signals %}
+        <tr>
+          <td>{{ s.event_time }}</td>
+          <td>{{ s.signal_type | replace("_", " ") }}</td>
+          <td>{{ s.symbol }}</td>
+          <td class="confidence">{{ "%.0f"|format(s.confidence) }}</td>
+          <td>{{ s.narrative }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <!-- FII/DII Summary Section -->
+    <div class="section-title">FII / DII Weekly Net Flow</div>
+    {% if fii_dii and fii_dii.days > 0 %}
+    <div class="summary-box">
+      <p>
+        <strong>FII Net:</strong> Rs {{ "{:+,.0f}".format(fii_dii.fii_net) }} Cr
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        <strong>DII Net:</strong> Rs {{ "{:+,.0f}".format(fii_dii.dii_net) }} Cr
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        <strong>Trading days:</strong> {{ fii_dii.days }}
+      </p>
+    </div>
+    {% else %}
+    <p class="no-data">FII/DII data not available for this period.</p>
+    {% endif %}
+
+    <!-- Expiry Analysis Section -->
+    <div class="section-title">Expiry Analysis</div>
+    {% if expiry and expiry.max_pain %}
+    <div class="summary-box">
+      {# TODO: implement — render max pain levels for NIFTY/BANKNIFTY expiry #}
+      <p>Max pain data: {{ expiry.max_pain }}</p>
+    </div>
+    {% else %}
+    <p class="no-data">Expiry analysis data not available for this period.</p>
+    {% endif %}
+
+    <!-- Footer -->
+    <div class="footer">
+      OptionPulse &bull; Weekly F&amp;O Report &bull; {{ week_start }} to {{ week_end }}
+      &bull; This report contains factual order-flow data only. No investment advice is provided or implied.
+      SEBI research analyst and investment adviser regulations apply; OptionPulse is a data product, not an adviser.
+    </div>
+
+  </div>
+</body>
+</html>

@@ -579,3 +579,32 @@ This does **not** weaken any hard boundary: B-PLAN-1 (frontend after backend), B
 **References:** ADR-0011 (frontend-last sequencing); ADR-0024 (build-complete gates); ADR-0023 (PAID source allowlist the dashboard's API enforces); B-PLAN-1, B-CMP-3, B-AI-1, B-SEC-1, B-DATA-1; `docs/PLAYBOOK.md` FE1.1–FE1.6; `feedback_cicd_docker_only`, `feedback_oss_first`
 
 **Status:** Accepted
+
+---
+
+## ADR-0026 — PDF report engine: WeasyPrint (Python, HTML+CSS→PDF) for the FE2 weekly digest
+**Date:** 2026-06-16
+**Deciders:** Founder
+
+**Context:** FE2 requires generating a weekly F&O intelligence PDF (top signals, FII/DII summary, expiry analysis) every Sunday evening, emailing it to active Tier 1 (paid) subscribers via the existing Listmonk client. Three engine options were evaluated: WeasyPrint (Python, HTML+CSS→PDF via libpango/Cairo), reportlab (Python, programmatic canvas API), and Puppeteer/Playwright (Node, headless Chromium). The decision must satisfy: OSS-first / self-hosted (ADR-0025 philosophy), solo-founder maintainability, no new Docker service or toolchain, SEBI-safe copy (B-AI-1 — all dynamic text must pass `FILTER.is_safe()`), and source filtering (ADR-0023 `PAID_CLEARED_SOURCES` — all data queried for the PDF must be filtered to `{'kite','bhavcopy','nse_bhavcopy'}`).
+
+**Decision:** Use **WeasyPrint** (Python) as the PDF rendering engine. The weekly report HTML template lives at `templates/pdf/weekly_report.html` (Jinja2; same root as the existing `templates/email/` templates). `WeeklyReportGenerator` is a Python service under `services/reports/`, scheduled via APScheduler Sunday 19:00 IST inside the existing delivery service (same pattern as `TrialFunnelAnalytics.schedule_daily`). Delivery uses the existing `ListmonkClient.create_campaign` with the PDF bytes attached, Tier 1 only (B-CMP-3, TierGuard at send time). No new Docker image, no headless browser process, no new Python microservice container.
+
+Reasoning for each option:
+1. **WeasyPrint (chosen):** Pure Python install (`pip install weasyprint`); system lib dependency (pango/cairo via `apt-get`) added to the delivery Docker image only. Jinja2 HTML+CSS templates are maintainable without code changes. No browser process overhead on self-hosted infra. CSS support is HTML4-era (no flexbox/grid Level-3) — sufficient for a data digest table layout. Aligns with OSS-first, no new toolchain.
+2. **reportlab (rejected):** Imperative canvas API; template changes require code edits, not HTML/CSS edits. Disproportionately complex for a weekly digest format. No benefit over WeasyPrint for this use case.
+3. **Puppeteer/Playwright (rejected):** Adds a headless Chromium process (~150 MB binary) and a new Node Docker service for a feature that does not require pixel-perfect browser rendering. The PDF is a data digest, not a dashboard screenshot. Increases self-hosted infra resource cost and CI complexity for no functional gain.
+
+**Scheduling:** APScheduler `CronTrigger(day_of_week='sun', hour=19, minute=0, timezone='Asia/Kolkata')` inside `services/reports/delivery.py` (lazy-imported inside `schedule_weekly()` — same pattern as `TrialFunnelAnalytics` at 19:00 IST).
+
+**Consequences:**
+✅ No new Docker image or toolchain — WeasyPrint runs in the existing Python delivery service container (add pango/cairo to apt-get, weasyprint to pip).
+✅ Jinja2 HTML template at `templates/pdf/` is maintainable without code changes; same authoring pattern as `templates/email/`.
+✅ Scheduling reuses the APScheduler pattern already established in P2, P3, FOUNDER, TRIAL phases.
+⚠️ WeasyPrint does not support modern CSS (flexbox/grid Level-3, CSS variables via `var()`). Template must use table-based layout and inline styles. Dollar signs in CSS must be escaped as `$$` if using string.Template; use Jinja2's `{{ }}` instead (no `$` collision).
+⚠️ pango/cairo must be added to the delivery Docker image (`apt-get install libpango-1.0-0 libcairo2 libgdk-pixbuf2.0-0 libffi-dev`). This is a one-time Docker image change.
+⚠️ WeasyPrint PDF generation is synchronous and CPU-bound; if invoked from a FastAPI route handler it must run in `asyncio.run_in_executor` (thread pool). The APScheduler path is fire-and-forget and has no event-loop concern.
+
+**References:** ADR-0023 (PAID_CLEARED_SOURCES gate on all paid deliverables); ADR-0022 (advice-filter on all AI narrative copy in the PDF); ADR-0025 (OSS-first, no Vercel, self-hosted philosophy); B-AI-1, B-CMP-2, B-CMP-3, B-DATA-1, B-SEC-1; `services/reports/generator.py`; `services/reports/delivery.py`; `templates/pdf/weekly_report.html`; `docs/PLAYBOOK.md` FE2.1–FE2.3
+
+**Status:** Accepted

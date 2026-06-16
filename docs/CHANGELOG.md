@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### FE2 — Weekly F&O Intelligence PDF Report (forged 2026-06-16, ADR-0026)
+
+#### Added
+- **`services/reports/generator.py`** — `WeeklyReportGenerator(ch_client, advice_filter)` scaffold: queries ClickHouse for week's top signals (filtered to `PAID_CLEARED_SOURCES` imported from `paid_alert_emailer` — never duplicated, B-DATA-1/ADR-0023), FII/DII weekly net flow (`flow.fii_dii_daily`), and expiry analysis (`flow.max_pain_history`/`flow.oi_snapshots`). Renders via Jinja2 + WeasyPrint (lazy-imported, ADR-0026). Every dynamic text block passes `FILTER.is_safe()` with safe-fallback on violation (B-AI-1). Graceful degradation on empty CH results.
+- **`services/reports/delivery.py`** — `WeeklyReportDelivery` scaffold: APScheduler Sunday 19:00 IST `CronTrigger` (lazy-imported); TierGuard Tier 1 gate evaluated at send time not job-start time (fail-closed, B-CMP-3); `ListmonkClient.create_campaign` with PDF attachment; `ComplianceStore.audit` INSERT-only on success (B-CMP-2); dry-run mode for founder preview; Telegram alert on critical failures.
+- **`templates/pdf/weekly_report.html`** — Jinja2 HTML+CSS template: header, top-signals table, FII/DII summary box, expiry analysis, SEBI disclaimer footer. Table-based layout (WeasyPrint CSS limits). Descriptive-only copy throughout (B-AI-1).
+- **`tests/reports/test_pdf_generator.py`** — 5 test skeletons (acceptance criteria: valid PDF bytes, `nse_hidden` exclusion, directive-narrative fallback, empty-CH holiday week, import-not-duplicate).
+- **`tests/reports/test_pdf_delivery.py`** — 5 test skeletons (acceptance criteria: dry-run skips send+audit, trial user excluded, one audit INSERT on success, no audit on Listmonk failure, Sunday 19:00 cron registration).
+- **`docs/DECISIONS.md`** — ADR-0026: WeasyPrint (Python) as PDF engine (reportlab and Puppeteer/Playwright evaluated and rejected).
+- **`docs/PLAYBOOK.md`** — FE2.1 / FE2.2 / FE2.3 step definitions expanded from the single stub row.
+
+**Compliance:** B-AI-1 — `FILTER.is_safe()` on all dynamic narrative text; directive words → safe fallback. B-DATA-1/ADR-0023 — `PAID_CLEARED_SOURCES` imported (not duplicated), CH query filters `source IN (cleared)`. B-CMP-2 — delivery audited via `ComplianceStore.audit` INSERT-only. B-CMP-3 — TierGuard paid-only gate at send time; fail-closed. B-SEC-1 — no credentials in service modules; injected from secret manager at call site.
+
+---
+
 ### FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + tier-aware locked UI + a11y (frontend) — FE1 build-complete
 
 #### Added

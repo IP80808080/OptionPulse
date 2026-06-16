@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16 — FE1 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
-| Current Step | **FE2.1 — PDF Report Generation** — Pending. Expand FE2 steps with `/flow-forge` on entry, then execute with `/flow next`. |
-| Next Step | FE2.1 — PDF Report Generation (first step of FE2 — forge it first) |
+| Current Step | **FE2.1 — PDF report data layer + WeasyPrint generator skeleton** — Pending. `/flow next` executes this step on branch `feat/fe2-1-pdf-generator`. |
+| Next Step | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** (after FE2.1 Done + CI green) |
 | Last Done | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** ✅ Done 2026-06-16 (PR #64, main d922f67, CI green) — `web/components/IndicatorPanel.tsx` (pure `gatePanel` normalizer: numeric `data` only on `status==="ok"`, locked drops stray numerics, fail-closed to `coming_soon` — B-CMP-3 + B-AI-3; `isPanelEntitled` founder/paid), `OIHeatmap`/`OptionChainTable` (accessible tables, magnitude-only red intensity — not directional, B-AI-1), `ComingSoon` shell, `web/app/dashboard/{indicators,heatmap,option-chain}/page.tsx` (server-rendered, non-entitled → locked WITHOUT fetching → zero client payload), `web/app/globals.css` (a11y/responsive tokens). boundary-guardian ALLOW. vitest 32/32. |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4695,11 +4695,91 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 2. All views are responsive at narrow viewports and keyboard/screen-reader operable; contrast meets WCAG AA.
 3. A tier-gate test asserts no restricted numeric leaks to a lower tier across all views (B-CMP-3); the frontend copy check passes (B-AI-1). **FE1 is build-complete when FE1.1–FE1.6 are Done + CI green + docs synced** → FE2 (PDF reports).
 
+---
+
+### FE2 — PDF Reports (current phase — entered 2026-06-16 after FE1 exit gate passed)
+
+> **ADR-0026 (Accepted 2026-06-16):** WeasyPrint (Python, HTML+CSS→PDF) is the engine — no headless browser, no new Docker image, Jinja2 template at `templates/pdf/`. Scheduling via APScheduler Sunday 19:00 IST inside the delivery service (same pattern as TrialFunnelAnalytics). All data filtered to `PAID_CLEARED_SOURCES` (ADR-0023, B-DATA-1). All dynamic text passes `FILTER.is_safe()` (B-AI-1). Delivery via `ListmonkClient.create_campaign` with PDF attachment, Tier 1 only (B-CMP-3). Delivery events audited INSERT-only via `ComplianceStore.audit` (B-CMP-2).
+
+FE2 decomposes into **3 steps** (one commit each):
+
+#### FE2.1 — PDF report data layer + WeasyPrint generator skeleton
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe2-1-pdf-generator`
+**Files touched:**
+- `services/reports/__init__.py` (new package — empty)
+- `services/reports/generator.py` (WeeklyReportGenerator — ClickHouse data layer + WeasyPrint render)
+- `templates/pdf/weekly_report.html` (Jinja2 HTML+CSS template — covers + signals table + FII/DII + expiry + VIX)
+- `tests/reports/__init__.py` (new package — empty)
+- `tests/reports/test_pdf_generator.py` (test skeletons — 5 acceptance criteria)
+**Docs triggered:** `CHANGELOG`, `DECISIONS` (ADR-0026 referenced), `ARCHITECTURE`
+**Commit template:** `feat(reports): FE2.1 PDF report data layer + WeasyPrint generator skeleton`
+
+**Work:**
+Create `services/reports/` Python package. `WeeklyReportGenerator(ch_client, advice_filter=None)` has a `generate(week_start: date) -> bytes` method that: (1) queries ClickHouse for the week's top signals (`flow.events WHERE toDate(ts/1000) BETWEEN week_start AND week_end AND source IN PAID_CLEARED_SOURCES AND signal_type IN ALLOWED_SIGNAL_TYPES`; import both from `services.delivery.email.paid_alert_emailer` — never duplicate); (2) queries `flow.fii_dii_daily` for the weekly net FII/DII; (3) queries `flow.max_pain_history` + `flow.oi_snapshots` for expiry analysis; (4) runs every dynamic text block (signal narrative fields, section summaries) through `FILTER.is_safe()` and substitutes a safe fallback on violation (never crashes, never renders directive language; B-AI-1); (5) renders `templates/pdf/weekly_report.html` via Jinja2 + WeasyPrint lazy-imported (`import weasyprint` inside the method, not at module top — same pattern as APScheduler lazy-import); (6) returns PDF bytes. Graceful degradation: empty ClickHouse results → placeholder sections, not exceptions.
+
+**Acceptance criteria:**
+1. `WeeklyReportGenerator.generate(week_start)` returns non-empty `bytes` (valid PDF magic bytes `%PDF`) when ClickHouse mock returns canned rows.
+2. A synthetic signal event with `source='nse_hidden'` is excluded from the PDF data; only `{'kite','bhavcopy','nse_bhavcopy'}` sourced rows are included (B-DATA-1/ADR-0023).
+3. Dynamic text containing a banned word (`bullish`) is replaced with a safe fallback, not included in the rendered PDF bytes (B-AI-1).
+4. Empty ClickHouse results (holiday week mock) produce PDF bytes with placeholder text, not a `ZeroDivisionError` or `IndexError`.
+5. `PAID_CLEARED_SOURCES` and `ALLOWED_SIGNAL_TYPES` are imported from `services.delivery.email.paid_alert_emailer` — a ruff-visible import, not a duplicated literal.
+
+---
+
+#### FE2.2 — PDF delivery pipeline + APScheduler Sunday cron
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe2-2-pdf-delivery`
+**Files touched:**
+- `services/reports/delivery.py` (WeeklyReportDelivery — APScheduler cron, Listmonk campaign with attachment, TierGuard gate, ComplianceStore audit INSERT-only)
+- `tests/reports/test_pdf_delivery.py` (test skeletons — tier gate, audit INSERT, Listmonk send, schedule trigger)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(reports): FE2.2 PDF delivery pipeline + APScheduler Sunday 19:00 IST cron`
+
+**Work:**
+`WeeklyReportDelivery(generator, listmonk, pg, compliance_store, tier_guard, telegram=None)` with `deliver_weekly(week_start: date = None, dry_run: bool = False) -> bool`: (1) calls `generator.generate(week_start)` → PDF bytes; (2) queries Postgres for all active Tier 1 subscribers (`tier='paid'`, not lapsed); re-evaluates tier at send time via `tier_guard.require_tier('paid')` (fail-closed — if tier cannot be confirmed, exclude, not include; B-CMP-3); (3) calls `listmonk.create_campaign(name=..., subject=..., list_ids=[PAID_LIST_ID], template_id=TEMPLATE_ID_WEEKLY_PDF, body=..., attachment=pdf_bytes)` if `not dry_run`; (4) on success: `compliance_store.audit(action='weekly_pdf_sent', details={'week': week_start.isoformat(), 'recipient_count': N, 'campaign_id': ...})` INSERT-only (B-CMP-2); (5) on Listmonk failure: log + optionally alert founder via Telegram — never silently swallow; never retry in a way that would write to audit_log UPDATE. `schedule_weekly()` method: `from apscheduler.triggers.cron import CronTrigger` lazy-imported inside the method (not at module top); `CronTrigger(day_of_week='sun', hour=19, minute=0, timezone=ZoneInfo('Asia/Kolkata'))`.
+
+**Acceptance criteria:**
+1. `deliver_weekly(dry_run=True)` calls `generator.generate()` and the tier gate check but does NOT call `listmonk.create_campaign` or `compliance_store.audit` — a fake Listmonk records zero calls.
+2. A Tier 2 (trial) subscriber's `user_id` does not appear in the Listmonk recipient set; a Tier 1 (paid, active) `user_id` does — gated at send time, not job-start time (B-CMP-3).
+3. On a successful Sunday send, exactly ONE `compliance_store.audit` INSERT-only call is made with `action='weekly_pdf_sent'` (B-CMP-2); no UPDATE/DELETE on `audit_log` or `status_attestations`.
+4. A Listmonk failure (mock raises exception) causes the delivery to log the error and NOT call `compliance_store.audit` (no false audit record for a failed send).
+5. `schedule_weekly()` registers a cron job with `day_of_week='sun'` and `hour=19`; `apscheduler` is a lazy import inside the method (module-level import absent).
+
+---
+
+#### FE2.3 — FE2 validation + docs sync + exit gate
+
+**Status:** 🔲 Pending
+**Branch:** `feat/fe2-3-validation`
+**Files touched:**
+- `tests/e2e/test_fe2_pdf_e2e.py` (e2e: full Sunday run → PDF bytes non-empty + no directive words; tier-gate negative test; Listmonk audit trace)
+- `docs/CHANGELOG.md` (FE2 build-complete entry)
+- `docs/ARCHITECTURE.md` (PDF generation service added to system diagram)
+- `docs/ROADMAP.md` (FE2 ✅ Built, FE3 → In Progress)
+- `docs/FLOW.md` / `docs/PLAYBOOK.md` (FE2 exit gate → FE3 pointer)
+- `docs/MEMORY.md` (current-state snapshot)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `ROADMAP`, `FLOW`, `PLAYBOOK`, `MEMORY`
+**Commit template:** `feat(reports): FE2.3 FE2 validation e2e + docs sync — FE2 build-complete`
+
+**Work:**
+Write `tests/e2e/test_fe2_pdf_e2e.py`: (1) end-to-end test using fake CH, fake Listmonk, fake ComplianceStore — runs `WeeklyReportDelivery.deliver_weekly(dry_run=False)` with canned data; asserts PDF bytes start with `b'%PDF'`, are non-empty, and that scanning the rendered HTML source for advice-filter banned words returns zero matches (B-AI-1 full-text scan of the PDF template render); (2) tier-gate negative test: a trial subscriber user_id is NOT in the Listmonk call; (3) audit trace test: exactly one `audit` INSERT with `action='weekly_pdf_sent'`. Sync all docs the CONTROLLER matrix names for this step. Verify `make doctor` / `INV-1..INV-12` green. **FE2 is build-complete when FE2.1–FE2.3 are Done + CI green + docs synced + no open S1/S2** → advance to FE3 with `FLOW: advance`.
+
+**Acceptance criteria:**
+1. `test_full_sunday_run_pdf_bytes_are_valid` — PDF bytes start with `b'%PDF'` (non-empty, valid magic bytes).
+2. `test_pdf_body_contains_no_directive_language` — advice-filter scan of the Jinja2-rendered HTML source finds zero banned words (B-AI-1); this test fails if any future template change introduces directive copy.
+3. `test_trial_user_not_in_listmonk_recipients` — tier-gate negative test (B-CMP-3).
+4. `test_audit_insert_on_success` — exactly one `compliance_store.audit` call with `action='weekly_pdf_sent'` on a successful delivery run.
+5. `make doctor` returns `INV-1..INV-12 green` after docs sync; no open S1/S2 blockers remain for FE2.
+
+---
+
 #### Later frontend phases (stubs — expand with `/flow-forge` when reached)
 
 | Step | Title | Minimal Spec | Status |
 |---|---|---|:---:|
-| FE2.1 | PDF Report Generation | Weekly F&O intelligence PDF report generated from ClickHouse data. Puppeteer/WeasyPrint. Sent to paid subscribers Sunday evening. | 🔲 Pending |
 | FE3.1 | Alert Management UI | Filter management UI (PAID.2 backend), signal history, preference management. | 🔲 Pending |
 
 ---
