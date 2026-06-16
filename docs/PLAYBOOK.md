@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** — 🔲 Pending. Wires the browser session: Next.js server route handlers (`web/app/(auth)/{login,callback,logout}/route.ts`) that drive the FE1.1 `/auth/login`+`/callback` flow, hold the session server-side (`web/lib/session.ts`), and expose `tier` (founder/paid/trial/anon) to Server Components; `web/middleware.ts` guards authenticated routes; `web/lib/api.ts` is the BFF proxy carrying the session (no token in the client bundle — B-SEC-1). Tier read from the verified server session, fail-closed to most-restrictive on a missing/malformed claim (mirrors backend `TierGuard`). Run via `/flow next`. |
-| Next Step | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** (after FE1.4) |
-| Last Done | **FE1.3 — Next.js scaffold + frontend CI job + SEO/AEO/GEO surface (frontend)** ✅ Done 2026-06-16 (PR #61, main `a354d1c`, CI 14/14 green incl. the new `frontend` job) — `web/` Next.js 16 App Router scaffold, SSR landing + JSON-LD/OG/canonical + sitemap/robots/llms.txt, B-AI-1 vitest copy gate (`web/lib/advice_copy_check.ts`), and the separate Node `.gitea/workflows/frontend.yml` (path-filtered, independent of ci.yml). |
+| Current Step | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** — 🔲 Pending. Builds the signal-feed view: an `EventSource` client wrapper (auto-reconnect/backoff, `Last-Event-ID`) against the FE1.2 SSE endpoint, live (paid) / EOD top-3 (trial) feeds, a non-blocking degraded/reconnecting state, and **server-rendered** tier gating so a lower tier's DOM/hydration JSON never carries a restricted numeric value (B-CMP-3). Run via `/flow next`. |
+| Next Step | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** (after FE1.5) |
+| Last Done | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** ✅ Done 2026-06-16 (PR #62, CI green) — `web/app/(auth)/{login,callback,logout}/route.ts` thin proxies to the FE1.1 `/auth/*` routes (re-emit `Set-Cookie` first-party; tokens/PKCE verifier stay server-side — B-SEC-1), `web/lib/api.ts` server-only BFF proxy (`OP_API_BASE` never `NEXT_PUBLIC_*`), `web/lib/session.ts` server-side tier resolver (fail-closed to `anon` on any missing/malformed claim — B-CMP-3), `web/middleware.ts` `/dashboard/*` presence guard (UX-only; pages re-derive tier authoritatively). boundary-guardian ALLOW (unconditional). vitest 14/14. |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4653,7 +4653,7 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 3. The frontend copy check passes over all UI/SEO/JSON-LD/OG strings — no "bullish/bearish/buy/sell/smart-money/target/should" (B-AI-1) — and fails CI if a directive token is introduced.
 4. The new `.gitea/workflows/frontend.yml` Node job (install→lint→typecheck→build→test) is green and independent of the Python/Rust jobs (Gitea Actions only — never `.github/workflows`).
 
-#### FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend) 🔲 Pending
+#### FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend) ✅ Done (2026-06-16, PR #62)
 
 **Goal:** Wire the browser session: Next.js server route handlers that drive the FE1.1 `/login`+`/callback` flow, hold the session server-side, and expose `tier` (founder/paid/trial/anon) to Server Components. `middleware.ts` guards authenticated routes; tier is read from the verified server session, never a client param, and fails closed to the most-restrictive view on a missing/malformed claim.
 
