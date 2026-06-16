@@ -167,7 +167,9 @@ jobs:
       - name: Bootstrap pip + ruff + pytest + render deps
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
-          python3 -m pip install ruff pytest "jinja2>=3.1" "weasyprint>=60" --quiet --root-user-action=ignore
+          # ruff pinned for deterministic isort (unpinned ruff drifts across releases
+          # and disagrees on lazy-import block ordering — matches local validation).
+          python3 -m pip install "ruff==0.4.10" pytest "jinja2>=3.1" "weasyprint>=60" --quiet --root-user-action=ignore
       - name: Ruff check
         run: |
           if [ -d services/reports ]; then
