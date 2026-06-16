@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.1 — API Assembly + Authentik SSO session routes (BFF backend)** — 🔲 Pending. FE1 forged 2026-06-16 (ADR-0025) into **6 sub-steps** FE1.1–FE1.6 (backend glue FE1.1–FE1.2 → frontend FE1.3–FE1.6). FE1.1 assembles the FastAPI app + Authentik session routes the dashboard calls. Run via `/flow next`. |
-| Next Step | **FE1.2 — Tier-gated read endpoints + SSE signal stream** (after FE1.1) |
-| Last Done | **TRIAL.3 — Trial-to-Paid Conversion Analytics** ✅ Done 2026-06-16 (PR #58, main `ed3bbea`, CI 13/13 green) |
+| Current Step | **FE1.2 — Tier-gated read endpoints + SSE signal stream (backend)** — 🔲 Pending. FE1.1 ✅ Done 2026-06-16 (PR #59, main `bd71c4f`, CI 13/13 green) — FastAPI app assembly + Authentik OIDC+PKCE BFF session routes (`/auth/login·callback·logout·me`) + signed-cookie `get_session_user`. FE1.2 adds concrete `query_live`/`query_eod` readers, the tier-gated SSE `/api/v1/signals/stream`, and the OI/VIX/PCR/GEX/max-pain/option-chain read endpoints. Run via `/flow next`. |
+| Next Step | **FE1.3 — Next.js scaffold + SEO/AEO/GEO + frontend CI job** (after FE1.2; first FRONTEND step — applies the Swiss/International, light-theme, red-accent UI direction) |
+| Last Done | **FE1.1 — API Assembly + Authentik SSO session routes (BFF backend)** ✅ Done 2026-06-16 (PR #59, main `bd71c4f`, CI 13/13 green) |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4608,12 +4608,12 @@ TTL ts + INTERVAL 365 DAY;
 
 FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backend glue → frontend):
 
-#### FE1.1 — API Assembly + Authentik SSO session routes (BFF backend) 🔲 Pending
+#### FE1.1 — API Assembly + Authentik SSO session routes (BFF backend) ✅ Done (2026-06-16, PR #59)
 
 **Goal:** Stand up the runnable FastAPI server the dashboard calls: an app factory mounting the existing `create_*_router` factories, CORS locked to the dashboard origin, the Authentik OIDC `/login`+`/callback`+`/logout`+`/me` session routes (driving the existing `AuthentikClient` code flow + `SessionStore`), and a concrete `get_session_user` dependency wired into `make_get_current_user`. Backend only — no frontend code.
 
-**Branch:** `fe1/api-assembly-sso`
-**Files touched:** `services/api/app.py` (NEW — `create_app()` factory: `FastAPI()`, `include_router` for signals/filters/api_keys/signup/billing, `CORSMiddleware` locked to `DASHBOARD_ORIGIN`), `services/api/auth/routes.py` (NEW — `/login` `/callback` `/logout` `/me` driving `AuthentikClient` + `SessionStore`, `httpOnly`/`Secure`/`SameSite` cookie), `services/api/auth/session_user.py` (NEW — concrete `get_session_user(request) -> CurrentUser` resolving the session cookie via `SessionStore`), `services/api/__init__.py`, `tests/api/test_app_assembly.py` (NEW), `tests/api/test_auth_routes.py` (NEW).
+**Branch:** `fe1/api-assembly-sso` (merged PR #59, main `bd71c4f`, CI 13/13 green)
+**Files touched (as built):** `services/api/app.py` (NEW — `create_app(routers, *, cors_origins)` generic assembler + env-wired `build_app()`; CORS fails closed on `*`/empty), `services/api/auth/routes.py` (NEW — `/auth/login` `/auth/callback` `/auth/logout` `/auth/me`, OIDC Auth-Code **+ PKCE**, `httpOnly`/`Secure`/`SameSite` cookie), `services/api/auth/session_user.py` (NEW — pure-stdlib HMAC `sign/verify_session` + `SessionUser` + `make_get_session_user`; `Cookie(alias=)` binding), `services/api/auth/authentik_client.py` (PKCE optional params, backward-compatible — added to the file set vs the original sketch), `tests/api/test_auth_session_signing.py` (NEW, CI-run), `tests/api/test_app_assembly.py` (NEW), `tests/api/test_auth_routes.py` (NEW). **`services/api/__init__.py` deliberately left EMPTY** (importing `app` there would pull fastapi into every `import services.api`).
 **Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
 **Commit template:** `feat(api): assemble FastAPI app + Authentik SSO session routes (BFF) for the dashboard`
 
