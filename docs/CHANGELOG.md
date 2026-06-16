@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE2.3 — FE2 validation e2e + docs sync — FE2 build-complete (2026-06-16, ADR-0026)
+
+#### Added
+- **`tests/e2e/test_fe2_pdf_e2e.py`** — FE2 weekly-PDF end-to-end validation wiring the **real** `WeeklyReportGenerator` (FE2.1) + `WeeklyReportDelivery` (FE2.2) over fakes (no live infra): AC1 the real generator emits non-empty `%PDF`-magic bytes (WeasyPrint, per-test importorskip); AC2 a full-text advice-filter scan of the rendered HTML **source** (incl. HTML comments — empty + populated renders) finds zero banned words (B-AI-1) — fails if a future template change introduces directive copy; AC3 a trial subscriber is excluded at send time and a paid one drives the send (B-CMP-3) + an all-trial cohort sends nothing/no audit; AC4 exactly one INSERT-only `weekly_pdf_sent` audit on success (B-CMP-2); plus a `PAID_CLEARED_SOURCES` allowlist guard (B-DATA-1).
+
+#### Changed
+- **`templates/pdf/weekly_report.html`** — B-AI-1 fix surfaced by the AC2 source scan: an HTML comment `<!-- Top Signals Section -->` survived Jinja rendering and tripped the advice filter (the filter bans the word *signal/signals*; `{# #}`/`{% %}` are stripped, but `<!-- -->` is not). Renamed to `<!-- Top Order Flow Detections Section -->`; both renders now scan clean.
+- **`.gitea/workflows/ci.yml`** — the `lint-reports` job (the one place WeasyPrint + jinja2 are installed) now also runs `tests/e2e/test_fe2_pdf_e2e.py`, so AC1's real `%PDF` render actually executes in CI. The `-k delivery|billing|auth` keyword jobs deselect the file by name (clean collection, import-safe).
+
+**FE2 — PDF Reports is build-complete** (FE2.1 generator PR #65 + FE2.2 delivery PR #66 + FE2.3 validation): the weekly F&O intelligence PDF generates from ToS-cleared sources, renders descriptive-only (B-AI-1), and the Sunday 19:00 IST cron delivers it to send-time-confirmed paid subscribers (B-CMP-3) with INSERT-only audit (B-CMP-2). Deferred (documented): the PDF **binary attachment** to the Listmonk campaign needs a `ListmonkClient` media-upload extension. **The FE2→FE3 transition is a phase gate — `FLOW: advance` (phase-gatekeeper), not `/flow next`.** INV-1..INV-12 green.
+
+---
+
 ### FE2.2 — PDF delivery pipeline + APScheduler Sunday cron (implemented 2026-06-16, ADR-0026)
 
 #### Changed
