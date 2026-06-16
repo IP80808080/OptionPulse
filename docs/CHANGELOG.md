@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)
+
+#### Added
+- **`web/lib/sse.ts`** — resilient SSE client wrapper over the FE1.2 stream (`GET /api/v1/signals/stream`, named `signal` events + `id:`). `openSignalStream` adds exponential-backoff reconnect (close-and-reconnect with growing/​capped delay, reset on a clean open), a connection-status callback (`connecting`/`open`/`reconnecting`/`closed`) for a **non-blocking** degraded state, and best-effort `Last-Event-ID` continuity (passed as a query param on reconnect). Default path is **same-origin relative** so the reverse proxy carries the httpOnly `op_session` cookie first-party (`withCredentials`); **no token is read or attached in client code** (B-SEC-1). `EventSource` + timers are injectable → unit-tested in node with no DOM.
+- **`web/components/SignalFeed.tsx`** — the live feed view (client). Exports the **pure** `selectFeedForTier(tier, {live, eod})`: founder/paid → live feed, trial → EOD top-3 **only** (never the live/paid feed), anon → locked/empty. The component renders only what it was handed and (in live mode) subscribes to the SSE wrapper, prepending new descriptive events (cap 100). Descriptive fields only — `signal_type`/`symbol`/`confidence`/`payload` (narrative already advice-filtered upstream, B-AI-1).
+- **`web/components/ConnectionStatus.tsx`** — ARIA live-region (`role="status"`/`aria-live="polite"`) status indicator; `open` uses the single red accent, degraded states are muted. Non-blocking — never hides existing rows.
+- **`web/components/LockedPanel.tsx`** — locked-tier teaser (plain Server Component, no client payload): a category label + optional symbol + a descriptive note **only — never a numeric** (B-CMP-3); announced as locked (`aria-label … — locked`, `aria-disabled`).
+- **`web/app/dashboard/feed/page.tsx`** — Server Component, `force-dynamic`. Resolves tier via `getSession()` server-side, then fetches **only the entitled feed**: `/api/v1/signals/live` is requested for paid/founder **only**, trial fetches `/api/v1/signals/eod`, anon fetches nothing — so a lower tier's response, DOM, and hydration JSON can never carry a paid numeric (B-CMP-3). A cookie-bearing session whose tier resolves to `anon` (fail-closed) renders the locked teaser server-side (no 401 blank); a no-cookie visitor is redirected to `/login` by the FE1.4 middleware.
+- **`web/__tests__/feed_no_leak.test.ts`** — (1) **no-leak**: a trial/anon `selectFeedForTier` selection's serialized JSON contains **none** of the paid/live-only numerics, while the entitled EOD value IS present (B-CMP-3); (2) **SSE**: `backoffDelay` growth + cap, `signal`-frame parse, malformed-frame tolerance, error → backoff reconnect with `Last-Event-ID` resume, `close()` stops reconnects; (3) **B-AI-1**: every user-facing FE1.5 copy string passes `assertDescriptive` (first component copy outside `lib/seo.ts` → kept under the CI copy gate).
+
+**Compliance:** B-CMP-3 — tier gating is decided server-side at the SSR boundary; the live (paid) feed is never fetched for a lower tier, so no restricted numeric reaches its DOM/hydration; locked tiles carry category+symbol labels only. B-AI-1 — all feed copy is descriptive-only and now asserted in CI. B-SEC-1 — the SSE client sends only the httpOnly cookie (`withCredentials`); no token in the client bundle. B-DATA-1 — backend `PAID_CLEARED_SOURCES` gating (ADR-0023) unchanged; no new data source. No backend change, no migration. **boundary-guardian: ALLOW (no violation).**
+
+**Note:** test-reachable component imports use relative paths (`../lib/sse`) — vitest has no `@/` alias resolver in the scaffold (matching `lib/session.ts`'s `./api`); app-route files keep the `@/` alias (Next/tsc-resolved, not test-imported). Local pipeline green: ESLint, `tsc --noEmit`, `next build` (`/dashboard/feed` server-rendered on demand), vitest 23/23 (4 + 10 + 9 new).
+
 ### FE1.4 — Authentik BFF SSO + server-side tier derivation (frontend)
 
 #### Added

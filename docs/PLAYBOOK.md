@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE1 — Web Dashboard** (Part 2 — Frontend; entered 2026-06-16 — TRIAL exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. **Part 1 Backend P0→TRIAL build-complete; B-PLAN-1 frontend gate unlocked**) |
-| Current Step | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** — 🔲 Pending. Builds the signal-feed view: an `EventSource` client wrapper (auto-reconnect/backoff, `Last-Event-ID`) against the FE1.2 SSE endpoint, live (paid) / EOD top-3 (trial) feeds, a non-blocking degraded/reconnecting state, and **server-rendered** tier gating so a lower tier's DOM/hydration JSON never carries a restricted numeric value (B-CMP-3). Run via `/flow next`. |
-| Next Step | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** (after FE1.5) |
-| Last Done | **FE1.4 — Authentik SSO in the frontend (BFF) + tier derivation (frontend)** ✅ Done 2026-06-16 (PR #62, CI green) — `web/app/(auth)/{login,callback,logout}/route.ts` thin proxies to the FE1.1 `/auth/*` routes (re-emit `Set-Cookie` first-party; tokens/PKCE verifier stay server-side — B-SEC-1), `web/lib/api.ts` server-only BFF proxy (`OP_API_BASE` never `NEXT_PUBLIC_*`), `web/lib/session.ts` server-side tier resolver (fail-closed to `anon` on any missing/malformed claim — B-CMP-3), `web/middleware.ts` `/dashboard/*` presence guard (UX-only; pages re-derive tier authoritatively). boundary-guardian ALLOW (unconditional). vitest 14/14. |
+| Current Step | **FE1.6 — Dashboard views (heatmap/VIX/PCR/GEX/max-pain/option-chain) + locked UI + a11y (frontend)** — 🔲 Pending. Builds the remaining views over the FE1.2 read endpoints — OI heatmap, VIX/PCR/GEX/max-pain panels, option-chain table — each tier-gated with locked-teaser fallbacks and "coming soon" shells where no backing data exists, fully mobile-responsive and accessible (keyboard nav, ARIA, contrast). Descriptive-only copy throughout (B-AI-1). **Final FE1 step → FE1 build-complete.** Run via `/flow next`. |
+| Next Step | **FE2.1 — PDF Report Generation** (FE2 phase, after FE1 build-complete) |
+| Last Done | **FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend)** ✅ Done 2026-06-16 (PR #63, CI green) — `web/lib/sse.ts` `openSignalStream` (EventSource wrapper, exponential-backoff reconnect, non-blocking status, `Last-Event-ID` resume, same-origin cookie via `withCredentials` — no client token, B-SEC-1), `web/app/dashboard/feed/page.tsx` server-side tier-gated render (fetches live ONLY for paid/founder, EOD for trial, nothing for anon — no paid numeric in a lower tier's DOM/hydration, B-CMP-3), `web/components/{SignalFeed,LockedPanel,ConnectionStatus}.tsx` (pure `selectFeedForTier` no-leak gate; locked teaser = category+symbol only; ARIA degraded state). boundary-guardian ALLOW. vitest 23/23 (incl. no-leak + SSE reconnect + B-AI-1 copy). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4667,7 +4667,7 @@ FE1 — Web Dashboard is decomposed into **6 sub-steps** (one commit each; backe
 2. `tier` is resolved server-side from the session and threaded to Server Components; a missing/malformed claim fails CLOSED to anon/trial (never defaults to paid), matching the backend fail-closed `TierGuard`.
 3. `middleware.ts` redirects unauthenticated access to gated routes to `/login`; SSR pages for anon visitors still render the public SEO surface without 401-blanking.
 
-#### FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend) 🔲 Pending
+#### FE1.5 — Real-time signal feed view + SSE client + tier gating (frontend) ✅ Done (2026-06-16, PR #63)
 
 **Goal:** Build the signal-feed view: an `EventSource` client wrapper with auto-reconnect/backoff against the FE1.2 SSE endpoint, rendering live (paid) / EOD top-3 (trial) feeds, a non-blocking degraded/reconnecting state, and **server-rendered** tier gating so a lower tier's DOM/hydration JSON never carries a restricted numeric value (B-CMP-3).
 
