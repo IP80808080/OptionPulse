@@ -32,8 +32,8 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **PAID** | Public Paid Tier | ✅ Built (2026-06-15) | Pipeline + filters + validation shipped; go-live (paying subs) tracked in LAUNCH_CHECKLIST |
 | **TRIAL** | Free Trial | ✅ Built (2026-06-16) | 7-day onboarding, conversion engine, trial→paid funnel analytics; go-live tracked in LAUNCH_CHECKLIST |
 | **FE1** | Web Dashboard | ✅ Built (2026-06-16) | FE1.1–FE1.6 all Done (PRs #59–#64, CI green) — API + BFF SSO, SSE feed, Next.js dashboard, tier-locked UI, a11y |
-| **FE2** | PDF Reports | 🔵 In Progress (entered 2026-06-16) | Automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint) for paid subscribers — FE2.1 Pending (forge with `/flow-forge`) |
-| **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface |
+| **FE2** | PDF Reports | ✅ Built (2026-06-16) | Weekly F&O intelligence PDF (WeasyPrint, ADR-0026) — FE2.1 generator (PR #65) + FE2.2 delivery/Sunday-19:00-IST cron (PR #66) + FE2.3 e2e validation, all Done, CI green. Descriptive-only (B-AI-1), source-cleared (B-DATA-1), send-time paid gating (B-CMP-3), INSERT-only audit (B-CMP-2). PDF binary attachment to Listmonk deferred |
+| **FE3** | Alert Management UI | 🔲 Pending | Filter management web interface — **next phase; enter via `FLOW: advance` (phase-gatekeeper verifies the FE2 exit gate)** |
 | **P5** | Scale | 🔲 Pending | Break-even (~100 paid subscribers), stable under expiry spikes |
 
 **Hard sequencing rule:** P0 → P1 → P2 → P3 → FOUNDER → PAID → TRIAL → FE1 → FE2 → FE3 → P5. No phase skipping. Backend complete before any frontend.
@@ -503,7 +503,7 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 | Phase | Name | Exit Gate |
 |---|---|---|
 | **FE1** | Web Dashboard | ✅ Built (2026-06-16) — Next.js + Authentik BFF SSO (FE1.1/FE1.4); tier-gated read endpoints + SSE feed (FE1.2); SSR scaffold + SEO/AEO/GEO + frontend CI (FE1.3); real-time signal feed view + SSE client (FE1.5); dashboard views (OI heatmap, VIX/PCR/GEX/max-pain, option chain) + tier-aware locked UI + a11y (FE1.6). All server-side tier-gated (B-CMP-3), descriptive-only (B-AI-1), no client secrets (B-SEC-1) |
-| **FE2** | PDF Reports | 🔵 In Progress — Automated weekly F&O intelligence PDF (Puppeteer/WeasyPrint); sent Sunday evening to paid subscribers; covers week's top signals, expiry analysis, FII/DII summary |
+| **FE2** | PDF Reports | ✅ Built (2026-06-16) — Weekly F&O intelligence PDF (WeasyPrint, ADR-0026); Sunday 19:00 IST cron to send-time-confirmed paid subscribers; covers week's top order-flow detections, expiry max-pain, FII/DII summary. FE2.1–FE2.3 Done; descriptive-only + source-cleared + tier-gated + INSERT-only audit. PDF binary attachment to Listmonk deferred |
 | **FE3** | Alert Management UI | Filter builder web interface; signal history search; delivery preference management; Telegram account linking; API key management |
 | **P5** | Scale | Break-even (~100 paid subscribers) crossed; stable under weekly expiry volume spikes; TRIAL→PAID conversion > 10%; SLA maintained at scale |
 

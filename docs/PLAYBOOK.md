@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE2 — PDF Reports** (Part 2 — Frontend; entered 2026-06-16 — FE1 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE1.1–FE1.6 all Done, CI green, docs synced) |
-| Current Step | **FE2.3 — FE2 validation + docs sync + exit gate** — Pending. `/flow next` executes this step on branch `feat/fe2-3-validation`. |
-| Next Step | **FE2 exit gate → `FLOW: advance` to FE3** (after FE2.3 Done + CI green) |
-| Last Done | **FE2.2 — PDF delivery pipeline + APScheduler Sunday cron** ✅ Done 2026-06-16 (branch `feat/fe2-2-pdf-delivery`, CI green) — `services/reports/delivery.py` promoted scaffold→implemented: **B-CMP-3 two-stage send-time tier gate** (tier-gated SQL join THEN per-candidate `TierGuard.get_user_tier(uid)=='paid'` re-confirmation via new `_confirm_paid`; downgrade/error → excluded, fail-closed, logged), removed the unsupported `attachment=pdf_bytes` kwarg (real `ListmonkClient.create_campaign` would TypeError — PDF binary attachment deferred), single INSERT-only `ComplianceStore.audit('weekly_pdf_sent')` on confirmed send / **none on Listmonk failure** (B-CMP-2), `schedule_weekly()` APScheduler Sun 19:00 IST cron (lazy-import). `tests/reports/test_pdf_delivery.py` 5 ACs + 3 (downgrade-exclusion, fail-closed error, no-attachment regression guard), 8/8. boundary-guardian ALLOW (2 fixes applied: tier re-confirmation + drop attachment). |
+| Current Step | **FE2 — PDF Reports build-complete (2026-06-16).** Pointer at the **FE2 exit gate** — crossing to FE3 is a phase boundary: run `FLOW: advance` (phase-gatekeeper), NOT `/flow next`. FE2.1 ✅ (PR #65) · FE2.2 ✅ (PR #66) · FE2.3 ✅. |
+| Next Step | **FE3.1 — Alert Management UI** — Pending, entered via `FLOW: advance` (phase-gatekeeper verifies the FE2 exit gate); expand with `/flow-forge` on entry. |
+| Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
 
@@ -4752,7 +4752,7 @@ Create `services/reports/` Python package. `WeeklyReportGenerator(ch_client, adv
 
 #### FE2.3 — FE2 validation + docs sync + exit gate
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-16) — FE2 build-complete (FE2.1–FE2.3 Done, CI green, docs synced). Pointer at FE2→FE3 phase gate (`FLOW: advance`).
 **Branch:** `feat/fe2-3-validation`
 **Files touched:**
 - `tests/e2e/test_fe2_pdf_e2e.py` (e2e: full Sunday run → PDF bytes non-empty + no directive words; tier-gate negative test; Listmonk audit trace)

@@ -175,10 +175,17 @@ jobs:
           if [ -d services/reports ]; then
             ruff check services/reports/ --select E,F,I --ignore E501
           fi
-      - name: PDF generator unit tests
+      - name: PDF generator + delivery + FE2 e2e tests
         run: |
+          # This job has WeasyPrint + jinja2 installed, so it is the one place the FE2
+          # PDF e2e (tests/e2e/test_fe2_pdf_e2e.py) actually renders real %PDF bytes
+          # (AC1). The -k delivery|billing|auth keyword jobs deselect it by name.
+          TARGETS="tests/reports/"
+          if [ -f tests/e2e/test_fe2_pdf_e2e.py ]; then
+            TARGETS="$TARGETS tests/e2e/test_fe2_pdf_e2e.py"
+          fi
           if [ -d tests/reports ] && find tests/ -name "test_pdf*" | grep -q .; then
-            python3 -m pytest tests/reports/ -q --ignore=tests/ingestion
+            python3 -m pytest $TARGETS -q --ignore=tests/ingestion
           else
             echo "reports tests not yet present"
           fi
