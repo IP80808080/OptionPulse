@@ -6,7 +6,7 @@
 > You tell FLOW which **phase** you want; FLOW runs it, enforces [`BOUNDARIES`](./BOUNDARIES.md), does the code work, then **triggers the [`CONTROLLER`](./CONTROLLER.md)** to sync every child doc. You never touch the other docs by hand.
 
 **Owns:** the lifecycle, current phase, trigger chain &nbsp;•&nbsp; **Version:** `3.1` &nbsp;•&nbsp; **Status:** Active
-**Current Phase:** `FE3 — Alert Management UI` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
+**Current Phase:** `Scale (P5)` &nbsp;•&nbsp; **Project Version:** `0.2.0` &nbsp;•&nbsp; **Last Release:** `0.1.0` &nbsp;•&nbsp; **Iteration:** `ITER-002` &nbsp;•&nbsp; **Plan:** `ADR-0020`
 
 </div>
 
@@ -167,11 +167,11 @@ You → FLOW (this file)
 
 | Field | Value |
 |---|---|
-| Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed, phase-gatekeeper ADVANCE [gate verified directly: FE2.1–FE2.3 merged PRs #65–#67, CI green, docs synced, no open S1/S2]. FE2 PDF Reports build-complete) |
+| Phase | **Scale (P5)** (Part 2 — Frontend, final phase; entered 2026-06-17 — FE3 exit gate PASSED, phase-gatekeeper ADVANCE [FE3.1–FE3.4 all Done PRs #70–#73, frontend CI green 15/15, docs synced, no open S1/S2]. Part 1 Backend P0→TRIAL + FE1 + FE2 + FE3 all build-complete) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | **FE3 build-complete (FE3.1–FE3.4 Done 2026-06-17, ADR-0027).** FE3.1 backend filter-router mount + owner-scoped `PUT` (PR #70) · FE3.2 filter builder UI + BFF mutation routes (PR #71) · FE3.3 signal-history browse view (PR #72) · FE3.4 read-only delivery-preferences + dashboard nav + FE3 validation (this step). Frontend CI green, docs synced, no open S1/S2. **Next: `FLOW: advance` (phase-gatekeeper) → Scale (P5).** |
-| Next Gate | **FE3 → Scale (P5):** all FE3 steps Done + frontend CI green + docs synced + no open S1/S2 (satisfied) → `FLOW: advance` runs the phase-gatekeeper exit gate into Scale (P5), the final Part 2 frontend phase. |
+| Current Step | **Scale (P5) entered 2026-06-17 — no step catalog yet.** P5 is the operational/scale phase. Run `/flow-forge <scope>` to break it into concrete steps (perf/scale hardening, conversion-funnel ops, SLA/observability), then `/flow next`. |
+| Next Gate | **Scale (P5) exit (final):** break-even (~100 paid subscribers) crossed; system stable under weekly-expiry volume spikes; TRIAL→PAID conversion > target; SLA maintained at scale. This is the terminal phase of the current plan (ADR-0020). |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |
