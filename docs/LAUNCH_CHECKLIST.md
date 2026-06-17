@@ -46,6 +46,17 @@
 | 2.4 | Paid Telegram channel exists; bot can mint single-use invites + soft-remove | ⏳ | Founder |
 | 2.5 | Load test: 100 concurrent deliveries < 30s (`scripts/load_test_paid_tier.py` vs staging Listmonk) | ⏳ | Founder |
 
+## 2A. Legal gate (🔒 — blocks public go-live)
+
+> Surfaced by the pre-launch compliance audit (2026-06-17): all five binding code
+> gates PASS, but counsel sign-off is a **process** step an agent cannot perform.
+> This is the true go-live blocker — do not onboard a paying subscriber without it.
+
+| # | 🔒 Gate item | Status | Date |
+|---|------|:---:|---|
+| 2A.1 | **SEBI-registered securities counsel signs off** that OptionPulse operates as a data/research product, not an Investment Adviser (SEBI IA 2013) or Research Analyst (SEBI RA 2014). **Packet to review:** `legal/TOS.md` (v2.1), `legal/SEBI_COMPLIANCE_NOTES.md`, `legal/BROKER_TOS_REVIEW.md`, and the B-AI-1 descriptive-only enforcement (`services/enrichment/advice_filter.py` + the merge-blocking `advice-filter` CI gate). | 🔒 ⏳ | — |
+| 2A.2 | Counsel confirms the redistribution posture: paid delivery = derived signals only, sourced from Kite (PRB-003) + NSE Bhavcopy (public domain); NSE-hidden/BSE/broker WS are Tier-0-only (`PAID_CLEARED_SOURCES`). | 🔒 ⏳ | — |
+
 ## 3. PAID exit gate (🔒 — real subscribers + live monitoring)
 
 > These are the FLOW PAID exit-gate criteria. They require real money and real
@@ -71,5 +82,6 @@ a date. Until then, the pointer stays at the PAID exit gate and `FLOW: advance`
 
 - [ ] All §1 software items ✅
 - [ ] All §2 operational items ✅
+- [ ] **§2A 🔒 Legal gate** — counsel sign-off ✅ with date (the true go-live blocker)
 - [ ] All §3 🔒 Gate items ✅ with dates
 - [ ] Founder sign-off: ____________________  Date: __________
