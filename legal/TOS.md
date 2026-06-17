@@ -1,8 +1,12 @@
 # OptionPulse — Terms of Service
 
 **Effective Date:** 2026-06-05
-**Version:** 2.0 (India pivot)
+**Version:** 2.1 (India pivot)
 **Product version:** 0.2.0
+
+> **Rev 2.1 (2026-06-17):** Corrected the Tier 1 (PUBLIC PAID) entitlement to match the access
+> layer — PAID receives the core signal set (15 of the 25 detection types), not all 25. No paid
+> subscribers exist yet (pre-launch), so no prior-notice obligation arises.
 
 ---
 
@@ -19,7 +23,7 @@ OI_SPIKE, OI_VELOCITY, OI_DRAIN, PCR_EXTREME, PCR_TREND, SWEEP, BLOCK_DEAL, BULK
 | Tier | Description | Access |
 |---|---|---|
 | **Tier 0 — FOUNDER** | Developer/operator accounts (internal only, not publicly available) | All 25 signals, real-time, all delivery channels |
-| **Tier 1 — PUBLIC PAID** | Public subscribers at ₹499–999/month | All 25 signals, 15-minute delay, email + Telegram |
+| **Tier 1 — PUBLIC PAID** | Public subscribers at ₹499–999/month | Core signal set (15 of the 25 detection types), 15-minute delay, email + Telegram |
 | **Tier 2 — FREE TRIAL** | 7-day trial period only | EOD signals only, email digest only; hard paywall at day 8 |
 
 No tier beyond TRIAL is provided free of charge to the general public. FOUNDER accounts are not sold.
