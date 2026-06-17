@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE2.1–FE2.3 all Done, CI green, docs synced) |
-| Current Step | **FE3.3 — Signal-history browse view (web/)** — Pending. `/flow next` executes this step on branch `feat/fe3-3-signal-history`. |
-| Next Step | **FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate** (after FE3.3 Done + CI green). |
-| Last Done | **FE3.2 — Filter builder UI (web/) + BFF mutation routes** ✅ Done 2026-06-17 (branch `feat/fe3-2-filter-builder`, CI green) — `web/app/dashboard/filters/page.tsx` SSR tier-gate (paid/founder fetch + build; trial/anon → `LockedPanel`, no fetch — B-CMP-3), `web/app/api/filters/route.ts` + `[id]/route.ts` BFF route handlers proxying `/api/v1/filters` via `bffFetch` (cookie/`OP_API_BASE` server-side, no `user_id` forwarded — B-SEC-1/IDOR), `web/components/FilterBuilder.tsx` (pure `PAID_SIGNAL_TYPES`/`signalLabel` [`INSIDER_BUY`→"Insider Purchase", B-AI-1]/`isManageEntitled`/`validateFilterDraft`) + `FilterList.tsx`, 2 vitest files. Local FE gate green: lint, tsc, next build, vitest 48/48. ADR-0027. |
+| Current Step | **FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate** — Pending. `/flow next` executes this step on branch `feat/fe3-4-prefs-validation`. |
+| Next Step | **`FLOW: advance` → Scale (P5)** (after FE3.4 Done + CI green — FE3 build-complete; phase-gatekeeper checks the FE3 exit gate). |
+| Last Done | **FE3.3 — Signal-history browse view (web/)** ✅ Done 2026-06-17 (branch `feat/fe3-3-signal-history`, PR #72, CI green 15/15) — `web/app/dashboard/history/page.tsx` SSR tier-gate (paid/founder fetch `/signals/live?limit=100`; trial `/signals/eod`; anon → `LockedPanel`, no fetch — B-CMP-3; non-200/parse → empty window, no crash), `web/components/SignalHistory.tsx` (pure `selectHistoryForTier` no-leak gate, `filterSignals` membership-only narrowing over the entitled window, `distinct`/`dateKeyOf`, `screenNarrative` defence-in-depth B-AI-1 narrative screen), `web/__tests__/history_no_leak.test.ts`. Local + Gitea FE gate green: lint, tsc, next build, vitest 60/60. ADR-0027. |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4830,7 +4830,7 @@ Build the filter-management surface mirroring the FE1 `dashboard/feed/page.tsx` 
 
 #### FE3.3 — Signal-history browse view (web/)
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-17)
 **Branch:** `feat/fe3-3-signal-history`
 **Files touched:**
 - `web/app/dashboard/history/page.tsx` (SSR tier-gated over the FE1.2 read endpoints — `/api/v1/signals/live` paid/founder, `/signals/eod` trial)
