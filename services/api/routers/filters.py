@@ -1,13 +1,19 @@
 """
-Custom filter builder router — CRUD for paid-subscriber alert filters (PAID.2).
+Custom filter builder router — CRUD for paid-subscriber alert filters (PAID.2 + FE3.1).
 
-POST / GET / DELETE ``/api/v1/filters``, all gated at ``TierGuard.require_tier("paid")``
+POST / GET / PUT / DELETE ``/api/v1/filters``, all gated at ``TierGuard.require_tier("paid")``
 (B-CMP-3 — custom filters are a paid capability; a trial/expired principal gets 403).
-A paid user may hold at most 5 active filters. On create, instruments are validated
-against the paid-tier universe (``config/paid_tier_universe.yml``, single-sourced via
-the PAID.1 loader) and signal types against the paid ``ALLOWED_SIGNAL_TYPES`` allowlist
-(imported from the paid emailer, not duplicated) — a founder-only signal type is
-rejected so paid users can only filter on signals they are entitled to receive.
+A paid user may hold at most 5 active filters. On create AND edit, instruments are
+validated against the paid-tier universe (``config/paid_tier_universe.yml``, single-sourced
+via the PAID.1 loader) and signal types against the paid ``ALLOWED_SIGNAL_TYPES`` allowlist
+(imported from the paid emailer, not duplicated) — a founder-only signal type is rejected
+so paid users can only filter on signals they are entitled to receive. The same validators
+back ``_validate_and_normalize_instruments`` so an EDIT cannot smuggle in an out-of-universe
+instrument or a founder-only signal (FE3.1 / ADR-0027).
+
+``PUT /{id}`` (FE3.1 edit) is owner-scoped exactly like DELETE — ``WHERE id AND user_id``,
+the ``user_id`` taken from the verified session, never client-supplied — so a user can only
+edit their OWN filter (404 otherwise); IDOR is closed at the backend, not the UI (B-CMP-3).
 
 ``fastapi`` is imported at module top but is absent from the CI images, so the router
 test is guarded by ``pytest.importorskip("fastapi")``. A factory takes the Postgres
@@ -44,6 +50,28 @@ class FilterCreateRequest(BaseModel):
     is_index_only: bool = False
 
 
+def _validate_and_normalize_instruments(body: FilterCreateRequest) -> list[str]:
+    """Shared create+edit validation (FE3.1): count caps, paid-universe instruments,
+    paid ``ALLOWED_SIGNAL_TYPES``. Returns the upper-cased instruments or raises 400.
+    Reused by both create and PUT so an edit cannot smuggle in a founder-only signal
+    type or an out-of-universe instrument."""
+    if len(body.instruments) > MAX_INSTRUMENTS:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_INSTRUMENTS} instruments")
+    if len(body.signal_types) > MAX_SIGNAL_TYPES:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_SIGNAL_TYPES} signal types")
+    instruments = [i.upper() for i in body.instruments]
+    invalid = sorted(set(instruments) - PAID_TIER_UNIVERSE)
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Instruments not in paid universe: {invalid}")
+    invalid_signals = sorted(set(body.signal_types) - ALLOWED_SIGNAL_TYPES)
+    if invalid_signals:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Signal types not available in paid tier: {invalid_signals}",
+        )
+    return instruments
+
+
 def create_filters_router(pg, tier_guard, get_current_user) -> APIRouter:
     router = APIRouter(prefix="/api/v1/filters", tags=["filters"])
 
@@ -52,21 +80,7 @@ def create_filters_router(pg, tier_guard, get_current_user) -> APIRouter:
         body: FilterCreateRequest,
         current_user=Depends(tier_guard.require_tier("paid", get_current_user)),
     ):
-        if len(body.instruments) > MAX_INSTRUMENTS:
-            raise HTTPException(status_code=400, detail=f"At most {MAX_INSTRUMENTS} instruments")
-        if len(body.signal_types) > MAX_SIGNAL_TYPES:
-            raise HTTPException(status_code=400, detail=f"At most {MAX_SIGNAL_TYPES} signal types")
-
-        instruments = [i.upper() for i in body.instruments]
-        invalid = sorted(set(instruments) - PAID_TIER_UNIVERSE)
-        if invalid:
-            raise HTTPException(status_code=400, detail=f"Instruments not in paid universe: {invalid}")
-        invalid_signals = sorted(set(body.signal_types) - ALLOWED_SIGNAL_TYPES)
-        if invalid_signals:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Signal types not available in paid tier: {invalid_signals}",
-            )
+        instruments = _validate_and_normalize_instruments(body)
 
         cur = pg.cursor()
         cur.execute(
@@ -118,6 +132,40 @@ def create_filters_router(pg, tier_guard, get_current_user) -> APIRouter:
             "min_confidence", "min_notional", "is_index_only",
         )
         return {"filters": [dict(zip(cols, row)) for row in cur.fetchall()]}
+
+    @router.put("/{filter_id}")
+    async def update_filter(
+        filter_id: int,
+        body: FilterCreateRequest,
+        current_user=Depends(tier_guard.require_tier("paid", get_current_user)),
+    ):
+        # Re-run the create() validators (FE3.1 / ADR-0027) — an edit cannot smuggle in
+        # an out-of-universe instrument or a founder-only signal type. No active-filter
+        # count check: editing an existing row does not add one.
+        instruments = _validate_and_normalize_instruments(body)
+        cur = pg.cursor()
+        cur.execute(
+            """
+            UPDATE user_filters
+            SET filter_name = %s, instruments = %s, signal_types = %s,
+                min_confidence = %s, min_notional = %s, is_index_only = %s
+            WHERE id = %s AND user_id = %s
+            """,
+            (
+                body.filter_name,
+                instruments,
+                body.signal_types,
+                body.min_confidence,
+                body.min_notional_inr,
+                body.is_index_only,
+                filter_id,
+                current_user.user_id,  # owner-scoped: never a client-supplied user_id
+            ),
+        )
+        pg.commit()
+        if not cur.rowcount:
+            raise HTTPException(status_code=404, detail="Filter not found")
+        return {"filter_id": filter_id, "updated": True}
 
     @router.delete("/{filter_id}")
     async def delete_filter(

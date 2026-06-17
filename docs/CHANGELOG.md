@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE3.1 — Backend: mount filters router + owner-scoped edit endpoint (2026-06-17, ADR-0027)
+
+#### Added
+- **`services/api/routers/filters.py`** — `PUT /api/v1/filters/{id}` (owner-scoped edit) under `require_tier('paid')`. The `user_id` is taken from the verified session (never client-supplied) and the UPDATE is `WHERE id = %s AND user_id = %s` → a user can only edit their **own** filter (404 otherwise); IDOR is closed at the backend (B-CMP-3). A new shared `_validate_and_normalize_instruments` helper backs **both** create and edit, so an edit cannot smuggle in an out-of-universe instrument or a founder-only `signal_type` (e.g. `GEX_FLIP` → 400). No active-filter-count check on edit (editing a row does not add one). No DB migration (in-place UPDATE of existing `user_filters` columns).
+
+#### Changed
+- **`services/api/app.py`** — **mounted the `filters` router in `build_app()`** (built by PAID.2 but never wired — every `/api/v1/filters` call was 404). Added `PUT` to the CORS `allow_methods` allowlist so the FE3 browser edit survives preflight.
+- **`tests/api/test_filters_router.py`** — added 6 tests: PUT happy-path (owner-scoped params + upper-cased instruments, no soft-delete), cross-user edit → 404, out-of-universe instrument → 400, founder-only signal → 400, trial → 403, and a route-table assertion that the router exposes GET/POST/PUT/DELETE (AC4 — reachable, not 404-not-found). Full `tests/api/` suite 52/52 (venv with fastapi); ruff clean. Collect-skips cleanly in CI (no `-k` job name-matches the filter tests — pre-existing PAID.2 convention; fastapi absent → `importorskip`).
+
+**Compliance:** B-CMP-3 — `require_tier('paid')` + owner-scoping (IDOR closed server-side); a trial/anon PUT → 403. B-DATA-1/allowlist — edit re-validates against the paid universe + `ALLOWED_SIGNAL_TYPES` (imported, not duplicated). B-CMP-2 untouched (`user_filters` is subscriber config). Mirrors the proven PAID.2 create/delete pattern (ADR-0027).
+
+---
+
 ### FE3 — Alert Management UI forged (2026-06-17, ADR-0027) — 4 steps scaffolded
 
 #### Added

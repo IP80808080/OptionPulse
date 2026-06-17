@@ -45,7 +45,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
     if healthz:
@@ -96,6 +96,7 @@ def build_app() -> FastAPI:
     from services.api.auth.tier_guard import TierGuard
     from services.api.dependencies import make_get_current_user
     from services.api.routers.dashboard import create_dashboard_router
+    from services.api.routers.filters import create_filters_router
     from services.api.routers.signals import create_signals_router
     from services.api.routers.stream import create_stream_router
 
@@ -134,7 +135,10 @@ def build_app() -> FastAPI:
         tier_guard, get_current_user, valkey=valkey, ch_client=ch_client
     )
     stream_router = create_stream_router(tier_guard, get_current_user)
+    # FE3.1 (ADR-0027): the paid filter CRUD router (POST/GET/PUT/DELETE) — previously
+    # built by PAID.2 but never mounted; the FE3 filter-builder UI needs it reachable.
+    filters_router = create_filters_router(db, tier_guard, get_current_user)
     return create_app(
-        [auth_router, signals_router, dashboard_router, stream_router],
+        [auth_router, signals_router, dashboard_router, stream_router, filters_router],
         cors_origins=parse_origins(os.environ.get("DASHBOARD_ORIGIN")),
     )
