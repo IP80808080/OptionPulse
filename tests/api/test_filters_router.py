@@ -69,9 +69,12 @@ class _FiltersCursor:
             self._one = (self._db.new_id,)
         elif s.startswith("SELECT id, filter_name"):
             pass  # rows served via fetchall
-        elif s.startswith("UPDATE user_filters"):
+        elif s.startswith("UPDATE user_filters SET is_active"):  # soft delete
             self._db.deleted.append(params)
             self.rowcount = self._db.delete_rowcount
+        elif s.startswith("UPDATE user_filters"):  # FE3.1 edit
+            self._db.updated.append(params)
+            self.rowcount = self._db.update_rowcount
 
     def fetchone(self):
         return self._one
@@ -81,13 +84,17 @@ class _FiltersCursor:
 
 
 class _FiltersDb:
-    def __init__(self, active_count=0, new_id=1, rows=None, delete_rowcount=1) -> None:
+    def __init__(
+        self, active_count=0, new_id=1, rows=None, delete_rowcount=1, update_rowcount=1
+    ) -> None:
         self.active_count = active_count
         self.new_id = new_id
         self.rows = rows or []
         self.delete_rowcount = delete_rowcount
+        self.update_rowcount = update_rowcount
         self.inserted = []
         self.deleted = []
+        self.updated = []
 
     def cursor(self):
         return _FiltersCursor(self)
@@ -187,3 +194,57 @@ def test_delete_other_users_filter_returns_404():
     db = _FiltersDb(delete_rowcount=0)  # owner-scoped WHERE matched nothing
     resp = _build(db).delete("/api/v1/filters/7")
     assert resp.status_code == 404
+
+
+# ── edit (PUT, FE3.1 / ADR-0027) ────────────────────────────────────────────────────
+def test_update_own_filter_succeeds():
+    db = _FiltersDb(update_rowcount=1)
+    resp = _build(db).put("/api/v1/filters/7", json=_VALID)
+    assert resp.status_code == 200
+    assert resp.json() == {"filter_id": 7, "updated": True}
+    # owner-scoped + upper-cased instruments; params end with (filter_id, user_id)
+    params = db.updated[0]
+    assert params[1] == ["RELIANCE", "NIFTY"]  # instruments upper-cased
+    assert params[-2:] == (7, "u_paid")  # WHERE id = %s AND user_id = %s
+    assert db.deleted == []  # an edit must not soft-delete
+
+
+def test_update_other_users_filter_returns_404():
+    db = _FiltersDb(update_rowcount=0)  # owner-scoped WHERE matched nothing
+    resp = _build(db).put("/api/v1/filters/7", json=_VALID)
+    assert resp.status_code == 404
+    assert "not found" in resp.json()["detail"].lower()
+
+
+def test_update_rejects_instrument_not_in_universe():
+    db = _FiltersDb()
+    body = {**_VALID, "instruments": ["INVALIDSTOCK"]}
+    resp = _build(db).put("/api/v1/filters/7", json=body)
+    assert resp.status_code == 400
+    assert "not in paid universe" in resp.json()["detail"]
+    assert db.updated == []  # rejected before the UPDATE
+
+
+def test_update_rejects_founder_only_signal_type():
+    db = _FiltersDb()
+    # GEX_FLIP is a founder-only (Tier-0) signal — an edit cannot smuggle it in
+    body = {**_VALID, "signal_types": ["GEX_FLIP"]}
+    resp = _build(db).put("/api/v1/filters/7", json=body)
+    assert resp.status_code == 400
+    assert "not available in paid tier" in resp.json()["detail"]
+    assert db.updated == []
+
+
+def test_update_forbidden_for_trial_user():
+    resp = _build(_FiltersDb(), tier="trial").put("/api/v1/filters/7", json=_VALID)
+    assert resp.status_code == 403
+
+
+# ── router mounts all four methods (AC4 — reachable, not 404-not-found) ──────────────
+def test_router_exposes_get_post_put_delete():
+    router = create_filters_router(_FiltersDb(), TierGuard(_TierDb()), lambda: None)
+    by_path: dict[str, set] = {}
+    for r in router.routes:
+        by_path.setdefault(r.path, set()).update(r.methods or set())
+    assert {"GET", "POST"} <= by_path["/api/v1/filters"]
+    assert {"PUT", "DELETE"} <= by_path["/api/v1/filters/{filter_id}"]
