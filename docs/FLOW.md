@@ -170,8 +170,8 @@ You → FLOW (this file)
 | Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed, phase-gatekeeper ADVANCE [gate verified directly: FE2.1–FE2.3 merged PRs #65–#67, CI green, docs synced, no open S1/S2]. FE2 PDF Reports build-complete) |
 | Version | `0.2.0` |
 | Iteration | `ITER-002` |
-| Current Step | **FE3.1 — Alert Management UI — Pending.** FE2 — PDF Reports build-complete (FE2.1 PR #65 · FE2.2 PR #66 · FE2.3 PR #67, all Done, CI green). Expand FE3 steps with `/flow-forge` on entry, then `/flow next`. |
-| Next Gate | FE3 built: web UI for filter + delivery-preference management (TIER 1 subscribers configure their own filters over the PAID.2 backend); signal-history search. FE3 is the final Part 2 frontend phase → Scale (P5). |
+| Current Step | **FE3 build-complete (FE3.1–FE3.4 Done 2026-06-17, ADR-0027).** FE3.1 backend filter-router mount + owner-scoped `PUT` (PR #70) · FE3.2 filter builder UI + BFF mutation routes (PR #71) · FE3.3 signal-history browse view (PR #72) · FE3.4 read-only delivery-preferences + dashboard nav + FE3 validation (this step). Frontend CI green, docs synced, no open S1/S2. **Next: `FLOW: advance` (phase-gatekeeper) → Scale (P5).** |
+| Next Gate | **FE3 → Scale (P5):** all FE3 steps Done + frontend CI green + docs synced + no open S1/S2 (satisfied) → `FLOW: advance` runs the phase-gatekeeper exit gate into Scale (P5), the final Part 2 frontend phase. |
 | Market | India — NSE (primary), BSE (secondary) |
 | Instruments | NSE F&O: Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O |
 | Data Sources | Zerodha Kite Connect API (live, primary); Upstox + Dhan + Fyers + Angel One + Shoonya + Alice Blue (failovers); NSE hidden JSON APIs (option chain, FII/DII, PCR, VIX); NSE Bhavcopy (EOD, public domain); NSE/BSE bulk/block deals |

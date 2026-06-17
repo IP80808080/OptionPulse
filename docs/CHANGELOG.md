@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### FE3.4 — Delivery-preferences view + dashboard nav + FE3 validation (2026-06-17, ADR-0027) — FE3 build-complete
+
+#### Added
+- **`web/app/dashboard/preferences/page.tsx`** — SSR `force-dynamic` delivery-preferences route. Tier resolved server-side via `getSession()`; only paid/founder (`isPrefsEntitled`) render the read-only channel state + daily-cap value — trial/anon get a `LockedPanel` (no channel state in the response/DOM/hydration, B-CMP-3).
+- **`web/components/DeliveryPreferences.tsx`** — read-only Server Component. Pure, unit-tested exports: `DAILY_EMAIL_CAP = 20` (mirrors the backend `MAX_EMAILS_PER_DAY_PER_SUBSCRIBER`), `isPrefsEntitled` (paid/founder gate), and `deliveryStateForTier` (derives email + Telegram channel state from the server-resolved tier; founder shows the no-daily-limit email line, paid shows the `20/day` cap; **returns an empty list for trial/anon** so no channel state leaks to a locked caller). Every control is a plain read-only state indicator — there is **no client write path** to a non-existent prefs backend (no dead 404; a writable-prefs store is out of FE3 scope, ADR-0027).
+- **`web/app/dashboard/layout.tsx`** — dashboard nav (Server Component) linking the three FE3 alert-management surfaces (Filters / Signal history / Delivery preferences) via the exported `NAV_LINKS`. The nav is navigation only — each linked route stays **independently SSR tier-gated** per page, so the nav grants no access (B-CMP-3).
+- **`web/__tests__/preferences_copy.test.ts`** — the B-AI-1 copy battery over all FE3.4 strings (page, channel labels/details, read-only note, nav labels, locked teaser), the `isPrefsEntitled` gate, the `deliveryStateForTier` no-leak (empty for trial/anon; cap value present for paid), the founder no-limit line, the `DAILY_EMAIL_CAP === 20` mirror, and the nav links the three surfaces.
+
+#### Notes
+- **FE3 (Alert Management UI) is build-complete** — FE3.1 (backend filter-router mount + owner-scoped `PUT`, PR #70) · FE3.2 (filter builder UI + BFF mutation routes, PR #71) · FE3.3 (signal-history browse view, PR #72) · FE3.4 (this step) all Done, frontend CI green, docs synced, no open S1/S2 → ready for `FLOW: advance` (phase-gatekeeper) to **Scale (P5)**, the final Part 2 frontend phase.
+
+**Compliance:** B-CMP-3 — SSR tier-gate per route; `deliveryStateForTier` returns nothing for trial/anon; the nav grants no access. B-AI-1 — all copy descriptive-only (vitest battery). B-SEC-1 — no cookie/`OP_API_BASE` in any client bundle; read-only, no write path. Local frontend gate green: ESLint, `tsc --noEmit`, `next build` (`/dashboard/preferences` server-rendered/dynamic), vitest 68/68.
+
+---
+
 ### FE3.3 — Signal-history browse view (2026-06-17, ADR-0027)
 
 #### Added
