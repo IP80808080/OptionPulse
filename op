@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# ──────────────────────────────────────────────────────────────────────────────
+#  op — OptionPulse developer shortcut
+#  One command to start, stop, build, test, lint and inspect the whole stack.
+#  Run with no arguments (or `./op help`) for the pretty command menu.
+# ──────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+
+# Always operate from the repo root (the dir this script lives in).
+# Resolve symlinks so `op` works when installed on PATH via a symlink.
+SRC="${BASH_SOURCE[0]}"
+while [[ -L "$SRC" ]]; do
+  DIR="$(cd -P "$(dirname "$SRC")" && pwd)"
+  SRC="$(readlink "$SRC")"
+  [[ "$SRC" != /* ]] && SRC="$DIR/$SRC"
+done
+ROOT="$(cd -P "$(dirname "$SRC")" && pwd)"
+cd "$ROOT"
+
+# ── Colors (auto-disabled when not a TTY or NO_COLOR is set) ───────────────────
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  BOLD=$'\e[1m'; DIM=$'\e[2m'; RESET=$'\e[0m'
+  RED=$'\e[31m'; GREEN=$'\e[32m'; YELLOW=$'\e[33m'
+  BLUE=$'\e[34m'; CYAN=$'\e[36m'; GREY=$'\e[90m'
+else
+  BOLD=''; DIM=''; RESET=''; RED=''; GREEN=''; YELLOW=''; BLUE=''; CYAN=''; GREY=''
+fi
+
+say()  { printf '%s\n' "$*"; }
+step() { printf '%s▸%s %s\n' "$CYAN$BOLD" "$RESET" "$*"; }
+ok()   { printf '%s✓%s %s\n' "$GREEN$BOLD" "$RESET" "$*"; }
+die()  { printf '%s✗ %s%s\n' "$RED$BOLD" "$*" "$RESET" >&2; exit 1; }
+
+# Run a command, echoing it first so the user sees exactly what op does.
+run() { printf '%s$ %s%s\n' "$GREY" "$*" "$RESET"; "$@"; }
+
+PY="python3"
+DC="docker compose"
+
+# ── Help screen ───────────────────────────────────────────────────────────────
+help() {
+  cat <<EOF
+
+  ${RED}${BOLD}OptionPulse${RESET}  ${DIM}· Indian F&O intelligence · dev shortcut${RESET}
+  ${GREY}────────────────────────────────────────────────────────────────${RESET}
+  ${DIM}Usage:${RESET} ${BOLD}op${RESET} ${CYAN}<command>${RESET} ${GREY}[args]${RESET}          ${DIM}(no command = this menu)${RESET}
+
+  ${YELLOW}${BOLD}STACK${RESET}  ${GREY}docker compose lifecycle${RESET}
+    ${CYAN}up${RESET}            Start every service in the background
+    ${CYAN}down${RESET}          Stop every service
+    ${CYAN}restart${RESET}       down + up
+    ${CYAN}reset${RESET}         ${RED}Wipe DB volumes${RESET} and start fresh
+    ${CYAN}ps${RESET}            Show running services
+    ${CYAN}logs${RESET} ${GREY}[svc]${RESET}    Tail logs (all, or one service)
+    ${CYAN}build${RESET} ${GREY}[svc]${RESET}   Build images (all, or one service)
+
+  ${YELLOW}${BOLD}TEST${RESET}  ${GREY}exactly what CI runs — no docker-compose.test.yml exists${RESET}
+    ${CYAN}test${RESET}          Run the full backend suite (py + rust)
+    ${CYAN}test:py${RESET}       All Python pytest suites
+    ${CYAN}test:rust${RESET}     cargo test for the classifier
+    ${CYAN}test:web${RESET}      Frontend vitest (incl. B-AI-1 copy gate)
+    ${CYAN}test${RESET} ${GREY}<area>${RESET}   One area: ingestion|delivery|billing|auth|reports|db
+    ${CYAN}lint${RESET}          ruff (python) + clippy (rust) + eslint (web)
+
+  ${YELLOW}${BOLD}FRONTEND${RESET}  ${GREY}web/ — Next.js 16 + React 19${RESET}
+    ${CYAN}web${RESET}           Start the dev server (npm run dev)
+    ${CYAN}web:build${RESET}     Production build (next build)
+    ${CYAN}web:install${RESET}   npm ci (clean install)
+
+  ${YELLOW}${BOLD}RUN${RESET}  ${GREY}founder tooling${RESET}
+    ${CYAN}term${RESET} ${GREY}[sym]${RESET}    Launch the founder CLI terminal (default NIFTY)
+
+  ${YELLOW}${BOLD}DOCS / FLOW${RESET}  ${GREY}the Four Brains live in docs/${RESET}
+    ${CYAN}doctor${RESET}        Run doc-sync invariants (INV-1..INV-12)
+    ${CYAN}brief${RESET}         Print the session brief (current phase/version)
+    ${CYAN}monitor${RESET}       Context monitor
+    ${CYAN}flow${RESET}          How to drive FLOW (status / next) inside Claude Code
+
+  ${YELLOW}${BOLD}HOUSEKEEPING${RESET}
+    ${CYAN}clean${RESET}         Delete build artifacts + caches (rust target, pyc)
+    ${CYAN}zip${RESET}           Make a slim OptionPulse.zip to send (no secrets/caches)
+
+  ${CYAN}help${RESET}            Show this menu
+
+  ${GREY}Examples:${RESET}
+    ${DIM}op up${RESET}                 ${GREY}# boot the stack${RESET}
+    ${DIM}op test billing${RESET}       ${GREY}# just the billing tests${RESET}
+    ${DIM}op logs ingestion${RESET}     ${GREY}# tail one service${RESET}
+    ${DIM}op web${RESET}                ${GREY}# frontend dev server${RESET}
+
+EOF
+}
+
+# ── pytest area map (mirrors .gitea/workflows/ci.yml exactly) ──────────────────
+test_area() {
+  case "${1:-}" in
+    ingestion) run $PY -m pytest tests/ingestion/ -v -q ;;
+    delivery)  run $PY -m pytest tests/ -k delivery -q --ignore=tests/ingestion ;;
+    billing)   run $PY -m pytest tests/ -k billing  -q --ignore=tests/ingestion ;;
+    auth)      run $PY -m pytest tests/ -k auth     -q --ignore=tests/ingestion ;;
+    reports)   run $PY -m pytest tests/ -k 'reports or fe2' -q --ignore=tests/ingestion ;;
+    db)        run $PY -m pytest tests/db/ -v ;;
+    *)         die "unknown test area '$1' (ingestion|delivery|billing|auth|reports|db)" ;;
+  esac
+}
+
+test_py() {
+  step "Python suites"
+  run $PY -m pytest tests/ingestion/ -v -q
+  run $PY -m pytest tests/ -q --ignore=tests/ingestion
+}
+
+test_rust() {
+  step "Rust classifier"
+  ( cd services/classifier && run cargo test )
+}
+
+test_web() {
+  step "Frontend (vitest)"
+  ( cd web && run npm test )
+}
+
+lint_all() {
+  step "ruff (python services)"
+  for s in ingestion enrichment delivery api reports; do
+    [[ -d "services/$s" ]] && run ruff check "services/$s/" --select E,F,I --ignore E501 || true
+  done
+  step "clippy (rust)"
+  ( cd services/classifier && run cargo clippy -- -D warnings )
+  step "eslint (web)"
+  ( cd web && run npm run lint )
+}
+
+clean() {
+  step "Removing build artifacts and caches"
+  run rm -rf services/classifier/target/
+  find . -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+  rm -rf .pytest_cache .ruff_cache
+  ok "cleaned"
+}
+
+zip_send() {
+  clean
+  step "Zipping (excludes .git, caches, build output, secrets)"
+  ( cd .. && run zip -r OptionPulse.zip "$(basename "$ROOT")" \
+      -x '*/.git/*' \
+      -x '*/services/classifier/target/*' \
+      -x '*/node_modules/*' \
+      -x '*/.next/*' \
+      -x '*/__pycache__/*' \
+      -x '*/.pytest_cache/*' \
+      -x '*/.ruff_cache/*' \
+      -x '*/.env' -x '*/.env.bak' )
+  ok "wrote ../OptionPulse.zip"
+}
+
+flow_help() {
+  cat <<EOF
+
+  ${BOLD}FLOW${RESET} is driven from inside a ${BOLD}Claude Code${RESET} session, not this script.
+  Type these to the agent:
+
+    ${CYAN}FLOW: status${RESET}     where the project is right now
+    ${CYAN}FLOW: next${RESET}       do the next PLAYBOOK step
+    ${CYAN}/doctor${RESET}          doc-drift check   ${GREY}(or: ./op doctor)${RESET}
+    ${CYAN}/sync${RESET}            sync child docs via the CONTROLLER
+    ${CYAN}/compliance${RESET}      SEBI / advice-filter audit
+
+  The Four Brains: ${DIM}docs/FLOW.md${RESET} (when) · ${DIM}docs/CONTROLLER.md${RESET} (sync)
+  ${DIM}docs/BOUNDARIES.md${RESET} (limits) · ${DIM}docs/PLAYBOOK.md${RESET} (steps)
+
+EOF
+}
+
+# ── Dispatch ───────────────────────────────────────────────────────────────────
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  up)       run $DC up -d ;;
+  down)     run $DC down ;;
+  restart)  run $DC down && run $DC up -d ;;
+  reset)    run $DC down -v && run $DC up -d ;;
+  ps)       run $DC ps ;;
+  logs)     run $DC logs -f "$@" ;;
+  build)    run $DC build "$@" ;;
+
+  test)
+    if [[ $# -gt 0 ]]; then test_area "$1"; else
+      test_py; test_rust; ok "backend suite complete"
+    fi ;;
+  test:py)   test_py ;;
+  test:rust) test_rust ;;
+  test:web)  test_web ;;
+  lint)      lint_all ;;
+
+  web)         ( cd web && run npm run dev ) ;;
+  web:build)   ( cd web && run npm run build ) ;;
+  web:install) ( cd web && run npm ci ) ;;
+
+  term)     run $PY -m services.terminal ${1:+--symbol "$1"} ;;
+
+  doctor)   run $PY .claude/hooks/docs-sync.py ;;
+  brief)    run bash .claude/hooks/session-brief.sh ;;
+  monitor)  run $PY .claude/scripts/context-monitor.py ;;
+  flow)     flow_help ;;
+
+  clean)    clean ;;
+  zip)      zip_send ;;
+
+  help|-h|-help|--help|'') help ;;
+  *)        die "unknown command '$cmd' — run './op help'" ;;
+esac
