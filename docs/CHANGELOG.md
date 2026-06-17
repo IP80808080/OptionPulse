@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### FE3.3 — Signal-history browse view (2026-06-17, ADR-0027)
+
+#### Added
+- **`web/app/dashboard/history/page.tsx`** — SSR `force-dynamic` signal-history route. Tier resolved server-side via `getSession()`; paid/founder fetch `/api/v1/signals/live?limit=100`, trial fetches `/signals/eod`, anon fetches **nothing** → `LockedPanel`. The tier→window decision is the pure `selectHistoryForTier`, so no paid signal value can enter a lower tier's response/DOM/hydration (B-CMP-3). A backend non-200 / network / parse error degrades to an empty window (FE1 `gatePanel` pattern) — never a crash, never directive copy.
+- **`web/components/SignalHistory.tsx`** — `'use client'` browse view. Instrument / detection-type / date controls narrow **only within** the entitled fetched window (their option sets are drawn from that window via `distinct` — a control can never offer a value the backend withheld). Pure, unit-tested exports: `selectHistoryForTier` (the no-leak gate), `filterSignals` (membership-only narrowing), `distinct`/`dateKeyOf`, and `screenNarrative` — a **defence-in-depth** copy screen that re-checks each row's narrative through `advice_copy_check` and withholds ("Description withheld pending review.") any string still carrying a directive token, so rendered output always passes the B-AI-1 gate. No backend search params exist; the controls operate over the fetched window only (a server-side history query is a future backend addition).
+- **`web/__tests__/history_no_leak.test.ts`** — the B-CMP-3 no-leak battery (trial/anon serialisation carries no live-only numeric; the entitled EOD value IS present), window-scope proofs (`filterSignals` only hides rows, an absent instrument like `SENSEX` can never be surfaced, option sets come from the window only), the B-AI-1 copy battery over all FE3.3 strings, and `screenNarrative` (clean passes through, dirty → neutral notice that itself passes the gate, empty → null).
+
+**Compliance:** B-CMP-3 — SSR fetches only the entitled window per tier; controls narrow within it, never reveal withheld values. B-AI-1 — all copy descriptive-only (asserted in vitest) + per-row defence-in-depth narrative screen. B-SEC-1 — read path via `bffFetch`, cookie/`OP_API_BASE` server-side only. Local frontend gate green: ESLint, `tsc --noEmit`, `next build` (`/dashboard/history` server-rendered/dynamic), vitest 60/60.
+
+---
+
 ### FE3.2 — Filter builder UI + BFF mutation routes (2026-06-17, ADR-0027)
 
 #### Added
