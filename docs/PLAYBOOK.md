@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE2.1–FE2.3 all Done, CI green, docs synced) |
-| Current Step | **FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate** — Pending. `/flow next` executes this step on branch `feat/fe3-4-prefs-validation`. |
-| Next Step | **`FLOW: advance` → Scale (P5)** (after FE3.4 Done + CI green — FE3 build-complete; phase-gatekeeper checks the FE3 exit gate). |
-| Last Done | **FE3.3 — Signal-history browse view (web/)** ✅ Done 2026-06-17 (branch `feat/fe3-3-signal-history`, PR #72, CI green 15/15) — `web/app/dashboard/history/page.tsx` SSR tier-gate (paid/founder fetch `/signals/live?limit=100`; trial `/signals/eod`; anon → `LockedPanel`, no fetch — B-CMP-3; non-200/parse → empty window, no crash), `web/components/SignalHistory.tsx` (pure `selectHistoryForTier` no-leak gate, `filterSignals` membership-only narrowing over the entitled window, `distinct`/`dateKeyOf`, `screenNarrative` defence-in-depth B-AI-1 narrative screen), `web/__tests__/history_no_leak.test.ts`. Local + Gitea FE gate green: lint, tsc, next build, vitest 60/60. ADR-0027. |
+| Current Step | **FE3 BUILD-COMPLETE (FE3.1–FE3.4 all Done 2026-06-17, ADR-0027). Pointer at the FE3→Scale(P5) EXIT GATE.** Crossing into Scale (P5) needs `FLOW: advance` (phase-gatekeeper), NOT `/flow next` — never auto-skip a phase boundary; only on a user-typed command (see [[feedback_no_auto_advance]]). |
+| Next Step | **`FLOW: advance` → Scale (P5)** — phase-gatekeeper verifies the FE3 exit gate (all 4 steps Done + frontend CI green + docs synced + no open S1/S2 — all satisfied). Scale (P5) is the final Part 2 frontend phase. |
+| Last Done | **FE3.4 — Delivery-preferences view + nav + FE3 validation (FE3 build-complete)** ✅ Done 2026-06-17 (branch `feat/fe3-4-prefs-validation`, PR #73, main `8fdcc23`, CI green 15/15) — `web/app/dashboard/preferences/page.tsx` SSR tier-gate (paid/founder → read-only channel state + daily-cap; trial/anon → `LockedPanel` — B-CMP-3), `web/components/DeliveryPreferences.tsx` (pure `DAILY_EMAIL_CAP=20` mirror of backend `MAX_EMAILS_PER_DAY_PER_SUBSCRIBER`, `isPrefsEntitled`, `deliveryStateForTier` → empty for trial/anon, no client write path — read-only, ADR-0027), `web/app/dashboard/layout.tsx` (dashboard nav `NAV_LINKS` filters/history/preferences; each route independently SSR tier-gated), `web/__tests__/preferences_copy.test.ts`. Local + Gitea FE gate green: lint, tsc, next build, vitest 68/68. |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4851,7 +4851,7 @@ Browse/filter the entitled signal window: paid/founder read `/signals/live`, tri
 
 #### FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-17)
 **Branch:** `feat/fe3-4-prefs-validation`
 **Files touched:**
 - `web/app/dashboard/preferences/page.tsx` (read-only email/Telegram channel state + daily-cap visibility, SSR tier-gated)
