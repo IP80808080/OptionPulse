@@ -12,3 +12,6 @@ __pycache__/
 node_modules/
 target/
 .DS_Store
+
+# Personal local notes (never commit)
+*.local.md
