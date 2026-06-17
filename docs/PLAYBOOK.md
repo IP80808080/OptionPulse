@@ -18,9 +18,9 @@
 | Field | Value |
 |---|---|
 | Phase | **FE3 — Alert Management UI** (Part 2 — Frontend; entered 2026-06-16 — FE2 exit gate passed under ADR-0024 build-complete, phase-gatekeeper ADVANCE. FE2.1–FE2.3 all Done, CI green, docs synced) |
-| Current Step | **FE3.2 — Filter builder UI (web/) + BFF mutation routes** — Pending. `/flow next` executes this step on branch `feat/fe3-2-filter-builder`. |
-| Next Step | **FE3.3 — Signal-history browse view (web/)** (after FE3.2 Done + CI green). |
-| Last Done | **FE3.1 — Backend: mount filters router + owner-scoped edit endpoint** ✅ Done 2026-06-17 (branch `feat/fe3-1-filter-api`, CI green) — `services/api/routers/filters.py` `PUT /api/v1/filters/{id}` owner-scoped edit (`WHERE id AND user_id`, IDOR closed; new shared `_validate_and_normalize_instruments` backs create+edit so an edit can't smuggle a founder-only signal/out-of-universe instrument), `services/api/app.py` **mounted the filters router in `build_app()`** (was never wired — all `/api/v1/filters` were 404) + added `PUT` to CORS. `tests/api/test_filters_router.py` +6 (PUT happy/404/400×2/403 + route-table mount assertion); 52/52 in venv, ruff clean. No migration. ADR-0027. |
+| Current Step | **FE3.3 — Signal-history browse view (web/)** — Pending. `/flow next` executes this step on branch `feat/fe3-3-signal-history`. |
+| Next Step | **FE3.4 — Delivery-preferences view + nav + FE3 validation + exit gate** (after FE3.3 Done + CI green). |
+| Last Done | **FE3.2 — Filter builder UI (web/) + BFF mutation routes** ✅ Done 2026-06-17 (branch `feat/fe3-2-filter-builder`, CI green) — `web/app/dashboard/filters/page.tsx` SSR tier-gate (paid/founder fetch + build; trial/anon → `LockedPanel`, no fetch — B-CMP-3), `web/app/api/filters/route.ts` + `[id]/route.ts` BFF route handlers proxying `/api/v1/filters` via `bffFetch` (cookie/`OP_API_BASE` server-side, no `user_id` forwarded — B-SEC-1/IDOR), `web/components/FilterBuilder.tsx` (pure `PAID_SIGNAL_TYPES`/`signalLabel` [`INSIDER_BUY`→"Insider Purchase", B-AI-1]/`isManageEntitled`/`validateFilterDraft`) + `FilterList.tsx`, 2 vitest files. Local FE gate green: lint, tsc, next build, vitest 48/48. ADR-0027. |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
@@ -4806,7 +4806,7 @@ Add `PUT /api/v1/filters/{filter_id}` to `create_filters_router` under `require_
 
 #### FE3.2 — Filter builder UI (web/) + BFF mutation routes
 
-**Status:** 🔲 Pending
+**Status:** ✅ Done (2026-06-17)
 **Branch:** `feat/fe3-2-filter-builder`
 **Files touched:**
 - `web/app/dashboard/filters/page.tsx` (SSR `force-dynamic`; `getSession()` gate — paid/founder fetch `GET /api/v1/filters` via `bffFetch`; trial/anon → `LockedPanel`, no fetch)

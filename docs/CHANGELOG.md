@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### FE3.2 — Filter builder UI + BFF mutation routes (2026-06-17, ADR-0027)
+
+#### Added
+- **`web/app/dashboard/filters/page.tsx`** — SSR `force-dynamic` filter-management route. Tier resolved server-side via `getSession()`; only paid/founder (`isManageEntitled`) **fetches** the user's filters and renders the builder — trial/anon get a `LockedPanel` **without any fetch**, so no filter data enters the response/DOM/hydration (B-CMP-3).
+- **`web/app/api/filters/route.ts`** + **`web/app/api/filters/[id]/route.ts`** — same-origin **BFF route handlers** (GET/POST and PUT/DELETE) that proxy `/api/v1/filters` via `bffFetch` — the `op_session` cookie and `OP_API_BASE` stay server-side (B-SEC-1); the backend status (400 cap / 403 / 404 not-owned) passes through verbatim. No `user_id` is ever forwarded (IDOR closed server-side, B-CMP-3).
+- **`web/components/FilterBuilder.tsx`** — `'use client'` create/edit/delete form posting to the BFF routes. Pure, unit-tested exports: `PAID_SIGNAL_TYPES` (the paid allowlist — founder-only signals never selectable), `SIGNAL_LABELS`/`signalLabel` (descriptive display — **`INSIDER_BUY` → "Insider Purchase"** so no directive "buy" token renders, B-AI-1), `isManageEntitled`, `validateFilterDraft` (fail-fast mirror of the backend validators), `parseInstruments`. The backend stays authoritative; a 400 surfaces inline without losing form state.
+- **`web/components/FilterList.tsx`** — renders a user's own filters with edit/delete; the list re-reads the backend after any mutation as the source of truth (a 404 delete never optimistically removes a row).
+- **`web/__tests__/filters_tier_gate.test.ts`** + **`web/__tests__/filter_builder.test.ts`** — tier-gate (`isManageEntitled` paid/founder-only), the founder-only-signal exclusion, the B-AI-1 copy battery over all FE3.2 strings + `SIGNAL_LABELS` (incl. the `INSIDER_BUY` label), and `validateFilterDraft` (empty name / founder-only signal / out-of-range confidence / >50 instruments) + `parseInstruments`.
+
+**Compliance:** B-CMP-3 — SSR gate fetches only for entitled tiers; backend owner-scoping/IDOR (FE3.1). B-AI-1 — all copy descriptive-only, asserted in vitest (the `INSIDER_BUY` "buy" trap caught + fixed). B-SEC-1 — cookie/`OP_API_BASE` server-side only; mutations via BFF route handlers, never a client-side token. Local frontend gate green: ESLint, `tsc --noEmit`, `next build` (`/dashboard/filters`, `/api/filters[/id]` server-rendered/dynamic), vitest 48/48.
+
+---
+
 ### FE3.1 — Backend: mount filters router + owner-scoped edit endpoint (2026-06-17, ADR-0027)
 
 #### Added
