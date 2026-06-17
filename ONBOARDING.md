@@ -112,9 +112,16 @@ op reset                  # WIPE db volumes and start fresh
 
 ## 3. Environment file (`.env`) — what to fill in
 
-`.env` holds all secrets and settings. **Never commit it** — it's already
-git-ignored. The template `.env.example` is the source of truth for every available
-setting; copy it and fill in only what you need.
+`.env` holds infra settings and the **US bonus** data vendors. **Never commit it** —
+it's already git-ignored. The template `.env.example` lists every available setting;
+copy it and fill in only what you need.
+
+> **India-first, two credential homes.** OptionPulse is an **Indian** product first.
+> The **live Indian stack** (Kite + 6-broker failover, NSE/BSE, Razorpay, delivery)
+> reads its secrets from the **secret manager** at `/run/secrets/<name>` — *not* from
+> `.env` (B-SEC-1). `.env` holds infra + the **optional US bonus** vendors (Polygon,
+> Tradier, Alpaca, Stripe…), which add extra global context but aren't required. Full
+> step-by-step for every key (both homes) is in your local **`API_KEYS_SETUP.local.md`**.
 
 **For a basic local run, you can start with almost nothing filled in.** The defaults
 already point services at each other inside Docker.
