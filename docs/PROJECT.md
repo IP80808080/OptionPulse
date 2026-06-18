@@ -2,7 +2,7 @@
 
 > Owns scope/status/stakeholders.
 
-**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Part 2 — Frontend · **Current Phase:** FE3 — Alert Management UI (entered 2026-06-16; FE2 exit gate passed — phase-gatekeeper ADVANCE)
+**Current Version:** `0.2.0` · **Last Release:** `0.1.0` · **Iteration:** `ITER-002` · **Phase (Roadmap):** Scale · **Current Phase:** P5 — Scale (entered 2026-06-17; FE3 exit gate passed — phase-gatekeeper ADVANCE; P5 step catalog forged 2026-06-18, money-core-first per ADR-0038; current step P5.H1)
 
 ## Goal
 
@@ -29,7 +29,12 @@ before the PAID phase launches. 100 paid subscribers within 60 days of PAID laun
 - Subscription billing: Razorpay (Tier 1 only)
 - Indian F&O instruments: NSE Nifty 50, Bank Nifty, Nifty Fin Service, Nifty Midcap, stock F&O
 - Weekly expiry: Bank Nifty (Thursday), Nifty (Thursday) — same-week expiry = 0DTE equivalent
-- Backend Part 1 only — no frontend until PAID exit gate passed
+- Production backtest engine + FnoCostModel (India F&O all-in costs) + paper-trade simulation
+- Multi-broker manual-confirm execution hand-off (founder-only, NEVER auto-submits — ADR-0034)
+- Confidence calibration engine (internal only, thresholds only, never surfaces — ADR-0037)
+- Multi-provider AI narrative backends (stub/ollama/anthropic switchable registry — ADR-0035)
+- Backend observability: structlog + Prometheus + OpenTelemetry tracing, OSS self-hosted — ADR-0036
+- Founder god-mode cockpit web UI (P5.5–10, ADR-0029)
 
 ## Out of scope
 
@@ -38,13 +43,13 @@ equities/crypto flow at launch, frontend (Part 2 only after PAID backend complet
 
 ## Status
 
-Part 2 Frontend — Phase FE3 — Alert Management UI (entered 2026-06-16; FE2 exit gate passed under ADR-0024
-build-complete, phase-gatekeeper ADVANCE). **Part 1 Backend (P0→TRIAL) is build-complete**. **FE1 (Web Dashboard)
-and FE2 (PDF Reports) are build-complete.** FE2 (PRs #65–#67, CI green): weekly F&O intelligence PDF via WeasyPrint
-(ADR-0026) — descriptive-only (B-AI-1), source-cleared (B-DATA-1), Sunday 19:00 IST cron to send-time-confirmed
-paid subscribers (B-CMP-3), INSERT-only audit (B-CMP-2); PDF binary attachment to Listmonk deferred. Now building
-FE3 — web UI for filter + delivery-preference management (TIER 1 subscribers configure their own filters over the
-PAID.2 backend) + signal-history search. Current step: FE3.1 (expand with `/flow-forge` on entry). See
+**Scale (P5)** — all of Part 1 Backend (P0→TRIAL) and Part 2 Frontend (FE1–FE3) are build-complete. Now in the
+operational/scale phase (entered 2026-06-17; FE3 exit gate passed, phase-gatekeeper ADVANCE). P5 step catalog
+forged 2026-06-18, upgraded to production grade (ADR-0038 — money-core-first execution order). Current step:
+**P5.H1** (compliance-critical hardening). Production capabilities added: production backtest + FnoCostModel
+(P5.G1), multi-broker manual-confirm hand-off (P5.G2, ADR-0034), god-mode access (P5.G6), confidence calibration
+(P5.G5, ADR-0037), multi-provider AI narrative backends (P5.G3, ADR-0035), backend observability (P5.G4, ADR-0036),
+caching/perf hardening (P5.G7). Landed: versioned `thresholds.toml` + BUG-24/BUG-25 fixed (commit 38d04b8). See
 [FLOW.md](./FLOW.md) for the current position and [PLAYBOOK.md](./PLAYBOOK.md) for the step detail.
 
 ## Success criteria
