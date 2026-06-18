@@ -132,8 +132,6 @@ pub struct SignalContext {
     pub youtube_mentions: u32,
     /// Calendar-derived days to the next index weekly expiry (Thursday).
     pub days_to_expiry: i16,
-    /// True when the FII flow direction agrees with the signal's directional bias.
-    pub fii_signal_aligned: bool,
     /// True when PCR sits in the "very extreme" band.
     pub pcr_extreme: bool,
 }
@@ -170,7 +168,6 @@ impl SignalContext {
             sector_rotation: false,
             youtube_mentions: 0,
             days_to_expiry: 7,
-            fii_signal_aligned: false,
             pcr_extreme: false,
         }
     }

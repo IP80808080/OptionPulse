@@ -81,21 +81,57 @@ fn base_event(
     }
 }
 
-/// Confidence multipliers applied to the OI/positioning signals. Always clamped
-/// to `[0, 100]` so a fired signal can never report > 100% confidence.
-pub fn apply_confidence_multipliers(base: f32, snap: &SignalSnapshot, ctx: &SignalContext) -> f32 {
-    let vix_m = if ctx.india_vix > 20.0 {
-        1.2
-    } else if ctx.india_vix < 13.0 {
-        0.8
+/// Directional bias of a signal type, used to test whether the live FII flow
+/// agrees with it: `+1` bullish, `-1` bearish, `0` directionally ambiguous.
+/// Only single-sided signals get an FII alignment adjustment; ambiguous ones
+/// (e.g. OI_SPIKE — added OI can be writing *or* buying) stay neutral so they
+/// are neither rewarded nor damped on FII flow.
+pub fn direction_for(signal_type: &str) -> i8 {
+    match signal_type {
+        "SHORT_COVER" | "PUT_WRITING" | "FII_ACCUMULATION" => 1,
+        "LONG_UNWIND" | "CALL_WRITING" | "FII_CAPITULATION" => -1,
+        _ => 0,
+    }
+}
+
+/// Confidence multipliers applied to the OI/positioning signals, read from the
+/// shared `thresholds.toml` (`[confidence]`) so the Rust classifier, the Python
+/// confidence engine and the backtest share one source of truth (P5.H2). Always
+/// clamped to `[0, 100]` so a fired signal can never report > 100% confidence.
+///
+/// BUG-24 fix: FII alignment is now *computed* from the signal's directional
+/// bias ([`direction_for`]) and the live FII net flow, rather than reading the
+/// `SignalContext::fii_signal_aligned` flag that was never set — which silently
+/// damped every signal by the "opposed" multiplier. A directionally-neutral
+/// signal (or zero/unknown FII flow) gets the neutral multiplier (no damp).
+pub fn apply_confidence_multipliers(
+    base: f32,
+    signal_type: &str,
+    ctx: &SignalContext,
+    t: &Thresholds,
+) -> f32 {
+    let vix_m = if ctx.india_vix > t.confidence_vix_high {
+        t.confidence_vix_high_mult
+    } else if ctx.india_vix < t.confidence_vix_low {
+        t.confidence_vix_low_mult
     } else {
         1.0
     };
-    let fii_m = if ctx.fii_signal_aligned { 1.15 } else { 0.85 };
-    let pcr_m = if ctx.pcr_extreme { 1.2 } else { 1.0 };
-    let expiry_m = if ctx.days_to_expiry <= 2 { 1.3 } else { 1.0 };
-    let _ = snap; // snapshot reserved for future per-instrument weighting
-    (base * vix_m * fii_m * pcr_m * expiry_m).clamp(0.0, 100.0)
+    let dir = direction_for(signal_type);
+    let fii_m = if dir == 0 || ctx.fii_net_today == 0.0 {
+        t.confidence_fii_neutral_mult
+    } else if (dir > 0 && ctx.fii_net_today > 0.0) || (dir < 0 && ctx.fii_net_today < 0.0) {
+        t.confidence_fii_aligned_mult
+    } else {
+        t.confidence_fii_opposed_mult
+    };
+    let pcr_m = if ctx.pcr_extreme { t.confidence_pcr_extreme_mult } else { 1.0 };
+    let expiry_m = if ctx.days_to_expiry <= t.confidence_expiry_near_days {
+        t.confidence_expiry_near_mult
+    } else {
+        1.0
+    };
+    ((base as f64) * vix_m * fii_m * pcr_m * expiry_m).clamp(0.0, 100.0) as f32
 }
 
 // ── 1-3: OI dynamics ────────────────────────────────────────────────────────
@@ -119,7 +155,7 @@ pub fn oi_spike(snap: &SignalSnapshot, ctx: &SignalContext, t: &Thresholds) -> O
         snap,
         ctx,
         "OI_SPIKE",
-        apply_confidence_multipliers(base, snap, ctx),
+        apply_confidence_multipliers(base, "OI_SPIKE", ctx, t),
         tier_min,
         narrative,
     ))
@@ -871,16 +907,42 @@ mod tests {
     // apply_confidence_multipliers never exceeds 100, across many inputs.
     #[test]
     fn confidence_multipliers_bounded() {
-        let s = snap();
+        let signal_types = ["OI_SPIKE", "SHORT_COVER", "LONG_UNWIND"]; // neutral, +1, -1
         for i in 0..1000u32 {
             let mut c = ctx();
             c.india_vix = 10.0 + (i % 30) as f64; // spans <13, mid, >20
-            c.fii_signal_aligned = i % 2 == 0;
+            c.fii_net_today = (i % 7) as f64 - 3.0; // spans negative, zero, positive
             c.pcr_extreme = i % 3 == 0;
             c.days_to_expiry = (i % 5) as i16;
             let base = (i % 101) as f32; // 0..=100
-            let out = apply_confidence_multipliers(base, &s, &c);
+            let st = signal_types[(i % 3) as usize];
+            let out = apply_confidence_multipliers(base, st, &c, &t());
             assert!((0.0..=100.0).contains(&out), "out of range: {out}");
         }
+    }
+
+    // BUG-24 regression: a directionally-neutral signal (OI_SPIKE) is no longer
+    // damped on FII flow — its multiplier is the neutral 1.0, not the old 0.85.
+    #[test]
+    fn neutral_signal_not_fii_damped() {
+        let mut c = ctx();
+        c.india_vix = 15.0; // neutral VIX band → vix_m = 1.0
+        c.fii_net_today = 5000.0; // strong flow that previously couldn't help
+        c.pcr_extreme = false;
+        c.days_to_expiry = 7; // not near expiry
+        let out = apply_confidence_multipliers(50.0, "OI_SPIKE", &c, &t());
+        assert!((out - 50.0).abs() < 1e-4, "neutral signal damped: {out}");
+    }
+
+    // A bearish signal with aligned (negative) FII flow gets the aligned boost.
+    #[test]
+    fn aligned_signal_boosted() {
+        let mut c = ctx();
+        c.india_vix = 15.0;
+        c.fii_net_today = -4000.0; // bearish flow aligns with LONG_UNWIND (dir -1)
+        c.pcr_extreme = false;
+        c.days_to_expiry = 7;
+        let out = apply_confidence_multipliers(50.0, "LONG_UNWIND", &c, &t());
+        assert!((out - 57.5).abs() < 1e-3, "expected 50*1.15=57.5, got {out}");
     }
 }

@@ -55,7 +55,7 @@ async fn main() -> Result<()> {
 
 async fn run(cfg: &Arc<ClassifierConfig>) -> Result<()> {
     let thresholds = Thresholds::load(THRESHOLDS_PATH);
-    let clf = IndianFOClassifier::new(thresholds);
+    let clf = IndianFOClassifier::new(thresholds.clone());
     let mut state = InstrumentState::new();
     let mut ctx_provider = ContextProvider::connect(cfg).await;
 
@@ -109,7 +109,7 @@ async fn run(cfg: &Arc<ClassifierConfig>) -> Result<()> {
         };
 
         let snap = state.snapshot(&tick);
-        let ctx = ctx_provider.load(&snap).await;
+        let ctx = ctx_provider.load(&snap, &thresholds).await;
         let events = clf.classify(&snap, &ctx);
 
         for ev in &events {
