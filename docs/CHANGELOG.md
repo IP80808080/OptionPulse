@@ -4,6 +4,107 @@
 
 ## [Unreleased]
 
+### P5.11 capstone — End-user Usage Manual + reusable `/usage-manual` skill (2026-06-18, ADR-0033)
+
+> Definition of Done now includes a how-to-use manual (the "Photoshop tutorials after install" gap), made
+> reusable for any project via a portable skill + a CLAUDE.md convention.
+
+#### Added
+- **`docs/USER_MANUAL.md`** (NEW, registered in CONTROLLER) — the how-to-use reference for every surface:
+  web UI cockpit pages, the `op` CLI, the `op term` founder terminal, and `op jugaad` shortcuts — with a
+  mental model, per-page/command usage, task recipes, per-tier capabilities, and troubleshooting.
+  Descriptive-only (B-AI-1), synthetic credentials only (B-SEC-1). Setup stays in `TUTORIAL.md`, ops in `RUNBOOK.md`.
+- **`.claude/skills/usage-manual/SKILL.md`** (NEW, reusable any-project) — `/usage-manual` inspects a
+  repo's entrypoints (CLI/scripts/web routes/background tools) and generates/refreshes `docs/USER_MANUAL.md`.
+- **ADR-0033** — Definition of Done includes a user manual + the reusable skill (any-project standard).
+- **CLAUDE.md** Conventions — the Definition-of-Done line. **PLAYBOOK** — capstone step **P5.11** (runs last).
+
+### P5 Production Hardening + Frontend Excellence — forged (2026-06-18, ADR-0030 + ADR-0032)
+
+> A review-board forensic sweep (8 deep read-only agents + direct source verification) audited every
+> subsystem. Found **confirmed S1 bugs in already-"done" code**, an **unreliable CI signal**, and gaps on
+> the existential B-AI-1 / B-CMP-3 / B-DATA-1 paths. User decisions: **harden first**, **targeted docs**.
+> Evidence discipline downgraded **3 agent over-claims** (grace-period, Telegram-consumer, classifier
+> tier_min). Code lands via `/flow next`; this is the docs/flow-task encoding.
+
+#### Added
+- **ADR-0030** production-hardening standards (parameterized/whitelisted queries; advice filter on the
+  exact normalized final string + single-source banned list; fail-loud not silent-zero; idempotent +
+  atomic state transitions; CI-must-mean-it; reversible migrations).
+- **ADR-0032** Frontend Excellence stack + standards (TanStack Query, react-hook-form+zod, Storybook,
+  Playwright, axe-core; design-system, a11y/perf/security), extends ADR-0025/0029, OSS-first.
+- **`docs/RISK_REGISTER.md`** (NEW, registered in CONTROLLER) — 15 ranked risks → mitigation step + PRB.
+- **PROBLEM_LOG** — **PRB-011…PRB-017** + a full forensic bug register: **BUG-14…BUG-43** (backend) and
+  **BUG-F1…BUG-F18** (frontend), each sev + CONFIRMED/SUSPECTED + file:line + owning step; plus the 3
+  downgraded over-claims with counter-evidence.
+- **PLAYBOOK** — **P5.H1–P5.H6** (hardening) + **P5.F1–P5.F8** (Frontend Excellence) inserted **before**
+  the cockpit feature pages; Current Step moved to **P5.H1**; harden-first sequence recorded.
+
+#### Notes
+- **Confirmed headline S1s:** trial hard-gate `WHERE id`≠`user_id` (never fires); ClickHouse injection via
+  raw `symbol`; advice filter on truncated/HTML/unicode-evadable text; silent data poisoning (NSE `{}` on
+  failure); max-pain crash on empty chain; CI never runs 5 test dirs / 7 unlinted services. **Verified
+  correct:** append-only RULE protection (B-CMP-2), frontend tier-gating + BFF secrets + static-copy gate.
+- Compliance: all fixes preserve B-AI-1/B-CMP-2/B-CMP-3/B-SEC-1/B-DATA-1; `boundary-guardian` on H1/H4/H6 +
+  admin/settings; `migration-reviewer` on H6 DDL. SUSPECTED items are **verified before fixing**.
+
+### P5 Founder Cockpit — complete web UI forged (2026-06-18, ADR-0029)
+
+> The complete web cockpit the founder uses daily (CLI = fallback), polished enough to open to the public later. **Swiss / International light theme, single red accent** (saved FE1 direction). Extends ADR-0025 (frontend stack) + ADR-0027 (admin write pattern); **no supersession**. Depends on the run path (P5.1–P5.4). PLAYBOOK steps **P5.5→P5.10**; code builds via `/flow next`.
+
+#### Added
+- **ADR-0029** — Founder Cockpit: app shell + sidebar + overview home, Recharts time-series + heatmap/option-chain viz (OSS-first, MIT), Tier-0 founder-ops panel (broker/jugaad token + system health, read-only, redacted), founder-only subscriber/admin (tier control audited INSERT-only — B-CMP-2), settings/account (API keys, writable prefs, export).
+- **PLAYBOOK P5.5–P5.10** — six sequenced steps for the cockpit (one commit each), on the established SSR + BFF + fail-closed `TierGuard` security model (B-CMP-3, B-SEC-1, B-AI-1).
+
+#### Notes
+- **Compliance (boundary-guardian, ADR-0029):** B-CMP-3 (every surface re-derives tier server-side, fail-closed; admin never trusts a client tier), B-CMP-2 (tier changes audited INSERT-only via `ComplianceStore.audit()`), B-SEC-1 (BFF no client secrets; founder-ops redaction), B-AI-1 (descriptive-only chrome/labels via `advice_copy_check`). Possible small writable-prefs migration in P5.9 → `migration-reviewer` + rollback (B-OPS-1). Design: Swiss light + red, per `project_fe1_ui_direction`.
+
+### P5 local founder run path — forged (2026-06-18) — resolves PRB-009 (S1) + PRB-010 (S2)
+
+> Scaffolded via `/flow-forge "local founder run path"`. Governed by existing ADR-0025 (frontend/SSO) + ADR-0024 (build-complete) — **no new ADR**. Boundary-cleared (boundary-guardian: ALLOW on all 7 items). PLAYBOOK steps **P5.1→P5.4** added; code below is **scaffold/stub** — real implementation lands via `/flow next`.
+
+#### Added
+- **PROBLEM_LOG: PRB-009 (S1, In-Progress)** — the web dashboard had no runnable local path: `services/api/app.py` `build_app()` is assembled but never launched (no `__main__`/uvicorn, no `api` compose service, no `Dockerfile.api`, no `op api`), crashes on boot on missing `SESSION_SECRET` (KeyError) / empty `DASHBOARD_ORIGIN` (ValueError), Authentik has no OIDC app seeded (→ `auth_unavailable`), and `signup`/`billing` routers are unmounted. **Not a launch/compliance gate** — Tier-0 founder use is the CLI (`op term`), unaffected.
+- **PROBLEM_LOG: PRB-010 (S2, Open)** — founder (Tier 0) cannot reach the dashboard: no super-admin UI (founder is a data-access tier only), no founder seed, and the SSO `sub` (UUID) can never match `FOUNDER_USER_IDS` default `"1"`.
+- **`.env.example`** — the missing dashboard/auth keys, with guidance: `SESSION_SECRET` (no default — API crashes without it), `DASHBOARD_ORIGIN` (CORS, never `*`/empty — B-SEC-1), `OP_API_BASE`, `AUTHENTIK_REDIRECT_URI`, `COOKIE_SECURE`, and the `FOUNDER_USER_IDS` founder-bootstrap recipe.
+- **`docs/TUTORIAL.md`** — a complete client-facing end-to-end tutorial (what OptionPulse is, prerequisites, `op up`, founder login + bootstrap, dashboard tour, the `op term` CLI, troubleshooting incl. `auth_unavailable` + the port-8000 collision). Descriptive-only throughout (B-AI-1); synthetic credential placeholders only (B-SEC-1).
+- **Scaffolds for `/flow next`:** `docker/Dockerfile.api` (uvicorn over `build_app --factory`), `blueprints/authentik/optionpulse-oidc.yaml` (OIDC provider+app; `client_secret` via `!env` — never literal, B-SEC-1), `tests/api/test_local_run_path.py` (startup fail-clear + routers-mounted + founder-bootstrap skeletons).
+
+#### Notes
+- **Compliance (boundary-guardian):** B-SEC-1 (blueprint secret via `!env`; no hardcoded creds), B-CMP-3 (tier still re-derived server-side, fail-closed; router mount is additive), B-AI-1 (landing link + tutorial copy descriptive-only). No new DB migration (founder bootstrap is env-primary; optional DB seed is a documented one-shot, not a numbered migration — if promoted, run `migration-reviewer` + add rollback, B-OPS-1).
+
+### Jugaad broker-token auto-manager (`op jugaad`) (2026-06-18, ADR-0028) — Tier-0 founder tooling
+
+#### Added
+- **`services/jugaad/`** — a daemon + `op jugaad` CLI that keeps the 7-broker Indian F&O feed alive across market opens with the *minimum* credentials stored, *data-only* logins, and a hard floor of manual paste. Tiered: **auto-refresh** Upstox (1-yr read-only extended token), Angel + Shoonya (headless TOTP re-login); **monitor + push-to-paste** Kite, Dhan, Fyers, Alice.
+  - `secrets.py` — split surface: read-only static creds (`/run/secrets`) vs writable session tokens (`/run/tokens`); atomic crash-safe writes (fchmod 0600 + fsync + `os.replace`); path-confined `O_NOFOLLOW` reads; the `JUGAAD_SECRETS_DIR`/`JUGAAD_TOKENS_DIR` overrides are test-gated (`OP_ENV`).
+  - `status.py` — time-to-expiry from a **signed sidecar `<token>.meta.json`** (issued_at/expires_at/fingerprint), **never mtime**; a fingerprint cross-check flags a hand-pasted token as `UNVERIFIED` instead of a silent stale "OK". Absolute wall-clock expiry per broker.
+  - `breaker.py` — per-broker circuit breaker (30s/2m/8m backoff → open); credential-class failures never retried (one opens immediately); failure count persisted so a crash-loop can't reset it.
+  - `calendar.py` — gates the pre-open refresh to NSE trading days (don't burn logins → lockout); **fails loud** if the holiday file doesn't cover the year.
+  - `refreshers/` — per-broker auth, SDK-absent safe (return, never raise); Kite headless mint is **gated OFF** (`KITE_HEADLESS_LOGIN_ENABLED`, PRB-008).
+  - `manager.py` — status / refresh / per-broker-isolated `refresh_due`; refresh history to an **ops log, never `audit_log`** (B-CMP-2); reauth signal on success; founder alert on failure/lockout via the existing `FounderAlertRouter`.
+  - `daemon.py` — `AsyncIOScheduler` (IST) 06:15 refresh + 06:30 digest, `misfire_grace_time=3600`+`coalesce`+`max_instances=1`, startup reconciliation, orphan-temp sweep, redaction installed.
+  - `redact.py` — process-wide secret scrubber on every log/ops/CLI/alert sink (base32/JWT/opaque-token shapes + secret-keyed values); the 12-hex fingerprint survives.
+- **`tests/jugaad/`** — 49 tests (status/expiry, atomic-write+0600+orphan-sweep, breaker, calendar fail-loud, redaction no-leak, manager isolation/ops-log/alerts, CLI, refreshers SDK-absent). `op test jugaad`.
+- **`op jugaad`** dispatch (status | refresh | bootstrap | daemon); `secrets/`+`tokens/` in `.gitignore` and excluded from `op zip` (B-SEC-1).
+
+#### Changed
+- **`services/delivery/founder/router.py`** — `PRIORITY_MAP` gains operational `BROKER_TOKEN_FAILURE` (URGENT) / `BROKER_TOKEN_WARN` (HIGH) / `BROKER_TOKEN_DIGEST` (DIGEST); `format_short` passes through the pre-redacted operational message.
+- Corrected stale broker token-validity facts: Dhan is a **24h JWT** (not "30-day persistent"); Shoonya is **day-valid** (not "30-day") — adapter docstrings + CLAUDE.md data-source table.
+
+#### Integration (live-reload + deploy)
+- **`services/ingestion/market_data/reload.py`** (+ `tests/ingestion/test_token_reload.py`, 7 tests) — the coordination layer: `watch_token_file` (file-token brokers reconnect their WebSocket when the token file changes), `encode/decode/dispatch_reauth` + `consume_reauth` (self-auth brokers re-login on a `flow.control.reauth` message; aiokafka-absent safe), and `TickLiveness` ("token file exists" ≠ "token valid").
+- **File-token adapters** (kite/upstox/dhan/fyers) now read session tokens from **`/run/tokens/<broker>_token`** (where jugaad writes); static creds stay at `/run/secrets`. **Kite's embedded 07:00 APScheduler removed** (jugaad is the single writer) and replaced with a token-file watcher that tears down + reconnects the live sockets on change; `refresh_session()` retained for manual/jugaad use.
+- **Self-auth adapters** (angel/shoonya/alice) start a guarded `consume_reauth` task in `connect()` → re-run their in-memory login on a reauth signal.
+- **`services/jugaad/reauth.py`** — `ReauthPublisher` (guarded aiokafka producer); the daemon wires `manager.reauth_publish` to it so a successful refresh signals the live adapter.
+- **Deploy:** `docker/Dockerfile.jugaad` + pinned `docker/requirements-jugaad.txt` + a `jugaad` service and `op_tokens` named volume in `docker-compose.yml` (static creds `./secrets:/run/secrets:ro`, writable tokens `op_tokens:/run/tokens`; `KITE_HEADLESS_LOGIN_ENABLED=false`). Ingestion suite 212/212; `docker compose config` validates.
+
+#### Notes
+- **PRB-008** opened: Kite headless auth automation is ToS-gray and distinct from PRB-003 (redistribution) — mint is OFF by default behind a kill-switch; a ban would cascade to the PAID product (Kite is its sole cleared source). See ADR-0028.
+- **Compliance:** B-SEC-1 (minimum creds, data-only, redaction, atomic writes, separate mounts), B-CMP-2 (ops log not `audit_log`), B-DATA-1/PRB-008 (Kite headless gated). ruff clean; `tests/jugaad` 49/49; `delivery` suite 176/176 (router change safe).
+
+---
+
 ### FE3.4 — Delivery-preferences view + dashboard nav + FE3 validation (2026-06-17, ADR-0027) — FE3 build-complete
 
 #### Added

@@ -1,0 +1,34 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  Authentik blueprint — seeds the OptionPulse OAuth2/OIDC application (P5.3)
+#  so /auth/login issues a redirect out-of-the-box (kills `auth_unavailable`)
+#  without manual admin-UI clicks.
+#
+#  SCAFFOLD — completed in /flow next (PLAYBOOK P5.3).
+#
+#  B-SEC-1: the client_secret MUST be an `!env` / secret-manager reference, NEVER
+#  a literal value committed here. Authentik resolves `!env VAR` at apply time.
+#  B-CMP-3: this only provisions the IdP application. Tier is ALWAYS re-derived
+#  server-side by TierGuard from Postgres (fail-closed) — an Authentik claim or
+#  group must never short-circuit that. Do not encode any `tier=founder` claim.
+# ──────────────────────────────────────────────────────────────────────────────
+version: 1
+metadata:
+  name: optionpulse-oidc
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+
+entries:
+  # TODO(P5.3): OAuth2/OIDC Provider
+  #   - client_type: confidential
+  #   - client_id: !env AUTHENTIK_CLIENT_ID         # default "optionpulse"
+  #   - client_secret: !env AUTHENTIK_CLIENT_SECRET # B-SEC-1: env ref, never literal
+  #   - redirect_uris: !env AUTHENTIK_REDIRECT_URI  # http://localhost:8000/auth/callback
+  #   - property_mappings: openid, email, profile   # NO tier/role mapping (B-CMP-3)
+  # - model: authentik_providers_oauth2.oauth2provider
+  #   identifiers: { name: optionpulse-provider }
+  #   attrs: { ... }
+
+  # TODO(P5.3): Application bound to the provider above
+  # - model: authentik_core.application
+  #   identifiers: { slug: optionpulse }
+  #   attrs: { name: "OptionPulse Dashboard", provider: !Find [...] }

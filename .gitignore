@@ -12,3 +12,10 @@ __pycache__/
 node_modules/
 target/
 .DS_Store
+
+# Broker secrets / tokens — never commit (B-SEC-1)
+secrets/
+tokens/
+
+# Personal local notes (never commit)
+*.local.md

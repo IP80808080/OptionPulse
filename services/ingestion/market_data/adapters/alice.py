@@ -24,6 +24,7 @@ except ImportError:
 
 from ..base import BaseMarketDataAdapter
 from ..registry import _ticks_counter
+from ..reload import consume_reauth
 
 log = logging.getLogger(__name__)
 
@@ -79,7 +80,15 @@ class AliceBlueAdapter(BaseMarketDataAdapter):
             ]
             self._alice.subscribe(subscribe_list)  # type: ignore[union-attr]
 
+        asyncio.create_task(
+            consume_reauth("alice", self._reauth, brokers_servers=REDPANDA_BROKERS)
+        )
+
         log.info("alice: started WebSocket (unlimited instrument cap)")
+
+    async def _reauth(self) -> None:
+        log.info("alice: reauth signal — re-running session login")
+        await asyncio.to_thread(self._authenticate)
 
     def on_message(self, tick: dict) -> None:
         try:

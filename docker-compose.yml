@@ -235,6 +235,29 @@ services:
     depends_on:
       - gitea
 
+  # ── Jugaad broker-token auto-manager (Tier-0 founder tooling, ADR-0028) ──────
+  # Keeps the broker feed alive: refreshes the safe brokers, monitors the rest,
+  # and is the SINGLE writer of session tokens into the op_tokens volume. Static
+  # creds are mounted read-only from the host ./secrets dir (gitignored, B-SEC-1);
+  # refreshable tokens live in the writable op_tokens volume (also mounted by the
+  # ingestion adapters, which watch it and reconnect on change).
+  jugaad:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.jugaad
+    restart: unless-stopped
+    environment:
+      REDPANDA_BROKERS: redpanda:9092
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+      # Kite headless mint stays OFF by default (PRB-008) — monitor + push-to-paste.
+      KITE_HEADLESS_LOGIN_ENABLED: "false"
+    volumes:
+      - ./secrets:/run/secrets:ro      # static creds (api keys, the 2 TOTP seeds)
+      - op_tokens:/run/tokens          # writable session tokens + signed meta
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
 # ── Volumes ───────────────────────────────────────────────────────────────────
 
 volumes:
@@ -247,3 +270,4 @@ volumes:
   lokidata: {}
   giteadata: {}
   act_runner_data: {}
+  op_tokens: {}     # writable broker session tokens (jugaad writes, adapters read)

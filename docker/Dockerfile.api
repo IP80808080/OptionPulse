@@ -1,0 +1,28 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  Dockerfile.api — the runnable FastAPI server the web dashboard calls (P5.1)
+#  Serves /auth/*, /api/v1/signals/*, /api/v1/dashboard/*, /api/v1/filters,
+#  /api/v1/signup/*, /billing/* over services.api.app:build_app.
+#  SCAFFOLD — wired for real in /flow next (PLAYBOOK P5.1). Secrets come from the
+#  environment / secret manager at runtime, never baked into the image (B-SEC-1).
+# ──────────────────────────────────────────────────────────────────────────────
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Runtime deps (pinned). See docker/requirements-api.txt.
+COPY docker/requirements-api.txt /tmp/requirements-api.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-api.txt
+
+# Source: the api package + the services it imports (auth, billing, readers) + config.
+COPY services/ services/
+COPY config/ config/
+
+ENV PYTHONPATH=/app
+
+# TODO(P5.1): expose + serve. build_app() is a factory (returns FastAPI), so use
+# uvicorn --factory. Required env at runtime (from .env / secret manager, B-SEC-1):
+#   SESSION_SECRET, DASHBOARD_ORIGIN, OP_API_BASE, AUTHENTIK_URL,
+#   AUTHENTIK_CLIENT_ID, AUTHENTIK_CLIENT_SECRET, AUTHENTIK_REDIRECT_URI,
+#   COOKIE_SECURE, FOUNDER_USER_IDS, DATABASE_URL, VALKEY_URL, CLICKHOUSE_*
+EXPOSE 8000
+CMD ["uvicorn", "services.api.app:build_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

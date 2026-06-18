@@ -42,7 +42,7 @@ class FyersAdapter(BaseMarketDataAdapter):
     def __init__(
         self,
         client_id: str,
-        access_token_path: str = "/run/secrets/fyers_token",
+        access_token_path: str = "/run/tokens/fyers_token",
     ) -> None:
         self.client_id = client_id
         self.token_path = Path(access_token_path)

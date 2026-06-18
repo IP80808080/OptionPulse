@@ -641,3 +641,208 @@ The one missing backend endpoint — **`PUT /api/v1/filters/{id}`** (owner-scope
 **References:** ADR-0025 (governing frontend stack — this builds on it, does not supersede); ADR-0024 (build-complete exit gate); ADR-0023 (PAID source allowlist gating what signal-history data reaches paid); ADR-0011 / B-PLAN-1 (frontend-last, gate unlocked 2026-06-16); B-CMP-3, B-AI-1, B-SEC-1, B-CMP-2; `services/api/routers/filters.py`; `services/api/app.py`; `web/lib/api.ts`; `web/lib/session.ts`; `docs/PLAYBOOK.md` FE3.1–FE3.4
 
 **Status:** Accepted
+
+## ADR-0028 — Jugaad broker-token auto-manager: minimum-credential, data-only, tiered
+
+**Context:** OptionPulse reads 7 brokers' tokens from `/run/secrets/<broker>_*`. Only Kite auto-refreshed (and brokenly — from a single-use `request_token` file that dies in minutes); Upstox/Dhan/Fyers had no refresh and silently went stale, killing the failover stack; Angel/Shoonya/Alice self-authenticate in memory on `connect()` and hold no token file. There was no central expiry tracker and the `/jugaad` command promised in CLAUDE.md was never built. A first design ("store every password + TOTP seed, full headless mint for all 7") was put through a 4-reviewer adversarial panel (boundaries, SRE, broker-API reality, security) and **rejected**: it assumed a `/run/secrets` write path that doesn't exist (real Docker secrets mount read-only → `os.replace` EROFS), used `mtime` as expiry truth (silently lied), treated all 7 as file-token brokers (3 aren't), had no lockout protection (one bug → all-broker blackout), and collapsed 2FA→1FA on the founder's real money accounts (TOTP seed beside password).
+
+**Decision:** Build `services/jugaad/` as a standalone daemon + `op jugaad` CLI on the **hardened minimum-credential** posture:
+1. **Store the fewest credentials.** Only Angel + Shoonya hold a TOTP seed at rest (physically unavoidable for their login). Kite/Upstox/Dhan/Fyers/Alice run on tokens with no stored password/seed. All credential-bearing logins are **data-only / read-only** so a breach yields market-data access, never trading/withdrawal (B-SEC-1, R1/R2).
+2. **Tiered scope.** AUTO-refresh only the safe few — **Upstox** (1-yr read-only extended token: no daily login, no static IP, free, can't trade — the always-on standby), **Angel + Shoonya** (headless TOTP validate-by-login, reusing the adapters' own `_login`). MONITOR + push-to-paste for **Kite/Dhan/Fyers/Alice**; manual paste is the guaranteed floor for every broker.
+3. **Expiry from a signed sidecar, never mtime.** Each token write emits an atomic `<token>.meta.json` (issued_at / absolute-wall-clock expires_at / sha256[:12] fingerprint); a fingerprint cross-check flags a hand-pasted token as `UNVERIFIED` rather than trusting a silently-stale mtime.
+4. **Two writable surfaces.** Read-only static creds at `/run/secrets`; refreshable session tokens at a writable `/run/tokens` (atomic `os.replace` stays on one filesystem). No DB migration — refresh history goes to an **ops log, never `audit_log`** (B-CMP-2; the append-only compliance ledger stays operational-noise-free).
+5. **Reliability.** Per-broker circuit breaker (bounded backoff → open; credential errors never retried; state persisted so a crash-loop can't reset it); per-broker-isolated `refresh_due`; trading-day calendar gate (don't burn logins on holidays; fail loud on a stale calendar); APScheduler with misfire-grace + coalesce + startup reconciliation; orphan-temp sweep; a process-wide redaction filter on every log/ops/CLI/alert sink.
+6. **Kite headless is gated OFF (PRB-008).** The unofficial requests+pyotp mint is a *new* ToS risk distinct from PRB-003 (which closed redistribution, not auth automation). A Kite ban cascades to the PAID product (Kite is its sole cleared source), so the mint is disabled by default behind `KITE_HEADLESS_LOGIN_ENABLED`; default path is monitor + push-to-paste.
+
+**Options considered:**
+1. Full-auto, store every password + seed, headless all 7 — **rejected** (2FA collapse on money accounts; Kite-ban-kills-PAID; unrecoverable seed leak).
+2. `mtime` + per-broker TTL for expiry, no sidecar — **rejected** (mtime lies → silent stale token → dead feed at open while the digest reads green).
+3. Log refresh events to `audit_log` — **rejected** (append-only compliance ledger; a leak there is permanent; operational chatter pollutes a regulated table).
+4. Fold the refresher into the ingestion service — **rejected** (token refresh must run even when ingestion is down; distinct lifecycle + failure domain).
+5. Hardened minimum-credential, data-only, tiered, sidecar-meta, ops-log, Kite-gated — **chosen**.
+
+**Consequences:**
+✅ Zero-babysit standby (Upstox extended token) with no daily login, no static IP, no new paid dependency.
+✅ Seed-at-rest blast radius shrunk from 4+ brokers to 2 (Angel, Shoonya); data-only logins cap a breach to market data.
+✅ No DB migration; `audit_log` untouched; adapters unchanged for this step.
+⚠️ **Deploy prerequisite (not yet wired):** docker-compose must add a read-only `/run/secrets` + writable `/run/tokens` mount shared by `jugaad` and the ingestion adapters, and the adapters' default token paths move to `/run/tokens`. Until then the manager runs CLI-only against env-pointed dirs.
+⚠️ **Live-reload (follow-up):** a refreshed token file does not reconnect a running WebSocket — adapters need a file-watch / `flow.control.reauth` consumer + post-connect tick-liveness probe, and Kite's embedded 07:00 scheduler should be removed so jugaad is the single writer.
+⚠️ Alice stays monitor-only until its adapter SDK is fixed (`alice_blue` → `ant-pya3`).
+
+**References:** PRB-008 (Kite headless ToS); PRB-003 (redistribution — distinct); B-SEC-1, B-CMP-2, B-DATA-1; `services/jugaad/*`; `tests/jugaad/*`; `services/delivery/founder/router.py`; `services/ingestion/market_data/adapters/{kite,angel,shoonya}.py`; `config/nse_holidays.yml`; `API_KEYS_SETUP.local.md` §1.
+
+**Status:** Accepted
+
+---
+
+## ADR-0029 — Founder Cockpit: complete web UI (app shell + charts + founder-ops + admin), extends ADR-0025
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** The founder will use OptionPulse **primarily through the web UI** (the `op term` CLI is the fallback, not the daily driver), with the product opening to the public later. The FE1–FE3 dashboard (ADR-0025) is a security-correct MVP — 7 tier-gated pages (feed/heatmap/indicators/option-chain/filters/history/preferences), SSE live feed, server-side fail-closed tier gating — but it is **not a complete cockpit**: only a 3-link top bar (no app shell / sidebar / overview home / user menu / command palette), **no charting library at all** (indicators are scalars, heatmap + option-chain are HTML tables), **no founder-only operational surfaces** (broker/jugaad token status, ingestion/system health), and **no admin surfaces** (subscriber list, tier control, billing view) needed before going public. This is a P5 (Scale) DX/usability build, not a new launch gate (ADR-0024). It also depends on the P5.1–P5.4 *local run path* (the dashboard must actually run + log in first). No existing ADR governs a charting dependency or founder/admin operational surfaces — ADR-0025 scoped only the read/stream/session dashboard, and ADR-0027 only subscriber-owned filter mutations. This is a **narrow companion** to ADR-0025, not a supersession.
+
+**Decision:** Build a complete **Founder Cockpit** on the established stack (Next.js App Router SSR + Authentik BFF + server-side fail-closed `TierGuard`), in the **Swiss / International light theme with a single red accent** (`#E4002B`) — the saved FE1 UI direction (ADR-0025), extended into a full design-token system. Six sequenced PLAYBOOK steps (P5.5–P5.10):
+1. **App shell + overview home (P5.5).** A real shell — left sidebar (market views + a Tier-0 "Founder" group), top bar (symbol switcher, command palette, user menu, tier badge), responsive drawer — plus a `/dashboard` **overview home** unifying a market snapshot, the live-feed widget, and key indicator tiles. Pure navigation/chrome; every route stays **independently** SSR tier-gated (the shell grants no access — B-CMP-3).
+2. **Charts + data-viz (P5.6).** Add **Recharts** (MIT, React-native — OSS-first, no managed/paid viz) for time-series (VIX/PCR/GEX trend, max-pain evolution) and upgrade OI-heatmap + option-chain to real visualizations. New tier-gated **read-only** history endpoints over existing ClickHouse derived state (no new data source — B-DATA-1; ADR-0023 allowlist still gates paid).
+3. **Founder ops panel (P5.7).** **Tier-0-only** surfaces: 7-broker/jugaad token status (live/expiring, reusing the jugaad status surface — redacted, B-SEC-1) and ingestion/system health (data freshness, queue depth, last-signal age, ClickHouse/Valkey up). New `require_tier('founder')` read endpoints; **read-only** (no broker mint/trading from the UI — PRB-008 mint stays env-gated).
+4. **Subscriber/admin (P5.8).** **Founder-only** subscriber list + tier view, manual tier upgrade/downgrade, subscription/billing overview, and an audit-log viewer. **Every tier change writes through `ComplianceStore.audit()` INSERT-only** (B-CMP-2 — never UPDATE/DELETE `audit_log`); tier stays server-authoritative and fail-closed (B-CMP-3); founder-gated server-side, no client-trusted tier on writes.
+5. **Settings + account (P5.9).** Profile, API keys (reuse the P3.6 `api_keys` router), **writable** alert/delivery preferences, and data export (CSV/JSON). A writable-prefs store may need a small table — if so it ships as a reversible migration reviewed by `migration-reviewer` (B-OPS-1); `status_attestations`/`audit_log` stay append-only (B-CMP-2).
+6. **Validation + exit (P5.10).** e2e + a11y + responsive + the `advice_copy_check` vitest battery on all new copy (B-AI-1 — descriptive-only chrome/labels), docs sync, INV-1..INV-12 green.
+
+**Consequences:**
+✅ One complete, polished surface the founder lives in daily; admin surfaces make "open to the public" a config step, not a rebuild.
+✅ Reuses the ADR-0025 security model end-to-end — SSR render-boundary gating, BFF (no client secrets, B-SEC-1), server-authoritative `TierGuard` — so new surfaces inherit fail-closed gating.
+✅ OSS-first viz (Recharts), self-hosted; no managed hosting/vendor (`feedback_oss_first`).
+⚠️ **New admin write surface** (tier control) is the highest-risk addition — every mutation is founder-gated server-side, owner/actor from the verified session, and audited INSERT-only; no client-supplied tier is ever trusted (B-CMP-3, B-CMP-2).
+⚠️ Founder-ops surfaces expose operational/broker state — must run through the existing redaction filter (no token/secret in the UI or its JSON — B-SEC-1).
+⚠️ Depends on P5.1–P5.4 (run path) landing first; a charting dependency lengthens the frontend CI. Possible small prefs migration (P5.9) → `migration-reviewer` before it lands.
+
+**Alternatives:** (a) Dark "trading terminal" theme — rejected by the founder in favour of the existing Swiss light + red direction (consistency with the public site). (b) Keep the CLI as the primary founder surface — rejected: the founder will work majority through the UI. (c) A heavyweight charting lib (TradingView/Highcharts) — rejected: licensing/weight vs. Recharts (MIT) for the needed time-series/heatmaps. (d) Defer admin to a later phase — folded in now because going-public readiness was an explicit requirement.
+
+**References:** ADR-0025 (frontend stack — this extends it, does not supersede); ADR-0027 (BFF mutation pattern — admin writes follow it); ADR-0024 (build-complete, not launched); ADR-0023 (PAID source allowlist the read endpoints enforce); PRB-009/PRB-010 (run-path prerequisite); B-CMP-2, B-CMP-3, B-SEC-1, B-AI-1, B-DATA-1; `project_fe1_ui_direction` (saved Swiss/light/red direction); `feedback_oss_first`; `docs/PLAYBOOK.md` P5.5–P5.10.
+
+**Status:** Accepted
+
+---
+
+## ADR-0030 — Production-hardening standards (correctness, compliance-path, CI trust)
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** A 2026-06-18 review-board forensic sweep (8 deep agents + direct source verification) found
+**confirmed S1 bugs in already-"done" code**, an **unreliable CI signal**, and gaps on the existential
+SEBI/advice path and tier routing (see `RISK_REGISTER.md`, PRB-011…PRB-017). The bugs cluster into
+recurring *standards violations* — string-interpolated SQL, the advice filter not seeing the exact
+shipped string, silent-zero on data-fetch failure, non-idempotent webhooks, and tests/lint that don't
+actually run. This ADR fixes the **standards**, not just the instances, so the same class can't recur.
+The founder chose *harden first* (remediation before the cockpit) and *targeted docs*.
+
+**Decision:** These are binding engineering standards, enforced by the P5.H* remediation steps and CI:
+1. **No string-built queries.** All DB access (Postgres + ClickHouse) is parameterized, or — where the
+   driver can't bind an identifier — validated against a server-side allowlist (e.g. the paid universe)
+   before use. (Fixes the `readers.py` ClickHouse injection.)
+2. **Filter the exact final shipped string (B-AI-1).** The advice filter runs on the byte-for-byte text
+   that reaches a user — *after* truncation, *before* HTML render — on **NFKC-normalized, zero-width-
+   stripped** input, with a **single source of truth** banned-list shared by backend `_PROHIBITED` and
+   the frontend `advice_copy_check` (drift test in CI). The deterministic-template fallback (B-AI-2) stays.
+3. **Fail loud, never silent-zero.** A data-fetch failure (NSE/broker/scraper) must be distinguishable
+   from a real zero — raise/sentinel, never return `{}`/`0` that poisons downstream signals.
+4. **Idempotent + atomic state transitions.** External callbacks (Razorpay webhooks) dedup by event id;
+   multi-row state changes (subscription + `users.tier`) run in one transaction; tier is always
+   server-authoritative and fail-closed (B-CMP-3); audit writes stay INSERT-only (B-CMP-2).
+5. **CI must mean what it says.** Every `tests/*` directory runs (with `pytest-asyncio` where needed),
+   every service is ruff-linted, the FastAPI app is started + probed in a smoke test, and a cross-service
+   schema-contract check guards the Rust↔Python↔ClickHouse FlowEvent shape. "Green" ⇒ actually covered.
+6. **Reversible migrations.** Every DDL ships a rollback and passes `migration-reviewer` (B-OPS-1).
+
+**Consequences:**
+✅ The confirmed S1/S2 classes are closed at the standard level; regressions are caught by the drift /
+schema-contract / coverage gates rather than in production.
+✅ The existential B-AI-1 surface is enforced on the real shipped string across every delivery path.
+⚠️ Wider CI (all dirs + lint + smoke + contract) lengthens the serial self-hosted runner — accepted.
+⚠️ SUSPECTED findings (tier-routing semantics, Telegram-consumer flow) are **verified first**, not
+blindly "fixed" — verification is the first task of their step (board discipline; three earlier agent
+over-claims were already downgraded with counter-evidence in `PROBLEM_LOG.md`).
+
+**Alternatives:** (a) Fix instances only — rejected: the class recurs. (b) Build the cockpit first, fix
+later — rejected by the founder: ships S1 bugs longer. (c) Full rewrite of all docs — rejected: targeted.
+
+**References:** PRB-011…PRB-016; `RISK_REGISTER.md`; B-AI-1, B-AI-2, B-CMP-2, B-CMP-3, B-SEC-1, B-DATA-1,
+B-OPS-1; ADR-0024 (build-complete); `docs/PLAYBOOK.md` P5.H1–P5.H6.
+
+**Status:** Accepted
+
+---
+
+## ADR-0032 — Frontend Excellence stack + standards (TanStack Query, RHF+zod, Storybook, Playwright, axe)
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** The founder will use OptionPulse **primarily through the web UI** and open it to the public
+later, so the frontend must reach professional, public-grade quality. The current `web/` is a security-
+correct MVP (tier-gating, BFF, static-copy gate **verified solid**) but lacks the foundations a daily-
+driver product needs — no design-system primitives, ad-hoc `fetch`+`useState` (no caching/retry/states),
+no error boundary / loading / empty states, uncontrolled forms, weak a11y/responsive, UTC (non-IST)
+formatting, unit-only tests. The deep audit logged 15 confirmed + 3 suspected frontend issues
+(`PROBLEM_LOG.md` PRB-017, BUG-F1…BUG-F18). Design stays the saved **Swiss/International light + red**
+direction (ADR-0025, `project_fe1_ui_direction`).
+
+**Decision:** Add an OSS-first Frontend Excellence layer (extends ADR-0025/0029; no supersession),
+delivered as PLAYBOOK steps **P5.F1–P5.F8** *before* the cockpit feature pages:
+1. **Design system + Storybook** — token system + primitive library with all interaction states.
+2. **TanStack Query** (MIT) data layer — caching, dedup, retry/backoff, invalidation, correct optimistic
+   updates; **loading (skeleton) / error (retry) / empty (CTA) states on every data surface**; toasts.
+3. **Resilience** — root `error.tsx` + per-segment boundaries, `not-found.tsx`, SSE-callback guards, offline.
+4. **react-hook-form + zod** (MIT) — controlled inputs, inline a11y errors, destructive-action confirms;
+   the zod schema is shared with the BFF.
+5. **Accessibility (WCAG 2.1 AA) + responsive** — focus mgmt, keyboard nav, focus-trap, contrast,
+   reduced-motion; mobile nav drawer + responsive tables.
+6. **Performance + India formatting** — code-split, virtualized long lists, web-vitals/bundle budget in
+   CI; **IST timestamps, ₹, lakh/crore, `NaN`→`—`** everywhere.
+7. **Testing** — Testing Library + **Playwright** E2E (login→bootstrap→feed→filter CRUD→admin→settings) +
+   **axe-core** a11y, wired into `frontend.yml`.
+8. **Observability + security** — client error tracking + web-vitals, **CSP/security headers**,
+   **CSRF/Origin check on BFF mutations**, explicit `SameSite=Strict`, dependency audit.
+
+**Consequences:**
+✅ A consistent, accessible, resilient, fast UI fit for daily founder use and a public launch; the BUG-F*
+set is closed at the foundation level and guarded by E2E/a11y/visual CI.
+✅ Reuses the ADR-0025 security model (SSR gating, BFF, fail-closed `TierGuard`) end-to-end; OSS-first,
+self-hosted (`feedback_oss_first`).
+⚠️ New deps + Playwright/Storybook lengthen the frontend CI; cockpit feature pages (P5.5–P5.10) depend on
+these foundations landing first.
+⚠️ All new copy passes `advice_copy_check` (B-AI-1); no client secrets (B-SEC-1); gating stays server-side
+(B-CMP-3).
+
+**Alternatives:** (a) Keep ad-hoc fetch/styles — rejected: inconsistency + missing states are the bugs.
+(b) A component-kit (MUI/Chakra/shadcn) — deferred: a thin token-driven primitive set matches the Swiss
+minimal direction with less weight; revisit if velocity demands. (c) Dark theme — rejected by founder.
+
+**References:** ADR-0025 (frontend stack), ADR-0029 (cockpit), ADR-0030 (hardening standards); PRB-017;
+`RISK_REGISTER.md`; B-AI-1, B-SEC-1, B-CMP-3; `project_fe1_ui_direction`; `feedback_oss_first`;
+`docs/PLAYBOOK.md` P5.F1–P5.F8.
+
+**Status:** Accepted
+
+---
+
+## ADR-0033 — Definition of Done includes an end-user Usage Manual (+ reusable `/usage-manual` skill)
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** A built product is not usable until someone knows *how to use it* — the Photoshop problem:
+install ≠ knowing the tool, so you reach for tutorials. OptionPulse has setup docs (`TUTORIAL.md`,
+`ONBOARDING.md`) and ops docs (`RUNBOOK.md`), but no single **how-to-use** manual spanning all surfaces
+(web UI, the `op` CLI, the `op term` founder terminal, the `op jugaad` shortcuts). The founder also wants
+this to be a **standard for any future project**, not a one-off — so completing a build with AI always
+yields a usage manual.
+
+**Decision:** **A project or phase is not "done" until it ships a `docs/USER_MANUAL.md`** — a professional,
+descriptive-only (B-AI-1) end-user manual covering *how to use every surface* with task recipes,
+per-tier/role capabilities, and troubleshooting (distinct from setup/ops docs). It is generated and kept
+fresh by a **portable, project-agnostic Claude Code skill** (`/usage-manual`,
+`.claude/skills/usage-manual/`) that inspects a repo's real entrypoints (CLI scripts, `package.json`
+scripts, web routes, background tools) and writes the manual — drop the skill folder into any repo to get
+the same capability. For OptionPulse this is the **P5.11 capstone** (runs last, after the cockpit, so the
+manual matches the finished product); the `CLAUDE.md` Conventions section records the Definition-of-Done
+rule. The manual is registered in the CONTROLLER doc registry (INV-9) and kept doc-sync green.
+
+**Consequences:**
+✅ Every completed build (this project and future ones) ships a real "how to use it" manual; new users
+(and the founder after a gap) have one authoritative reference per surface.
+✅ The `/usage-manual` skill makes the manual cheap to regenerate when the UI/CLI changes, and portable
+across projects (the any-project requirement).
+✅ Cleanly separated from setup (`TUTORIAL`) and ops (`RUNBOOK`) — no duplication, one-fact-one-home.
+⚠️ The manual must be regenerated when surfaces change or it drifts; the DoD rule + the skill mitigate this.
+⚠️ Descriptive-only (B-AI-1) and synthetic-credential (B-SEC-1) constraints apply to the manual's prose.
+
+**Alternatives:** (a) Rely on `TUTORIAL.md` alone — rejected: setup ≠ how-to-use; the cockpit needs a
+full operating reference. (b) Hand-author each time with no skill — rejected: not reusable, drifts. (c) A
+docs-site generator (Docusaurus) — deferred: a single Markdown manual fits the current docs OS and stays
+invariant-checked.
+
+**References:** ADR-0029 (cockpit — what the manual documents); ADR-0030/0032 (the hardened/excellent
+product being documented); B-AI-1, B-SEC-1; `docs/USER_MANUAL.md`; `.claude/skills/usage-manual/`;
+`docs/TUTORIAL.md` (setup), `docs/RUNBOOK.md` (ops); `docs/PLAYBOOK.md` P5.11; `CLAUDE.md` Conventions.
+
+**Status:** Accepted
