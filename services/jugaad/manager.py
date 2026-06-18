@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from typing import Union
 
 from .alerts import JugaadAlerter
 from .breaker import CircuitBreaker
@@ -37,7 +38,7 @@ from .status import (
 log = logging.getLogger(__name__)
 
 OpsLog = Callable[[str, str, dict], None]
-ReauthPublish = Callable[[str], Awaitable[None]] | Callable[[str], None]
+ReauthPublish = Union[Callable[[str], Awaitable[None]], Callable[[str], None]]  # 3.9-safe (runtime alias)
 
 
 def _default_ops_log(action: str, broker: str, details: dict) -> None:
