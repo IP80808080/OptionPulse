@@ -51,6 +51,10 @@ PRIORITY_MAP: dict[str, str] = {
     "EXPIRY_SETUP":         "DIGEST",
     "YOUTUBE_SENTIMENT":    "DIGEST",
     "TELEGRAM_OPERATOR":    "DIGEST",
+    # Operational (jugaad broker-token manager) — not market signals:
+    "BROKER_TOKEN_FAILURE": "URGENT",
+    "BROKER_TOKEN_WARN":    "HIGH",
+    "BROKER_TOKEN_DIGEST":  "DIGEST",
 }
 
 CHANNEL_MAP: dict[str, list[str]] = {
@@ -115,6 +119,10 @@ class FounderAlertRouter:
     def format_short(self, event: dict) -> str:
         """Format alert ≤160 chars for WhatsApp/SMS delivery."""
         sig = event.get("signal_type", "")
+        # Operational alerts carry their own pre-formatted (redacted) message.
+        if sig.startswith("BROKER_TOKEN") and event.get("message"):
+            msg = str(event["message"])
+            return msg if len(msg) <= 160 else msg[:157] + "..."
         symbol = event.get("symbol", "")
         strike = event.get("strike")
         option_type = event.get("option_type", "")

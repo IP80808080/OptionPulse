@@ -31,6 +31,7 @@ except ImportError:
 
 from ..base import BaseMarketDataAdapter
 from ..registry import _errors_counter, _ticks_counter
+from ..reload import consume_reauth
 
 log = logging.getLogger(__name__)
 
@@ -109,7 +110,16 @@ class AngelOneAdapter(BaseMarketDataAdapter):
                 )
             )
 
+        # Re-login in-memory when jugaad publishes a reauth signal (no token file).
+        asyncio.create_task(
+            consume_reauth("angel", self._reauth, brokers_servers=REDPANDA_BROKERS)
+        )
+
         log.info("angel: SmartWebSocketV2 connecting (mode=SNAP_QUOTE)")
+
+    async def _reauth(self) -> None:
+        log.info("angel: reauth signal — re-running headless TOTP login")
+        await asyncio.to_thread(self._login)
 
     def on_data(self, ws: object, message: dict) -> None:
         try:

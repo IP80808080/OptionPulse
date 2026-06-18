@@ -14,6 +14,10 @@ op test       # run the backend suite (same as CI)
 op web        # start the frontend dev server
 ```
 
+> **Just want to *use* the product (founder or client), not develop it?** See the
+> end-to-end walkthrough in [docs/TUTORIAL.md](docs/TUTORIAL.md) — zero → running,
+> founder login, dashboard tour, the `op term` CLI, and troubleshooting.
+
 ---
 
 ## 0. The 30-second mental model (read this once)

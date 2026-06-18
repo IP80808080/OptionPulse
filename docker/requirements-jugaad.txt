@@ -1,0 +1,13 @@
+# jugaad token-manager runtime deps (pinned).
+# Broker SDKs are intentionally NOT listed: the refreshers are SDK-absent safe
+# (return, never raise), and most brokers refresh over plain HTTP (requests).
+# Add a broker SDK only when enabling that broker's live validate path.
+#
+# Hash-locking (pip --require-hashes) is the next hardening step (ADR-0028 R4);
+# generate with: uv pip compile --generate-hashes.
+click==8.1.7
+pyyaml==6.0.2
+requests==2.32.3
+pyotp==2.9.0
+apscheduler==3.10.4
+aiokafka==0.11.0

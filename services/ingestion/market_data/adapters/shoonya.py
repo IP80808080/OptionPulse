@@ -1,7 +1,8 @@
 """
 ShoonyaAdapter — Shoonya (Finvasia) failover adapter (#5).
 
-Zero brokerage on F&O. 30-day persistent token. Supports MCX segment
+Zero brokerage on F&O. Day-valid session (re-login daily via headless TOTP; the
+old "30-day persistent" claim is stale). Supports MCX segment
 (CRUDEOIL, GOLD, SILVER, NATURALGAS) alongside NSE F&O.
 No published WebSocket instrument cap (tested at 500+).
 """
@@ -38,6 +39,7 @@ except ImportError:
 
 from ..base import BaseMarketDataAdapter
 from ..registry import _errors_counter, _ticks_counter
+from ..reload import consume_reauth
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +127,15 @@ class ShoonyaAdapter(BaseMarketDataAdapter):
                 socket_error_callback=self.on_error,
             )
 
+        asyncio.create_task(
+            consume_reauth("shoonya", self._reauth, brokers_servers=REDPANDA_BROKERS)
+        )
+
         log.info("shoonya: connected (NSE F&O + MCX commodity)")
+
+    async def _reauth(self) -> None:
+        log.info("shoonya: reauth signal — re-running headless TOTP login")
+        await asyncio.to_thread(self._login)
 
     def on_message(self, msg: dict) -> None:
         try:

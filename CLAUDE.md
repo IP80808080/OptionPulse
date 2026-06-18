@@ -78,7 +78,7 @@ Frontend CI: `.gitea/workflows/frontend.yml` (landed FE1.3) — `npm ci` → lin
 |---|---|---|
 | Zerodha Kite Connect (WebSocket + REST) | Primary live F&O feed, 3000 instruments | All |
 | Upstox API v2 | Failover #1, 200 instruments/connection | Tier 0 |
-| Dhan API | Failover #2, persistent token (no daily re-login) | Tier 0 |
+| Dhan API | Failover #2, 24h JWT (headless TOTP refresh; static IP from Jan 2026) | Tier 0 |
 | Fyers API | Failover #3 | Tier 0 |
 | Angel One SmartAPI | Failover #4 | Tier 0 |
 | Shoonya (Finvasia) | Failover #5, zero brokerage on F&O, unlimited WebSocket instruments | Tier 0 |
@@ -144,6 +144,10 @@ Signals 1–18 are delivered to Tier 1 (core subset). All 25 to Tier 0. Tier 2 g
   block you otherwise.
 - **When unsure about a boundary,** invoke `boundary-guardian`. **Before a migration,** invoke
   `migration-reviewer`. **Before launch / monthly,** run `/compliance`.
+- **Definition of Done = ships a user manual (ADR-0033).** A project/phase is not "done" until
+  `docs/USER_MANUAL.md` exists and is current — the how-to-use reference for every surface (web UI,
+  `op` CLI, `op term`, `op jugaad`), distinct from setup (`TUTORIAL.md`) and ops (`RUNBOOK.md`).
+  Generate/refresh it with the portable `/usage-manual` skill; keep it descriptive-only (B-AI-1).
 
 ## Daily commands
 

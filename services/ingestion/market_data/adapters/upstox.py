@@ -44,7 +44,7 @@ class UpstoxAdapter(BaseMarketDataAdapter):
         self,
         api_key: str,
         api_secret: str,
-        access_token_path: str = "/run/secrets/upstox_token",
+        access_token_path: str = "/run/tokens/upstox_token",
     ) -> None:
         self.api_key = api_key
         self.api_secret = api_secret

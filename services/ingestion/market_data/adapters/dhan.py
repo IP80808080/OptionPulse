@@ -1,7 +1,8 @@
 """
 DhanAdapter — Dhan API failover adapter (#2).
 
-Persistent 30-day token (no daily re-login — best for unattended deployments).
+Token is a 24h JWT (the old "persistent 30-day" token is gone; SEBI). Regenerate
+the 24h token headlessly (API key+secret+TOTP). Static IP mandatory from Jan 2026.
 Subscribes top 500 NFO instruments by open interest.
 """
 
@@ -29,9 +30,10 @@ log = logging.getLogger(__name__)
 
 REDPANDA_BROKERS = os.getenv("REDPANDA_BROKERS", "localhost:9092")
 
-# Token TTL: 30 days; warn founder at 25 days
-_TOKEN_TTL_DAYS = 30
-_TOKEN_WARN_DAYS = 25
+# Token TTL: 24h JWT (was 30-day persistent; SEBI). jugaad is the source of
+# truth for expiry tracking — see services/jugaad/specs.py (dhan ROLLING_TTL 24h).
+_TOKEN_TTL_HOURS = 24
+_TOKEN_WARN_HOURS = 3
 
 
 class DhanAdapter(BaseMarketDataAdapter):
@@ -44,7 +46,7 @@ class DhanAdapter(BaseMarketDataAdapter):
     def __init__(
         self,
         client_id: str,
-        access_token_path: str = "/run/secrets/dhan_token",
+        access_token_path: str = "/run/tokens/dhan_token",
     ) -> None:
         self.client_id = client_id
         self.token_path = Path(access_token_path)

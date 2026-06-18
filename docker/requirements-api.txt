@@ -1,0 +1,9 @@
+# API server runtime deps (P5.1 scaffold — pin exact versions in /flow next).
+# Keep in sync with what services/api/* imports.
+fastapi
+uvicorn[standard]
+psycopg2-binary
+redis
+clickhouse-connect
+httpx
+# TODO(P5.1): pin versions (== ) once the api image build is wired and CI-tested.

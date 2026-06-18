@@ -2,8 +2,11 @@
 KiteAdapter — Zerodha Kite Connect primary broker adapter.
 
 Primary live F&O feed. 3 WebSocket connections cover 3000 instruments across
-NFO segment. Daily OAuth session refresh at 07:00 IST via APScheduler.
-Ticks are deduplicated (100ms window via Valkey) before publishing to Redpanda.
+NFO segment. The token is refreshed out-of-process by the jugaad token-manager
+(the single writer) into /run/tokens/kite_token; this adapter watches that file
+and reconnects its WebSockets when the token changes. `refresh_session()` remains
+for manual/jugaad-driven refresh. Ticks are deduplicated (100ms window via Valkey)
+before publishing to Redpanda.
 """
 
 from __future__ import annotations
@@ -33,15 +36,9 @@ except ImportError:
     except ImportError:
         valkey = None  # type: ignore[assignment]
 
-try:
-    from apscheduler.schedulers.asyncio import AsyncIOScheduler  # type: ignore[import]
-    from apscheduler.triggers.cron import CronTrigger  # type: ignore[import]
-except ImportError:
-    AsyncIOScheduler = None  # type: ignore[assignment,misc]
-    CronTrigger = None  # type: ignore[assignment,misc]
-
 from ..base import BaseMarketDataAdapter
 from ..registry import _errors_counter, _ticks_counter
+from ..reload import TickLiveness, watch_token_file
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +60,7 @@ class KiteAdapter(BaseMarketDataAdapter):
         self,
         api_key: str,
         api_secret: str,
-        access_token_path: str = "/run/secrets/kite_token",
+        access_token_path: str = "/run/tokens/kite_token",
     ) -> None:
         self.api_key = api_key
         self.api_secret = api_secret
@@ -73,8 +70,9 @@ class KiteAdapter(BaseMarketDataAdapter):
         self._tickers: list[object] = []
         self._producer: object | None = None
         self._valkey: object | None = None
-        self._scheduler: object | None = None
         self._loop: object | None = None
+        self._token_partitions: list = []
+        self._liveness = TickLiveness()
 
     def _load_access_token(self) -> str:
         return self.token_path.read_text().strip()
@@ -117,15 +115,39 @@ class KiteAdapter(BaseMarketDataAdapter):
                 self._tickers.append(ticker)
                 asyncio.create_task(asyncio.to_thread(ticker.connect))
 
-        if AsyncIOScheduler and CronTrigger:
-            self._scheduler = AsyncIOScheduler()
-            self._scheduler.add_job(  # type: ignore[union-attr]
-                self.refresh_session,
-                CronTrigger(hour=7, minute=0, timezone="Asia/Kolkata"),
+        # jugaad (the single token writer) refreshes /run/tokens/kite_token
+        # out-of-process; watch it and reconnect the live sockets on change.
+        if KiteTicker:
+            self._token_partitions = partitions[:3]
+            asyncio.create_task(
+                watch_token_file(self.token_path, self._reconnect_tickers)
             )
-            self._scheduler.start()  # type: ignore[union-attr]
 
         log.info("kite: started %d WebSocket partitions", len(self._tickers))
+
+    async def _reconnect_tickers(self) -> None:
+        """Tear down live tickers and reconnect with the freshly-written token."""
+        log.info("kite: token changed on disk — reconnecting WebSockets")
+        for ticker in self._tickers:
+            try:
+                ticker.close()  # type: ignore[union-attr]
+            except Exception:
+                pass
+        self._tickers = []
+        self._init_kite()
+        if not KiteTicker:
+            return
+        access_token = self._load_access_token()
+        for partition in getattr(self, "_token_partitions", []):
+            ticker = KiteTicker(self.api_key, access_token)
+            ticker.on_ticks = self.on_ticks
+            ticker.on_connect = lambda ws, response: ws.subscribe(partition)
+            ticker.on_error = lambda ws, code, reason: self._on_error(code, reason)
+            ticker.on_close = lambda ws, code, reason: log.warning(
+                "kite ticker closed: %s %s", code, reason
+            )
+            self._tickers.append(ticker)
+            asyncio.create_task(asyncio.to_thread(ticker.connect))
 
     def on_ticks(self, ws: object, ticks: list[dict]) -> None:
         for tick in ticks:
@@ -147,6 +169,7 @@ class KiteAdapter(BaseMarketDataAdapter):
                     pass
 
             self.tick_count += 1
+            self._liveness.mark_tick()  # post-connect liveness: feed is alive
             if _ticks_counter:
                 _ticks_counter.labels(provider="kite").inc()
 

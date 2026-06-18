@@ -18,8 +18,8 @@
 | Field | Value |
 |---|---|
 | Phase | **Scale (P5)** (Part 2 — Frontend, final phase; entered 2026-06-17 — FE3 exit gate PASSED, phase-gatekeeper ADVANCE [FE3.1–FE3.4 all Done, frontend CI green 15/15, docs synced, no open S1/S2]. Part 1 Backend P0→TRIAL + FE1 + FE2 + FE3 all build-complete) |
-| Current Step | **Scale (P5) — phase entered 2026-06-17; no step catalog yet.** P5 is an operational/scale phase (exit gate = break-even ~100 paid subs, stable under weekly-expiry volume spikes, TRIAL→PAID conversion target, SLA maintained). To break P5 into concrete steps, run `/flow-forge <scope>` then `/flow next` — do NOT auto-scaffold without a user-typed command. |
-| Next Step | **Forge P5 steps** — `/flow-forge` the Scale-phase work (perf/scale hardening, conversion-funnel ops, SLA/observability) into a step catalog, then `/flow next` to execute. |
+| Current Step | **P5.H1 — Compliance-critical correctness** (review-board forensic sweep 2026-06-18, ADR-0030; resolves PRB-012 + confirmed-S1 BUG-14/15/16/17 + verify-first BUG-20/21/22). **Harden-first** decision: fix the existential B-AI-1 / B-CMP-3 / B-DATA-1 + confirmed-S1 bugs in already-"done" code **before** building more UI. Run `/flow next` to execute. |
+| Next Step | **Harden:** P5.1→P5.3 (run path) · P5.H2 (engine) · P5.H3 (ingestion) · P5.H4 (billing/auth/runtime) · P5.H5 (CI trust) · P5.H6 (data layer) · P5.4 (login link + tutorial). **Then Frontend Excellence (ADR-0032):** P5.F1 design system → F2 data layer/states → F3 resilience → F4 forms → F5 a11y/responsive → F6 perf/IST → F7 FE testing → F8 observability/security. **Then Founder Cockpit (ADR-0029, Swiss light/red):** P5.5 shell+overview → F6 charts → P5.7 ops → P5.8 admin → P5.9 settings → P5.10 validation. **Capstone last: P5.11** — end-user Usage Manual + reusable `/usage-manual` skill (ADR-0033, Definition of Done). Cockpit (P5.5+) depends on the run path + FE foundations. |
 | Last Done | **FE3.4 — Delivery-preferences view + nav + FE3 validation (FE3 build-complete)** ✅ Done 2026-06-17 (branch `feat/fe3-4-prefs-validation`, PR #73, main `8fdcc23`, CI green 15/15) — `web/app/dashboard/preferences/page.tsx` SSR tier-gate (paid/founder → read-only channel state + daily-cap; trial/anon → `LockedPanel` — B-CMP-3), `web/components/DeliveryPreferences.tsx` (pure `DAILY_EMAIL_CAP=20` mirror of backend `MAX_EMAILS_PER_DAY_PER_SUBSCRIBER`, `isPrefsEntitled`, `deliveryStateForTier` → empty for trial/anon, no client write path — read-only, ADR-0027), `web/app/dashboard/layout.tsx` (dashboard nav `NAV_LINKS` filters/history/preferences; each route independently SSR tier-gated), `web/__tests__/preferences_copy.test.ts`. Local + Gitea FE gate green: lint, tsc, next build, vitest 68/68. |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
@@ -4871,6 +4871,469 @@ Surface delivery preferences **read-only** for paid/founder: email/Telegram chan
 3. Dashboard nav links filters / history / preferences; each route remains independently SSR tier-gated.
 4. `web/__tests__/preferences_copy.test.ts` + the FE3 copy battery pass `assertDescriptive` (B-AI-1); frontend CI green.
 5. `make doctor` returns INV-1..INV-12 green after docs sync; no open S1/S2 for FE3 → ready for `FLOW: advance` to Scale (P5).
+
+---
+
+## P5 — Scale: Production Hardening (forged 2026-06-18, ADR-0030)
+
+> Review-board forensic sweep (8 agents + verification) found confirmed S1 bugs + unreliable CI under the
+> cockpit. **Harden-first** (user decision): these run before the Frontend Excellence + cockpit steps.
+> Full findings in [`PROBLEM_LOG.md`](./PROBLEM_LOG.md) (PRB-011…017, BUG-14…43) + [`RISK_REGISTER.md`](./RISK_REGISTER.md).
+> **Verify SUSPECTED items before fixing.** Boundary/migration gates per step. One commit per step.
+
+#### P5.H1 — Compliance-critical correctness (B-AI-1 / B-CMP-3 / B-DATA-1 + confirmed S1)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h1-compliance`
+**Files touched:** `services/delivery/email/trial_digest.py`, `services/api/readers.py`, `services/enrichment/advice_filter.py`, `web/lib/advice_copy_check.ts`, `services/delivery/telegram/channel_manager.py`, `services/delivery/paid/pipeline.py`, `services/delivery/telegram/consumer.py`, tests
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`, `RISK_REGISTER`
+**Commit template:** `fix(compliance): P5.H1 trial gate + SQLi + advice-filter exact-string + tier no-leak`
+
+**Work:** Fix trial gate `WHERE id`→`WHERE user_id` (BUG-14). Parameterize/whitelist `symbol`/`sym` in ClickHouse reads (BUG-15). Run `FILTER` on the **exact final shipped string** (filter full narrative before truncation/HTML render), **NFKC-normalize + strip zero-width** before the regex, **single-source** the banned list across backend `_PROHIBITED` + frontend `BANNED_TOKENS` with a drift test (BUG-16/17/19, BUG-F16). **Verify** tier_min routing semantics, then fix gates so founder-only never reaches paid and paid gets all it should + property tests over 25 signals × 3 tiers (BUG-20/21). Add `source` clearance to the trial EOD digest (BUG-22). Screen history narrative server-side before hydration (BUG-F3). `boundary-guardian` first.
+
+**Acceptance criteria:**
+1. Trial gate fires (day-7 → `trial_expired`); malicious `symbol` rejected — both have reproduce-then-fix tests.
+2. Directive copy blocked at the truncated / rendered-HTML / zero-width-unicode boundary; backend↔frontend banned-list drift test passes (B-AI-1).
+3. Tier no-leak property test (25×3, both directions) green; trial digest only ships cleared sources (B-DATA-1).
+
+#### P5.H2 — Engine correctness (classifier / signals / enrichment)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h2-engine`
+**Files touched:** `services/signals/max_pain/engine.py`, `services/classifier/src/{context,models,signals}.rs`, `config/thresholds.toml`, `services/enrichment/narrative.py`, tests
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`
+**Commit template:** `fix(engine): P5.H2 max-pain guard + FII alignment + config thresholds`
+
+**Work:** Guard empty option chain in max-pain (BUG-23); compute `fii_signal_aligned` so confidence isn't always damped 15% (BUG-24); read PCR thresholds from `thresholds.toml` not hardcoded (BUG-25); floor max-pain confidence quantization (BUG-26); render missing context as `N/A` not misleading `0.0` (BUG-27).
+
+**Acceptance criteria:**
+1. Empty/garbage chain returns safely (no `ValueError`); test covers it.
+2. FII-aligned signals get the ×1.15 amplification; PCR thresholds change when config changes (test).
+3. Missing VIX/PCR renders `N/A`, never `0.0`.
+
+#### P5.H3 — Ingestion reliability + data integrity
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h3-ingestion`
+**Files touched:** `services/ingestion/market_data/adapters/*`, `services/ingestion/option_chain/scraper.py`, `services/ingestion/kite_consumer.py`, `services/ingestion/reload.py`, `services/jugaad/{breaker,redact,daemon}.py`, tests
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`
+**Commit template:** `fix(ingestion): P5.H3 fail-loud fetch + timeouts + failover liveness + breaker lock`
+
+**Work:** Distinguish fetch-failure from real-zero (sentinel/raise, never silent `{}`) (BUG-28); add HTTP/WS timeouts (BUG-31); reset tick-liveness on failover (BUG-29); close token read/write race via event/notify not 5s poll (BUG-30); per-broker breaker lock (BUG-32); redact 12-hex fingerprint (BUG-33); producer backpressure (BUG-34).
+
+**Acceptance criteria:**
+1. A failed NSE/broker fetch is observable (raises/sentinel) and never emits a zero-data signal — test.
+2. All outbound HTTP/WS calls have timeouts; failover resets liveness; breaker writes are serialized.
+3. No token/secret (incl. fingerprint) reaches any log/alert (redaction test).
+
+#### P5.H4 — Billing / auth / runtime hardening
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h4-runtime`
+**Files touched:** `services/api/billing/razorpay.py`, `services/api/auth/{tier_guard,api_keys}.py`, `services/api/routers/stream.py`, `services/api/billing/{persistence,gating}.py`, `services/delivery/email/paid_alert_emailer.py`, tests
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`
+**Commit template:** `fix(runtime): P5.H4 webhook idempotency + rate limits + SSE cap + atomic cap + cursor leaks`
+
+**Work:** Webhook event-id idempotency + atomic subscription+tier transition (BUG-35); rate-limit auth/signup (BUG-37); SSE per-user cap + lower TTL (BUG-38); atomic daily-cap via Valkey INCR-before-send (BUG-36/39); close cursor leaks with `with cursor` (BUG-40). Audits stay INSERT-only (B-CMP-2). `boundary-guardian` first.
+
+**Acceptance criteria:**
+1. Duplicate webhook applies once (one audit row); tier transition is atomic — tests.
+2. Auth/signup brute-force + SSE flood are rate-limited/capped; daily cap can't exceed under concurrency.
+3. No cursor leaks (pooled `with` usage); no UPDATE/DELETE on `audit_log`.
+
+#### P5.H5 — CI trustworthiness
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h5-ci`
+**Files touched:** `.gitea/workflows/ci.yml`, `.gitea/workflows/advice-filter.yml`, new contract test, tests scaffolds
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`, `ARCHITECTURE`
+**Commit template:** `ci: P5.H5 run all test dirs + asyncio + lint all services + FastAPI smoke + schema contract`
+
+**Work:** Add jobs running `tests/signals·jugaad·onboarding·analytics·backtest`; add `pytest-asyncio` where async tests are skipped; ruff the 7 unlinted services; FastAPI app smoke (start `build_app()`, hit `/healthz` + a gated route); extend the advice gate to the Ollama path; cross-service schema-contract check (Rust FlowEvent ↔ Python ↔ ClickHouse). (BUG-41) — CI is Gitea-only.
+
+**Acceptance criteria:**
+1. Every `tests/*` dir runs in CI; every service is ruff-linted; all green.
+2. FastAPI smoke + schema-contract jobs added and green; advice gate covers the Ollama path.
+3. A deliberately-broken async signal test now FAILS CI (proves coverage).
+
+#### P5.H6 — Data-layer hardening
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-h6-data`
+**Files touched:** `db/postgres/migrations/003_india_three_tier_down.sql` (new) + index/constraint migration, `db/clickhouse/migrations/*`, tests/db
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`, `ARCHITECTURE`
+**Commit template:** `fix(db): P5.H6 PG down-migration + indexes + enums + ClickHouse ORDER BY/partition`
+
+**Work:** Add PG `003_*_down.sql`; missing indexes (api_keys(user_id,is_active), founder_alerts(user_id)); CHECK/enum for plan + founder_alerts.tier; ClickHouse ORDER BY lead-with-symbol (oi/gex snapshots), partition max_pain_history, fix bhavcopy nullable sort keys. (BUG-42/43). `migration-reviewer` **before** any DDL lands.
+
+**Acceptance criteria:**
+1. `003_*_down.sql` exists + reverses cleanly; `migration-reviewer` passes.
+2. New indexes + CHECK/enum present; db tests green; append-only RULE protection untouched.
+3. ClickHouse hot queries prune by symbol/expiry (no full scan); nullable-sort-key warning gone.
+
+---
+
+## P5 — Scale: Frontend Excellence Program (forged 2026-06-18, ADR-0032)
+
+> The professional-grade frontend foundations (the founder's primary surface). OSS-first stack additions
+> (TanStack Query, react-hook-form+zod, Storybook, Playwright, axe-core). Swiss/light/red. Closes the
+> BUG-F* set (PRB-017). These land **before** the cockpit feature pages (P5.5–P5.10), which consume them.
+
+#### P5.F1 — Design system + component library + Storybook
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f1-design-system`
+**Files touched:** `web/lib/tokens.ts`, `web/app/globals.css`, `web/components/ui/*` (Button/Input/Select/Combobox/Table/Card/Modal/Drawer/Tabs/Badge/Tooltip/Toast/Skeleton/EmptyState/Pagination/Breadcrumb), Storybook config, `web/components/{LockedPanel,ComingSoon}.tsx` (+upgrade CTA)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): P5.F1 design system + primitives + Storybook`
+
+**Work:** Token system (typography/spacing/color `#E4002B`/elevation/radius/motion) + a primitive library with all states (hover/focus/active/disabled/loading/error); Storybook catalog; stable list keys (BUG-F9); upgrade CTA in Locked/ComingSoon (BUG-F13).
+
+**Acceptance criteria:**
+1. Primitives exist with documented states in Storybook (builds in CI).
+2. Tokens drive all primitives; no ad-hoc inline-style drift introduced.
+3. Locked/ComingSoon link to `/pricing`; lists use stable keys.
+
+#### P5.F2 — Data layer (TanStack Query) + universal states + toasts
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f2-data-layer`
+**Files touched:** `web/lib/query.ts`, `web/components/{SignalFeed,SignalHistory,FilterBuilder,IndicatorPanel}.tsx`, dashboard pages, toast provider
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): P5.F2 TanStack Query + loading/error/empty states + toasts`
+
+**Work:** Adopt TanStack Query (cache/dedup/retry/invalidation/optimistic); loading-skeleton / error-with-retry / empty-with-CTA on every data surface (BUG-F6/F10/F14); toast system; fix SSE status-on-toggle (BUG-F1) + Last-Event-ID edge (BUG-F18, verify).
+
+**Acceptance criteria:**
+1. Every data surface shows distinct loading / error(retry) / empty states (no blank screens).
+2. Mutations surface success/error via toast; failed refetch shows an error, not stale-silent.
+3. SSE connection status is correct across live↔EOD toggles.
+
+#### P5.F3 — Error & resilience
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f3-resilience`
+**Files touched:** `web/app/error.tsx` (new), `web/app/not-found.tsx` (new), per-segment `error.tsx`, `web/lib/sse.ts`, offline banner
+**Docs triggered:** `CHANGELOG`
+**Commit template:** `feat(web): P5.F3 error boundary + 404 + SSE guards + offline`
+
+**Work:** Root + per-segment error boundaries (500 → inline app chrome, BUG-F15); `not-found.tsx`; try/catch around SSE `onSignal` so a callback crash can't kill the feed (BUG-F4); offline detection + banner; graceful API/SSE-down degrade.
+
+**Acceptance criteria:**
+1. A thrown server error renders inside app chrome with a retry, not a blank 500.
+2. An SSE callback exception is caught + logged; the stream keeps running.
+3. 404 + offline states render cleanly.
+
+#### P5.F4 — Forms + validation
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f4-forms`
+**Files touched:** `web/components/FilterBuilder.tsx`, settings forms, `web/lib/schemas.ts` (zod, shared with BFF), confirm dialog
+**Docs triggered:** `CHANGELOG`
+**Commit template:** `feat(web): P5.F4 react-hook-form + zod + destructive confirms`
+
+**Work:** react-hook-form + zod (schema shared with BFF), controlled inputs (fix `defaultValue` hydration, BUG-F5), inline accessible errors, dirty/submitting/success states, confirm dialogs for destructive actions (delete filter, tier change).
+
+**Acceptance criteria:**
+1. Forms use controlled inputs + zod validation with inline a11y errors; no hydration mismatch.
+2. Destructive actions require confirmation.
+3. Submit shows submitting/success/error states.
+
+#### P5.F5 — Accessibility (WCAG 2.1 AA) + responsive
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f5-a11y-responsive`
+**Files touched:** `web/app/dashboard/layout.tsx`, shell components, tables, `web/app/globals.css`
+**Docs triggered:** `CHANGELOG`
+**Commit template:** `feat(web): P5.F5 WCAG AA + mobile nav drawer + responsive tables`
+
+**Work:** Focus management on route change (BUG-F8), skip links, keyboard nav, focus-trap, contrast, `prefers-reduced-motion`, ARIA; mobile nav drawer + responsive tables→cards + touch targets (BUG-F7).
+
+**Acceptance criteria:**
+1. axe-core: zero criticals across pages; keyboard-only nav works; focus resets on route change.
+2. Mobile (≤768px): nav drawer + tables render as cards; no overflow.
+3. Reduced-motion respected.
+
+#### P5.F6 — Performance + India formatting
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f6-perf-i18n`
+**Files touched:** `web/lib/format.ts` (IST/₹/lakh-crore/`NaN`→`—`), virtualized list, lazy routes, `frontend.yml` (budget)
+**Docs triggered:** `CHANGELOG`
+**Commit template:** `feat(web): P5.F6 web-vitals budget + virtualized lists + IST/₹ formatting`
+
+**Work:** Code-split/lazy routes, virtualized feed/history, memoization, Lighthouse/web-vitals + bundle budget in CI; IST timestamps with label (BUG-F11), ₹ + lakh/crore grouping, `NaN`/`Infinity`→`—` (BUG-F12).
+
+**Acceptance criteria:**
+1. All timestamps show IST; numbers use ₹/lakh-crore; no raw `NaN`/`Infinity`.
+2. Long lists virtualized; web-vitals/bundle budget enforced in CI.
+
+#### P5.F7 — Frontend testing in CI
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f7-fe-testing`
+**Files touched:** `web/__tests__/*`, `web/e2e/*` (Playwright), `.gitea/workflows/frontend.yml`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `test(web): P5.F7 component + Playwright E2E + axe a11y in CI`
+
+**Work:** Testing-Library component tests; Playwright E2E (login→founder bootstrap→feed→filter CRUD→admin tier change→settings); axe-core a11y assertions; optional visual regression; wire into `frontend.yml`.
+
+**Acceptance criteria:**
+1. Critical-flow Playwright E2E green against a real backend; axe zero criticals.
+2. Component coverage for primitives + pages; CI gates on them.
+
+#### P5.F8 — Frontend observability + security headers
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-f8-observability-sec`
+**Files touched:** `web/app/api/*` (CSRF/Origin), `web/middleware.ts` / `next.config` (CSP/headers), `web/lib/api.ts` (SameSite), web-vitals reporter, error tracking
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `BOUNDARIES`
+**Commit template:** `feat(web): P5.F8 CSP + CSRF on BFF + SameSite + client error/web-vitals`
+
+**Work:** CSRF/Origin check on BFF mutation routes (BUG-F2); CSP + security headers (X-Frame-Options, Referrer-Policy, HSTS); explicit `SameSite=Strict` session cookie (BUG-F17); self-hosted client error tracking + web-vitals; dependency audit in CI. No client secrets (B-SEC-1).
+
+**Acceptance criteria:**
+1. BFF mutations reject cross-origin/forged requests (CSRF/Origin test).
+2. CSP + security headers present; session cookie `SameSite=Strict`; no client secret in the bundle.
+3. Client errors + web-vitals reported; dependency audit runs in CI.
+
+---
+
+## P5 — Scale: local founder run path (forged 2026-06-18)
+
+> Forged via `/flow-forge "local founder run path"` to resolve **PRB-009 (S1)** + **PRB-010 (S2)** — the web dashboard had no runnable local path and the founder (Tier 0) could not log in. Governed by existing **ADR-0025** (frontend stack / Authentik BFF SSO) + **ADR-0024** (build-complete, not launched) — **no new ADR** (these are DX/runnability, not an architectural change). Boundary-cleared (boundary-guardian): ALLOW on all items; cautions wired below. **One commit per step.**
+
+#### P5.1 — Containerize + launch the FastAPI API
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-1-api-container`
+**Files touched:**
+- `docker/Dockerfile.api` (new — uvicorn entry over `services.api.app:build_app --factory`)
+- `docker/requirements-api.txt` (new — fastapi, uvicorn, psycopg2-binary, redis, clickhouse-connect, httpx)
+- `docker-compose.yml` (new `api` service)
+- `op` (new `api` dispatch: up | logs | shell)
+- `tests/api/test_local_run_path.py` (startup smoke)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `FLOW`, `PLAYBOOK`
+**Commit template:** `feat(api): P5.1 containerize FastAPI api service + op api`
+
+**Work:**
+Add `docker/Dockerfile.api` running `uvicorn services.api.app:build_app --factory --host 0.0.0.0 --port 8000`. Add an `api` service to `docker-compose.yml` that `depends_on` postgres/valkey/clickhouse/authentik (condition: service_healthy where available), publishes `8000:8000`, and reads its env from `.env` (the keys added 2026-06-18: `SESSION_SECRET`, `DASHBOARD_ORIGIN`, `OP_API_BASE`, `AUTHENTIK_*`, `COOKIE_SECURE`, `FOUNDER_USER_IDS`). Add an `op api` command (up/logs/shell) mirroring the `op jugaad` pattern. No app-logic change — pure infrastructure over already-tested `build_app()`.
+
+**Acceptance criteria:**
+1. `op api` (≈ `docker compose up -d api`) starts the server; `curl localhost:8000/healthz` → `{"status":"ok"}`.
+2. The `api` service `depends_on` postgres/valkey/clickhouse/authentik and reads the dashboard/auth env keys; `docker compose config` validates and the image builds.
+3. Port 8000 is published by the container; the host-side port-8000 collision is documented in `docs/TUTORIAL.md` troubleshooting.
+
+#### P5.2 — API runnability hardening: fail-clear env + mount signup/billing
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-2-api-assembly`
+**Files touched:**
+- `services/api/app.py` (clear startup errors; mount signup + billing routers)
+- `tests/api/test_local_run_path.py` (env-validation + routers-mounted cases)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(api): P5.2 fail-clear env validation + mount signup/billing routers`
+
+**Work:**
+Wrap `build_app()` env reads so a missing `SESSION_SECRET` or empty/`*` `DASHBOARD_ORIGIN` raises a **clear** `RuntimeError` naming the variable + the fix (not a raw `KeyError`/`ValueError`). Mount `create_signup_router` and `create_billing_router` with their wired backends (`TrialOnboarding`, `RazorpayBillingService`) — **additive only**; every existing per-route tier gate is preserved (B-CMP-3, ADR-0027 precedent from FE3.1's filters mount).
+
+**Acceptance criteria:**
+1. Missing `SESSION_SECRET` → `RuntimeError` naming the var + remediation, not a bare `KeyError` (app.py:104).
+2. Empty/`*` `DASHBOARD_ORIGIN` → a clear config error (B-SEC-1, app.py:143).
+3. `/api/v1/signup/trial` and `/billing/*` are reachable (mounted); per-route tier gating unchanged — a trial caller is still gated server-side (B-CMP-3), verified by test.
+
+#### P5.3 — Authentik OIDC blueprint + founder (Tier 0) bootstrap
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-3-authentik-founder`
+**Files touched:**
+- `blueprints/authentik/optionpulse-oidc.yaml` (new — OAuth2/OIDC provider + application)
+- `docker-compose.yml` (mount the blueprint into authentik + authentik-worker)
+- `services/api/auth/tier_guard.py` (no logic change expected; covered by test)
+- `tests/api/test_local_run_path.py` (founder-bootstrap cases)
+- `docs/TUTORIAL.md` (founder-bootstrap section)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(auth): P5.3 Authentik OIDC blueprint + founder bootstrap`
+
+**Work:**
+Add an Authentik blueprint that provisions the OptionPulse OAuth2/OIDC provider + application (`client_id=optionpulse`, redirect URI from `AUTHENTIK_REDIRECT_URI`) so `/auth/login` issues a redirect — killing `auth_unavailable` without manual admin-UI clicks. **The `client_secret` MUST be an `!env`/secret-manager reference, never a literal in the file (B-SEC-1).** Document the founder bootstrap: `FOUNDER_USER_IDS` is the **authoritative** gate (`TierGuard` checks env before the DB, tier_guard.py:66) — after first SSO login, read your Authentik `sub` from `/auth/me`, set `FOUNDER_USER_IDS=<sub>`, restart `api`, re-login → `founder`. An optional DB seed row (`users.tier='founder'`) is belt-and-suspenders only, documented as a one-shot `psql` snippet — **not** a numbered migration (if later promoted to one, run `migration-reviewer` + add a rollback, B-OPS-1). The Authentik claim must NOT short-circuit server-side tier re-derivation (B-CMP-3).
+
+**Acceptance criteria:**
+1. After `op up` + `op api`, `/auth/login` returns a 307 redirect to Authentik (no `auth_unavailable`); the blueprint applies automatically.
+2. `blueprints/authentik/optionpulse-oidc.yaml` contains **no literal** `client_secret` — resolved via `!env` / secret manager (B-SEC-1); guard-edit hook does not flag it.
+3. Setting `FOUNDER_USER_IDS=<authentik sub>` resolves that user to `founder` via `TierGuard`; tier is still re-derived server-side and fails closed (B-CMP-3).
+4. `test_local_run_path` asserts env-listed id → `founder` and an unknown id → `trial_expired` (fail-closed).
+
+#### P5.4 — Landing-page login link + client tutorial
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-4-login-link-tutorial`
+**Files touched:**
+- `web/app/page.tsx` (visible "Log in" / "Open dashboard" link → `/login`)
+- `web/__tests__/landing_login_copy.test.ts` (descriptive-only copy assertion)
+- `docs/TUTORIAL.md` (finalize — drafted in this forge)
+- `ONBOARDING.md` (pointer to the tutorial)
+**Docs triggered:** `CHANGELOG`, `MEMORY`
+**Commit template:** `feat(web): P5.4 landing login link + docs/TUTORIAL.md client tutorial`
+
+**Work:**
+Add a visible navigation link ("Log in" / "Open dashboard") to `web/app/page.tsx` pointing at `/login`, so there is a clickable way into the app. Anchor text + surrounding copy must be **navigational only** and pass `web/lib/advice_copy_check.ts` + the vitest copy battery (B-AI-1 — no "bullish/bearish/buy/target/should"). Finalize `docs/TUTORIAL.md` (drafted in this forge) and add an `ONBOARDING.md` pointer to it.
+
+**Acceptance criteria:**
+1. The landing page renders a visible login/dashboard link to `/login`.
+2. The anchor + surrounding copy pass `advice_copy_check.ts` + the vitest copy battery (B-AI-1); frontend CI green.
+3. `docs/TUTORIAL.md` covers: what OptionPulse is, prerequisites, `op up`, founder login (incl. the founder bootstrap), a dashboard tour, the `op term` CLI, and troubleshooting (`auth_unavailable`, port-8000 collision).
+4. `make doctor` returns INV-1..INV-12 green after docs sync.
+
+---
+
+## P5 — Scale: Founder Cockpit UI (forged 2026-06-18, ADR-0029)
+
+> The complete web cockpit the founder uses daily (CLI is fallback), polished enough to open to the public later. **Swiss / International light theme, single red accent** (`#E4002B`) — the saved FE1 UI direction. Governed by **ADR-0029** (extends ADR-0025 frontend stack; ADR-0027 mutation pattern for admin writes). **Depends on P5.1–P5.4** (the dashboard must run + log in first). Boundary-cleared: SSR fail-closed tier gating (B-CMP-3), BFF no-client-secrets (B-SEC-1), INSERT-only audit on admin writes (B-CMP-2), descriptive-only copy (B-AI-1). OSS-first viz (Recharts, MIT). **One commit per step.**
+
+#### P5.5 — App shell + sidebar nav + overview home
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-5-app-shell`
+**Files touched:**
+- `web/app/dashboard/layout.tsx` (replace 3-link bar with full shell)
+- `web/app/dashboard/page.tsx` (new — overview home)
+- `web/components/shell/{Sidebar,TopBar,SymbolSwitcher,UserMenu,CommandPalette}.tsx` (new)
+- `web/app/globals.css` (extend design tokens), `web/__tests__/shell_copy.test.ts`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): P5.5 app shell + sidebar + overview home`
+
+**Work:**
+Replace the thin top-nav with a real Swiss app shell: a left sidebar (market views + a Tier-0 "Founder" group: Brokers, System, Admin), a top bar (symbol switcher, command palette, user menu, tier badge), and a responsive drawer. Add a `/dashboard` **overview home** unifying a market snapshot, the live-feed widget, and key indicator tiles. Chrome only — every route stays independently SSR tier-gated (the shell grants no access, B-CMP-3); all copy descriptive-only (B-AI-1).
+
+**Acceptance criteria:**
+1. `/dashboard` renders an overview home (snapshot + live feed + indicator tiles); sidebar links every view + a founder-only group (hidden for non-founder, server-resolved).
+2. Shell is responsive (sidebar collapses to a drawer ≤ 768px); a11y intact (landmarks, focus, ARIA).
+3. Shell grants no access — each route re-derives tier server-side; copy passes `advice_copy_check` + vitest; frontend CI green.
+
+#### P5.6 — Charts + data-viz (Recharts)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-6-charts`
+**Files touched:**
+- `web/package.json` (add `recharts`)
+- `web/components/charts/{TrendChart,OIHeatmapChart,OptionChainViz}.tsx` (new)
+- `web/app/dashboard/indicators/page.tsx` + `heatmap` + `option-chain` (upgrade to charts)
+- `services/api/routers/dashboard.py` + `services/api/readers.py` (tier-gated time-series read endpoints)
+- `tests/api/test_dashboard_history.py`, `web/__tests__/charts_copy.test.ts`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): P5.6 Recharts time-series + heatmap/option-chain viz`
+
+**Work:**
+Add Recharts (MIT). Build time-series charts (VIX/PCR/GEX trend, max-pain evolution) and turn the OI-heatmap + option-chain into real visualizations. Add **read-only** tier-gated history endpoints over existing ClickHouse derived state (no new data source — B-DATA-1; ADR-0023 allowlist still gates what reaches paid). Trial/anon keep locked teasers (B-CMP-3).
+
+**Acceptance criteria:**
+1. Indicators page shows time-series charts (not just scalars); heatmap + option-chain render as visualizations.
+2. History endpoints are tier-gated server-side; trial/anon get the locked view (no paid numerics in DOM/hydration, B-CMP-3).
+3. No new data source; chart labels/copy pass `advice_copy_check`; frontend + api CI green.
+
+#### P5.7 — Founder ops panel (Tier-0 only)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-7-founder-ops`
+**Files touched:**
+- `web/app/dashboard/brokers/page.tsx`, `web/app/dashboard/system/page.tsx` (new, founder-gated)
+- `web/components/ops/{BrokerStatus,SystemHealth}.tsx` (new)
+- `services/api/routers/founder_ops.py` (new — `require_tier('founder')`), mounted in `build_app()`
+- `tests/api/test_founder_ops.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `MEMORY`
+**Commit template:** `feat(web): P5.7 founder ops panel — broker + system health`
+
+**Work:**
+Tier-0-only surfaces: 7-broker/jugaad token status (live/expiring — reuse the jugaad status surface, **redacted**, B-SEC-1) and ingestion/system health (data freshness, queue depth, last-signal age, ClickHouse/Valkey up). New `require_tier('founder')` **read-only** endpoints (no broker mint/trading from the UI — PRB-008 mint stays env-gated). Non-founder never sees these routes (server-resolved, fail-closed B-CMP-3).
+
+**Acceptance criteria:**
+1. Founder sees broker token status (7 brokers) + system/ingestion health; values are read-only.
+2. Endpoints are `require_tier('founder')`; a paid/trial/anon caller is denied server-side (fail-closed).
+3. No secret/token text reaches the UI or its JSON (redaction, B-SEC-1); tests cover founder-allow + non-founder-deny.
+
+#### P5.8 — Subscriber / admin surfaces (founder-only)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-8-admin`
+**Files touched:**
+- `web/app/dashboard/admin/{users,billing,audit}/page.tsx` (new, founder-gated)
+- `web/components/admin/{UserTable,TierControl,AuditLogView}.tsx` (new) + BFF route handlers `web/app/api/admin/*`
+- `services/api/routers/admin.py` (new — `require_tier('founder')`), mounted in `build_app()`
+- `tests/api/test_admin_router.py`, `web/__tests__/admin_copy.test.ts`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `BOUNDARIES`
+**Commit template:** `feat(web): P5.8 subscriber/admin surfaces (founder-only)`
+
+**Work:**
+Founder-only: subscriber list + tier view, manual tier upgrade/downgrade, subscription/billing overview, audit-log viewer. Writes follow the ADR-0027 BFF pattern (re-derive tier server-side, never trust a client tier). **Every tier change writes through `ComplianceStore.audit()` INSERT-only** (B-CMP-2 — never UPDATE/DELETE `audit_log`); actor = verified session; founder-gated server-side (B-CMP-3).
+
+**Acceptance criteria:**
+1. Founder can list users, view tiers/subscriptions, and change a user's tier; non-founder is denied server-side.
+2. Each tier change appends exactly one INSERT to `audit_log` via `ComplianceStore.audit()` (B-CMP-2); no UPDATE/DELETE.
+3. No client-supplied tier is trusted on write (B-CMP-3); copy passes `advice_copy_check`; api + frontend CI green.
+
+#### P5.9 — Settings + account
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-9-settings`
+**Files touched:**
+- `web/app/dashboard/settings/{profile,api-keys,alerts,export}/page.tsx` (new)
+- `web/components/settings/*` (new) + BFF routes
+- `services/api/routers/api_keys.py` (mount in `build_app()`), prefs endpoint(s)
+- (optional) `db/postgres/migrations/004_user_prefs.sql` + `*_down.sql` — only if a writable-prefs store is needed; run `migration-reviewer` first (B-OPS-1)
+- `tests/api/test_settings.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(web): P5.9 settings + account (profile, API keys, prefs, export)`
+
+**Work:**
+Profile, API keys (reuse the P3.6 `api_keys` router — mount it), **writable** alert/delivery preferences, and data export (CSV/JSON). If writable prefs need a table, ship a **reversible** migration (`migration-reviewer` first; `status_attestations`/`audit_log` stay append-only, B-CMP-2). All writes BFF-proxied, owner-scoped from the session (B-SEC-1/B-CMP-3).
+
+**Acceptance criteria:**
+1. Founder/paid can view+rotate API keys, edit delivery prefs (persisted), and export their data; owner-scoped server-side.
+2. Any new migration is reversible with a rollback + passes `migration-reviewer` (B-OPS-1); append-only tables untouched (B-CMP-2).
+3. No client secrets (B-SEC-1); copy passes `advice_copy_check`; CI green.
+
+#### P5.10 — Cockpit validation + docs sync + exit
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-10-cockpit-validation`
+**Files touched:**
+- `web/__tests__/*`, `tests/e2e/test_cockpit_e2e.py`
+- `docs/CHANGELOG.md` · `docs/ARCHITECTURE.md` · `docs/TUTORIAL.md` (cockpit tour) · `docs/FLOW.md` · `docs/MEMORY.md`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `TUTORIAL`, `FLOW`, `MEMORY`
+**Commit template:** `feat(web): P5.10 cockpit validation + docs sync`
+
+**Work:**
+End-to-end + a11y + responsive validation; the `advice_copy_check` vitest battery over all new cockpit copy (B-AI-1); update `docs/TUTORIAL.md` with the cockpit tour. Sync the docs the CONTROLLER matrix names; verify INV-1..INV-12 green.
+
+**Acceptance criteria:**
+1. e2e covers founder cockpit happy-path (overview → charts → ops → admin tier-change audited → settings) + non-founder denial.
+2. All new copy passes `advice_copy_check` (B-AI-1); a11y + responsive checks green; frontend + api CI green.
+3. `make doctor` returns INV-1..INV-12 green; `docs/TUTORIAL.md` covers the cockpit.
+
+---
+
+---
+
+## P5 — Capstone: End-user Usage Manual (forged 2026-06-18, ADR-0033)
+
+> Like Photoshop ships tutorials after install: the finished product needs a **how-to-use** manual. Runs
+> **last** (documents the finished cockpit). Establishes the any-project Definition-of-Done standard.
+
+#### P5.11 — End-user Usage Manual + reusable `/usage-manual` skill
+
+**Status:** 🔲 Pending (a first draft of `docs/USER_MANUAL.md` + the `/usage-manual` skill landed 2026-06-18; refresh here against the finished cockpit)
+**Branch:** `feat/p5-11-usage-manual`
+**Files touched:** `docs/USER_MANUAL.md`, `.claude/skills/usage-manual/SKILL.md`, `CLAUDE.md` (Definition of Done), `docs/CONTROLLER.md`, `docs/CHANGELOG.md`
+**Docs triggered:** `CHANGELOG`, `CONTROLLER`, `MEMORY`
+**Commit template:** `docs(manual): P5.11 end-user usage manual + /usage-manual skill (DoD, ADR-0033)`
+
+**Work:** Run `/usage-manual` to (re)generate `docs/USER_MANUAL.md` against the finished product — every surface (web UI cockpit pages, `op` CLI, `op term` founder terminal, `op jugaad` shortcuts) with task recipes, per-tier capabilities, and troubleshooting; descriptive-only (B-AI-1), synthetic credentials only (B-SEC-1). Keep the portable `/usage-manual` skill current. Definition-of-Done convention recorded in `CLAUDE.md` + ADR-0033; manual registered in CONTROLLER (INV-9).
+
+**Acceptance criteria:**
+1. `docs/USER_MANUAL.md` documents web UI + `op` CLI + `op term` + `op jugaad` with task recipes; every listed command/page exists; passes `advice_copy_check` (B-AI-1).
+2. `/usage-manual` skill regenerates the manual and drops cleanly into a second repo (any-project reusability).
+3. CLAUDE.md DoD line present; manual registered in CONTROLLER; `make doctor` INV-1..INV-12 green.
 
 ---
 

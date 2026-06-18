@@ -1,0 +1,21 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Runtime deps (pinned). Broker SDKs are optional — refreshers are SDK-absent safe.
+COPY docker/requirements-jugaad.txt /tmp/requirements-jugaad.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-jugaad.txt
+
+# Source: the jugaad package + the market_data package it reuses (adapters'
+# login methods, reload helpers) + the founder alert engine + config.
+COPY services/ services/
+COPY config/ config/
+
+ENV PYTHONPATH=/app
+# Static creds read-only at /run/secrets; refreshable tokens at the writable
+# /run/tokens volume (atomic os.replace stays on one filesystem).
+ENV OP_STATIC_SECRETS_DIR=/run/secrets
+ENV OP_TOKENS_DIR=/run/tokens
+
+# Run the always-on refresher (06:15 refresh + 06:30 digest IST).
+CMD ["python", "-m", "services.jugaad", "daemon"]

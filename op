@@ -69,6 +69,7 @@ help() {
 
   ${YELLOW}${BOLD}RUN${RESET}  ${GREY}founder tooling${RESET}
     ${CYAN}term${RESET} ${GREY}[sym]${RESET}    Launch the founder CLI terminal (default NIFTY)
+    ${CYAN}jugaad${RESET} ${GREY}[cmd]${RESET}  Broker token manager (status|refresh|bootstrap|daemon)
 
   ${YELLOW}${BOLD}DOCS / FLOW${RESET}  ${GREY}the Four Brains live in docs/${RESET}
     ${CYAN}doctor${RESET}        Run doc-sync invariants (INV-1..INV-12)
@@ -100,7 +101,8 @@ test_area() {
     auth)      run $PY -m pytest tests/ -k auth     -q --ignore=tests/ingestion ;;
     reports)   run $PY -m pytest tests/ -k 'reports or fe2' -q --ignore=tests/ingestion ;;
     db)        run $PY -m pytest tests/db/ -v ;;
-    *)         die "unknown test area '$1' (ingestion|delivery|billing|auth|reports|db)" ;;
+    jugaad)    run $PY -m pytest tests/jugaad/ -v -q ;;
+    *)         die "unknown test area '$1' (ingestion|delivery|billing|auth|reports|db|jugaad)" ;;
   esac
 }
 
@@ -150,6 +152,7 @@ zip_send() {
       -x '*/__pycache__/*' \
       -x '*/.pytest_cache/*' \
       -x '*/.ruff_cache/*' \
+      -x '*/secrets/*' -x '*/tokens/*' \
       -x '*/.env' -x '*/.env.bak' )
   ok "wrote ../OptionPulse.zip"
 }
@@ -197,6 +200,7 @@ case "$cmd" in
   web:install) ( cd web && run npm ci ) ;;
 
   term)     run $PY -m services.terminal ${1:+--symbol "$1"} ;;
+  jugaad)   run $PY -m services.jugaad "$@" ;;
 
   doctor)   run $PY .claude/hooks/docs-sync.py ;;
   brief)    run bash .claude/hooks/session-brief.sh ;;
