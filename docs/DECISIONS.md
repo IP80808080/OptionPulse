@@ -29,6 +29,11 @@
 | ADR-0022 | Qwen2.5:14b primary narrative model + deterministic template fallback (builds on ADR-0002) | Accepted |
 | ADR-0023 | PAID-Tier Source Allowlist — clears PRB-002/004/005/006 by restricting paid delivery to Kite + Bhavcopy (builds on ADR-0021) | Accepted |
 | ADR-0024 | Phase exit gates = build-complete, not launched — commercial go-live is a separate non-blocking checklist | Accepted |
+| ADR-0034 | Multi-broker manual-confirm execution hand-off (Tier-0 founder-only; crosses B-SCOPE-1, never B-CMP-1) | Accepted |
+| ADR-0035 | Multi-provider AI narrative backend — switchable registry, no single-vendor lock-in (builds on ADR-0002/0022) | Accepted |
+| ADR-0036 | Backend observability stack — structlog + Prometheus + OpenTelemetry, OSS self-hosted | Accepted |
+| ADR-0037 | Internal-only self-tuning confidence calibration — win-rate calibrates thresholds, never surfaces | Accepted |
+| ADR-0038 | P5.G "god-tier" scaffolds upgraded to production grade, executed money-core-first (refines the P5 sub-ordering) | Accepted |
 
 ---
 
@@ -844,5 +849,135 @@ invariant-checked.
 **References:** ADR-0029 (cockpit — what the manual documents); ADR-0030/0032 (the hardened/excellent
 product being documented); B-AI-1, B-SEC-1; `docs/USER_MANUAL.md`; `.claude/skills/usage-manual/`;
 `docs/TUTORIAL.md` (setup), `docs/RUNBOOK.md` (ops); `docs/PLAYBOOK.md` P5.11; `CLAUDE.md` Conventions.
+
+**Status:** Accepted
+
+---
+
+## ADR-0034 — Multi-broker manual-confirm execution hand-off (Tier-0 founder-only; crosses B-SCOPE-1, never B-CMP-1)
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** OptionPulse fires 25 signal types but ends at the alert — the founder then re-types the order by hand into a broker app, a slow, error-prone step on a fast F&O move. He wants the system to *help him act* on his own signals without OptionPulse ever becoming a broker or an adviser. Two hard limits frame this: **B-SCOPE-1** ("no trade execution" — OptionPulse is a data/research product) and **B-CMP-1 / the SEBI line** (deciding or placing an order for someone is brokerage / investment-advisory activity, which we are not registered for). Auto-routing an order, or offering *any* execution path to a subscriber, would cross both. A hand-off that only **pre-fills** a ticket the founder himself confirms inside his own broker app — for his own account, on his own signals — assists action without OptionPulse ever deciding or placing the order.
+
+**Decision:** Build a **Tier-0 founder-only, manual-confirm execution hand-off**, defaulting to paper-trade:
+1. **No auto-execution, ever.** OptionPulse never submits an order programmatically. It produces an `OrderIntent` and pre-fills the order ticket of a live broker session; the **founder confirms the order inside the broker app**. The decision and the placement are always a human action in the broker's own surface.
+2. **Paper-trade is the default mode.** The default path is a simulator that records hypothetical fills + running P&L (no real order); the live manual-confirm hand-off is an explicit, founder-gated opt-in.
+3. **Multi-broker with failover, never Kite-only.** The hand-off targets whichever of the 7 broker sessions (Kite/Upstox/Dhan/Fyers/Angel/Shoonya/Alice Blue) is live, with failover — it is never hardcoded to a single broker.
+4. **Tier-0 founder-only; no subscriber path exists.** There is **no execution code path for any paying or trial subscriber** — offering one would be brokerage/adviser activity (B-CMP-1, SEBI). The capability is gated to `FOUNDER_USER_IDS` and refuses non-founder callers, fail-closed.
+5. **Descriptive-only carry (B-AI-1).** The `OrderIntent` and hand-off carry no predictive/directive copy — they restate a fired signal's facts, never "buy / target / should".
+
+**Consequences:**
+✅ The founder acts on his own signals in one confirm, across whichever broker is up, without re-typing.
+✅ Crosses **B-SCOPE-1** ("no trade execution") **deliberately and narrowly** — recorded here as the exception — while **never crossing B-CMP-1**: OptionPulse never decides or places the order, so it remains a data/research product, not a broker or adviser, under SEBI (IA/RA) Regulations.
+⚠️ The manual-confirm + paper-default + founder-only + no-subscriber-path invariants are **load-bearing compliance constraints** — any future "one-click" or subscriber execution would re-open B-CMP-1 and requires a new ADR + counsel.
+⚠️ Live hand-off depends on a healthy jugaad session (ADR-0028); when no session is live it must fail loud, never silently drop to a single broker.
+
+**Alternatives:** (a) Auto-route orders from signals — **rejected**: crosses B-CMP-1 (OptionPulse would decide/place), brokerage/adviser activity. (b) Offer execution to subscribers — **rejected**: registered-broker/adviser activity under SEBI; no subscriber path will exist. (c) Kite-only hand-off — **rejected**: single-broker fragility; the jugaad thesis is multi-broker failover. (d) Stay alert-only — **rejected** by the founder: the re-typing step is the pain.
+
+**References:** B-SCOPE-1 (no trade execution — crossed narrowly, founder-only), B-CMP-1 (SEBI adviser/broker line — never crossed), B-AI-1, B-CMP-3, B-SEC-1; ADR-0015 (three-tier system — Tier-0 founder), ADR-0028 (jugaad broker sessions the hand-off targets); `services/execution/*`; `docs/PLAYBOOK.md` P5.G1–P5.G2.
+
+**Status:** Accepted
+
+---
+
+## ADR-0035 — Multi-provider AI narrative backend — switchable registry, no single-vendor lock-in
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** The AI narrative path currently runs a single local model (Qwen2.5 via Ollama, ADR-0022) behind the descriptive-only filter (ADR-0002, B-AI-1). The founder wants to switch between a **local** model (offline, free, private) and an **online** provider (latest hosted Claude models, higher quality) without a code change, and — explicitly — distrusts being locked to any single vendor: whatever backend is wired today, the design must accept new providers tomorrow. The non-negotiable is that the existential **B-AI-1** guarantee (descriptive-only, SEBI IA/RA line) cannot weaken regardless of which backend produced the text, and provider API keys must never leak (B-SEC-1).
+
+**Decision:** Introduce a **narrative-backend registry** selected by a single environment variable, with the filter applied uniformly to every backend's output:
+1. **`NARRATIVE_BACKEND=stub | ollama | anthropic`**, switchable by **one env var, no code change**: `ollama` = local 2B/3B via Ollama (offline/private), `anthropic` = online via the latest Claude models, `stub` = the deterministic-template fallback (B-AI-2). Local↔online is a config flip.
+2. **No single-vendor lock-in.** The registry is the contract; no provider is hardcoded as the sole option. Adding a new provider is implementing the backend interface and registering it — the founder's "distrust single vendors" requirement is structural, not a comment.
+3. **B-AI-1 `FILTER.check()` is mandatory on EVERY backend output.** The descriptive-only filter runs on the exact final string from *any* backend (per ADR-0030: normalized, post-truncation, single-source banned list). A backend that fails the filter, errors, or times out **falls back to the `stub` deterministic template** — the safe path is always reachable.
+4. **Secret-manager keys only (B-SEC-1).** Online-provider API keys come from the secret manager; they never appear client-side, in logs, or in telemetry.
+
+**Consequences:**
+✅ The founder flips local↔online (or to a future provider) with one env var; quality vs. cost/privacy is an operational dial, not a rebuild.
+✅ The existential B-AI-1 guarantee is enforced **after** generation on every backend identically, so no provider can route around the SEBI descriptive-only line; stub fallback keeps narratives flowing under failure.
+✅ No single-vendor lock-in — registry accepts new providers; OSS-first local path stays the zero-cost default.
+⚠️ Each backend must be filter-tested in CI (a new provider is not "wired" until its output passes B-AI-1 + falls back correctly); online use adds a network/latency/cost surface gated behind the env var.
+⚠️ Online-provider keys are a new secret to manage (B-SEC-1) and must never reach the browser.
+
+**Alternatives:** (a) Stay Qwen-only (ADR-0022) — **rejected**: no online-quality option, single-vendor on the local side. (b) Hardcode one hosted vendor — **rejected**: founder distrusts single-vendor lock-in; no offline/private path. (c) Per-call provider in the request — **rejected**: an env-selected registry is simpler and keeps the filter contract uniform.
+
+**References:** ADR-0002 (descriptive-only narratives — B-AI-1, unchanged), ADR-0022 (Qwen2.5 + deterministic-template fallback — now one registry entry), ADR-0030 (filter on the exact normalized final string + single-source banned list); B-AI-1, B-AI-2, B-SEC-1; `feedback_oss_first`; `services/enrichment/narrative_backends/*`; `docs/PLAYBOOK.md` P5.G3.
+
+**Status:** Accepted
+
+---
+
+## ADR-0036 — Backend observability stack — structlog + Prometheus + OpenTelemetry, OSS self-hosted
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** The backend spans ingestion → classifier → enrichment → delivery across multiple services, but failures today surface only as missing alerts or stale feeds — there is no structured log stream, no latency/throughput metrics, and no way to trace a single signal across service boundaries (the silent-stale-token and silent-zero classes in PRB-008/PRB-011 were hard to see for exactly this reason). The founder wants production-grade visibility while honoring the standing constraints: **OSS-first / self-hosted** (`feedback_oss_first`, ADR-0004 — no metered/paid vendor) and **no secrets in telemetry** (B-SEC-1).
+
+**Decision:** Add an OSS, self-hosted observability stack:
+1. **Structured JSON logging via `structlog`** through a shared logging helper every service uses, so all logs are machine-parseable and correlate by request/trace id.
+2. **Prometheus `/metrics` endpoint** exposing counters/histograms for the pipeline — ingest → classify → enrich → deliver latency and throughput.
+3. **OpenTelemetry tracing** with a single trace id propagated across the ingestion → classifier → enrichment → delivery span, so one signal's path is followable end-to-end.
+4. **Self-hosted OSS backends** — Grafana / Loki / Tempo shipped as a `docker-compose.observability.yml`; no managed/paid telemetry vendor.
+5. **No secrets in telemetry (B-SEC-1).** The existing process-wide redaction filter applies to every log/metric/trace sink; tokens, API keys, and PII never enter telemetry.
+
+**Consequences:**
+✅ Failures (stale feeds, silent-zero, queue backups) are visible in logs/metrics/traces instead of inferred from missing alerts; per-stage latency is measurable for the < 500ms Tier-0 target.
+✅ Fully OSS / self-hosted — no metered vendor, consistent with the zero-cap dev stack (ADR-0004, `feedback_oss_first`).
+⚠️ Operating Grafana/Loki/Tempo is more infra for the solo founder; it runs as an **optional** compose stack, not a hard runtime dependency of the pipeline.
+⚠️ Instrumentation must route through the redaction filter — a careless log of a token would breach B-SEC-1; CI/review guards this.
+
+**Alternatives:** (a) A hosted APM (Datadog/New Relic/Honeycomb) — **rejected**: metered/paid, against OSS-first. (b) Plain `print`/text logs — **rejected**: not parseable, no correlation, no metrics/traces. (c) Metrics only, no tracing — **rejected**: can't follow one signal across services, the actual debugging need.
+
+**References:** ADR-0004 (self-hosted zero-cap stack), ADR-0030 (CI-must-mean-it / fail-loud — observability makes failures visible); B-SEC-1; `feedback_oss_first`, `feedback_cicd_docker_only`; `services/observability/*`, `deploy/observability/docker-compose.observability.yml`; `docs/PLAYBOOK.md` P5.G4.
+
+**Status:** Accepted
+
+---
+
+## ADR-0037 — Internal-only self-tuning confidence calibration — win-rate calibrates thresholds, never surfaces
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** Signal detection thresholds are hand-tuned constants (e.g. OI_SPIKE fires at 5× the 5-day average) scattered across the classifier; the founder wants them to **self-tune** from backtest performance so noisy detectors tighten and reliable ones stay sensitive. The performance input is a **win-rate** (how often a detector's signal preceded a favorable move in backtest). This is a compliance minefield: a per-signal win-rate or "confidence" number reaching a user reads as a **prediction / accuracy claim**, which crosses **B-AI-1** (descriptive-only) and the **B-CMP-1** SEBI adviser/research-analyst line — we describe what happened, we do not forecast or rate our own forecasts. Separately, ADR-0030/P5.H2 is externalizing the hardcoded multipliers into a shared `thresholds.toml`; calibration must write *there*, not invent a parallel config.
+
+**Decision:** Build an **internal-only, self-tuning calibration layer** with a hard containment boundary:
+1. **Win-rate calibrates detection THRESHOLDS only.** Backtest win-rate adjusts the trigger thresholds of detectors (e.g. OI_SPIKE 5× → 6× when noisy) — it does **not** create or adjust any user-facing "confidence score".
+2. **The win-rate NEVER leaves the calibration layer.** The number is consumed only inside the calibrator and is **never serialized into any alert, narrative, API response, CLI output, or UI** — not as a field, not in copy, not in a debug dump. This is a hard B-AI-1 + B-CMP-1 boundary, asserted by tests.
+3. **Externalize multipliers into the shared `thresholds.toml` (coordinate with P5.H2).** Calibration writes the existing hardcoded confidence/threshold multipliers into the **same** `thresholds.toml` ADR-0030/P5.H2 introduces — one source of truth, no duplicate config.
+4. **Append-only calibration history (B-CMP-2).** Calibration runs persist to an append-only `confidence_calibration_history` table; corrections are forward-only inserts, never UPDATE/DELETE.
+
+**Consequences:**
+✅ Detectors self-tune from real backtest performance; the founder gets quieter false-positive streams without hand-editing constants.
+✅ The existential lines hold: no win-rate / accuracy / "confidence %" number ever reaches a user surface, so OptionPulse stays descriptive-only (B-AI-1) and off the SEBI adviser/research line (B-CMP-1).
+✅ One config source — multipliers live in the shared `thresholds.toml` (P5.H2), not Python constants or a parallel file.
+⚠️ The "never surfaces" invariant is **load-bearing compliance** — a future feature that exposes per-signal win-rate/confidence re-opens B-AI-1/B-CMP-1 and needs a new ADR + counsel; a CI test asserts the number is unreachable from any user-facing serializer.
+⚠️ Calibration must coordinate with P5.H2 so the two don't fork `thresholds.toml`; sequencing puts H2 first.
+
+**Alternatives:** (a) Surface a per-signal confidence/win-rate to users — **rejected**: prediction/accuracy claim, crosses B-AI-1 + the SEBI line. (b) Keep hand-tuned constants — **rejected**: doesn't self-tune; the founder's ask. (c) A separate calibration config file — **rejected**: forks the P5.H2 `thresholds.toml` source of truth.
+
+**References:** B-AI-1 (descriptive-only — win-rate never surfaces), B-CMP-1 (SEBI adviser/RA line), B-CMP-2 (append-only history); ADR-0002 (descriptive-only narratives), ADR-0030 + `docs/PLAYBOOK.md` P5.H2 (shared `thresholds.toml`); `services/signals/calibration/*`; `docs/PLAYBOOK.md` P5.G5.
+
+## ADR-0038 — P5.G god-tier scaffolds upgraded to production grade, executed money-core-first
+**Date:** 2026-06-18
+**Deciders:** Founder
+
+**Context:** The first P5.G pass (`/flow-forge`, ADR-0034/0035/0036/0037) produced the right *structure* but landed every module as a `NotImplementedError` scaffold (execution, AI router, observability, perf, god-mode) and left the existing backtest engine incomplete (5/25 signals, no cost model, no feedback loop). The founder — sole Tier-0 user of a revenue product — rejected the scaffolds as non-production and asked for real, tested code, sequenced so the parts that prove and compound trading edge come first. A deep audit also confirmed correctness bugs that corrupt the edge numbers (BUG-24 universal ~15% confidence damping, BUG-25 hardcoded PCR band, BUG-28 silent NSE data poisoning, BUG-43 ClickHouse full-scan) and that CI never runs five test directories (BUG-41), so the scaffolds' "acceptance criteria" were unenforced.
+
+**Decision:** Replace the P5.G scaffolds with production implementations, executed **money-core-first** in dependency order, each step implemented → tested → committed:
+1. **Prerequisites:** A1 = P5.H5 (CI runs all test dirs + lints all services + asyncio + `build_app()` smoke) so guards enforce; A2 = P5.H2 (versioned `[confidence]` `thresholds.toml` single source + BUG-24/25/23/26/27).
+2. **Edge core (B1–B5):** production backtest (`FnoCostModel` with India F&O STT/GST/lot-size, ~11 replayable signals, parameterized queries, reproducibility, walk-forward) → paper-trade (`OrderIntent` + `PaperBook`) → multi-broker manual-confirm hand-off → founder god-mode → internal self-tuning calibration.
+3. **Platform (C1–C4):** multi-provider AI swap + filter NFKC fix → observability → caching/perf + BUG-28/BUG-43 → frontend F1–F8.
+This **refines** the P5 sub-ordering recorded in ADR-0030 (harden-first); it does not change scope. The hard guardrails are unchanged and reaffirmed: **no "make money"/guaranteed-return copy** (B-CMP-1 + B-AI-1), **no automated order placement** (B-CMP-1 — manual-confirm only), **win-rate never surfaces** (ADR-0037), **god-mode never bypasses `PAID_CLEARED_SOURCES`** and **no ToS-immunity claim** (B-DATA-1), and **no single-vendor lock-in** (execution = all 7 brokers, AI = multi-provider).
+
+**Consequences:**
+✅ Each P5.G capability ships as production code with passing cargo/pytest, not a stub — the founder can trust the edge numbers and run the system.
+✅ Doing the minimum hardening prerequisites (H5 CI, H2 config + BUG-24/25) first means every later acceptance test actually enforces, and the edge-corrupting damping bug is fixed before any backtest is trusted.
+⚠️ The P5.G PLAYBOOK step **bodies** are being rewritten in place from scaffold specs to these production specs; the branch names (`feat/p5-g*`) and ADR-0034/35/36/37 references are retained.
+⚠️ This is a sequencing/quality decision, not a new product capability — no boundary is relaxed; the SEBI and ToS lines hold exactly as before.
+
+**Alternatives:** (a) Keep the scaffolds and "fill them later" — **rejected**: the founder needs working, trustworthy code now, and unenforced acceptance criteria hide regressions. (b) Build platform/frontend first — **rejected**: the founder's priority is proving/compounding edge (money-core). (c) Relax compliance to add real-money auto-execution / "make money" framing — **rejected**: hard B-CMP-1/B-AI-1 violations that would end the product, not grow it.
+
+**References:** ADR-0030 (harden-first P5 ordering — refined here), ADR-0034/0035/0036/0037 (the P5.G capabilities, retained), ADR-0024 (build-complete ≠ launched); B-CMP-1, B-AI-1, B-DATA-1, B-CMP-2; `docs/PLAYBOOK.md` P5.H2/P5.H5/P5.G1–G8; approved plan `~/.claude/plans/this-what-you-was-precious-seahorse.md`.
 
 **Status:** Accepted
