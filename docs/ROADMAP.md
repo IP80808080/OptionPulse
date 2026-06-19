@@ -34,7 +34,7 @@ The Jugaad insight: Indian exchange data is largely free. Five to seven broker a
 | **FE1** | Web Dashboard | ✅ Built (2026-06-16) | FE1.1–FE1.6 all Done (PRs #59–#64, CI green) — API + BFF SSO, SSE feed, Next.js dashboard, tier-locked UI, a11y |
 | **FE2** | PDF Reports | ✅ Built (2026-06-16) | Weekly F&O intelligence PDF (WeasyPrint, ADR-0026) — FE2.1 generator (PR #65) + FE2.2 delivery/Sunday-19:00-IST cron (PR #66) + FE2.3 e2e validation, all Done, CI green. Descriptive-only (B-AI-1), source-cleared (B-DATA-1), send-time paid gating (B-CMP-3), INSERT-only audit (B-CMP-2). PDF binary attachment to Listmonk deferred |
 | **FE3** | Alert Management UI | ✅ Built (FE3.1–FE3.4 Done 2026-06-17, ADR-0027) | Alert-management web interface — filter builder over the PAID.2 backend (FE3.1 backend mount + owner-scoped `PUT`, FE3.2 UI + BFF routes), tier-gated signal-history browse (FE3.3), read-only delivery-preferences + dashboard nav (FE3.4). Frontend CI green, docs synced. Exit gate PASSED (phase-gatekeeper ADVANCE 2026-06-17) |
-| **P5** | Scale | 🔵 In Progress (entered 2026-06-17) | Operational/scale phase — perf hardening under weekly-expiry volume spikes, conversion-funnel ops, SLA/observability. No step catalog yet (`/flow-forge` to scaffold). Break-even (~100 paid subscribers) is the exit gate |
+| **P5** | Scale | 🔵 In Progress (entered 2026-06-17) | Operational/scale phase. Step catalog forged 2026-06-18 and upgraded to production grade (ADR-0038 — money-core-first). Current step: **P5.H1** (compliance-critical hardening). Full execution order in [`PLAYBOOK.md`](./PLAYBOOK.md) §"P5 — Money-Core Production Execution Order". Break-even (~100 paid subscribers) is the exit gate. |
 
 **Hard sequencing rule:** P0 → P1 → P2 → P3 → FOUNDER → PAID → TRIAL → FE1 → FE2 → FE3 → P5. No phase skipping. Backend complete before any frontend.
 
@@ -507,6 +507,31 @@ Thursday market hours: tightened signal thresholds (50K/min OI_VELOCITY, PCR ext
 | **FE2** | PDF Reports | ✅ Built (2026-06-16) — Weekly F&O intelligence PDF (WeasyPrint, ADR-0026); Sunday 19:00 IST cron to send-time-confirmed paid subscribers; covers week's top order-flow detections, expiry max-pain, FII/DII summary. FE2.1–FE2.3 Done; descriptive-only + source-cleared + tier-gated + INSERT-only audit. PDF binary attachment to Listmonk deferred |
 | **FE3** | Alert Management UI | ✅ Built (FE3.1–FE3.4 Done 2026-06-17, ADR-0027) — filter builder over the PAID.2 backend, tier-gated signal-history browse, read-only delivery-preferences + dashboard nav. Final Part 2 frontend phase; exit gate PASSED (phase-gatekeeper ADVANCE 2026-06-17) → Scale (P5) |
 | **P5** | Scale | Break-even (~100 paid subscribers) crossed; stable under weekly expiry volume spikes; TRIAL→PAID conversion > 10%; SLA maintained at scale |
+
+---
+
+## P5 — Scale Phase Production Roadmap
+
+> Step catalog forged 2026-06-18, upgraded to production grade (ADR-0038). Current step: P5.H1. Concrete steps and commit templates in [`PLAYBOOK.md`](./PLAYBOOK.md) §"P5 — Money-Core Production Execution Order".
+
+### Execution Order (money-core-first, per ADR-0038)
+
+| Group | Steps | Capability |
+|---|---|---|
+| **Hardening** | P5.H1 → P5.H5 → P5.H2-rest → P5.H4 | Compliance-critical fixes (BUG-14..22), CI trust (BUG-41), engine correctness (BUG-23/26/27), billing/auth/runtime (BUG-35..40) |
+| **Edge (money-core)** | P5.G1 → P5.G2 → P5.G6 → P5.G5 | Production backtest + FnoCostModel (P5.G1); multi-broker manual-confirm hand-off (P5.G2, ADR-0034); god-mode access (P5.G6); confidence calibration (P5.G5, ADR-0037) |
+| **Platform** | P5.G3 → P5.G4 → P5.G7 | Multi-provider AI narrative backends (P5.G3, ADR-0035); backend observability (P5.G4, ADR-0036); caching/perf hardening (P5.G7) |
+| **Frontend Excellence** | P5.F1–F8 | Design system, TanStack Query, error boundaries, RHF+zod forms, WCAG-AA, IST/₹ formatting, Playwright/axe CI, CSP/CSRF |
+| **Validate + Run-path** | P5.G8, P5.1–3, P5.4 | End-to-end validation; containerise API (`op api`); Authentik OIDC blueprint + founder bootstrap; landing login link + `docs/TUTORIAL.md` |
+| **Cockpit** | P5.5–10 | Founder god-mode cockpit web UI (ADR-0029, Swiss light/red, extends ADR-0025) |
+| **Capstone** | P5.11 | Refresh `docs/USER_MANUAL.md` against finished cockpit (ADR-0033 Definition of Done) |
+
+### Landed as of 2026-06-18 (commit 38d04b8, feat/p5-h2-engine)
+
+- Versioned `[confidence]` section in `services/classifier/config/thresholds.toml` — single source of truth for Rust classifier, Python `ConfidenceEngine`, and backtest.
+- BUG-24 fixed: FII alignment now computed from signal direction + live flow (was silently damping every signal ~15%).
+- BUG-25 fixed: PCR very-extreme band read from config, not hardcoded 0.4/1.6.
+- PRB-013 stays open until BUG-23/26/27 also remediated.
 
 ---
 

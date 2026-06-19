@@ -1,0 +1,66 @@
+# OptionPulse — self-hosted observability stack (G4 scaffold).
+#
+# OSS-first, no paid vendor: Grafana (UI) + Loki (logs) + Tempo (traces) + Prometheus (metrics).
+# This is a SKELETON. Wiring is left as "# TODO". No secrets inline (B-SEC-1) — any credential
+# (e.g. Grafana admin password) comes from the secret manager / env, never committed here.
+#
+# Mapping to the three pillars:
+#   services/observability/logging.py  --(stdout JSON)--> Promtail/agent --> Loki
+#   services/observability/metrics.py  --(/metrics)------ scraped by ----> Prometheus
+#   services/observability/tracing.py  --(OTLP)---------> Tempo
+# Grafana reads all three as datasources for correlated logs<->metrics<->traces.
+#
+# Usage (once wired):
+#   docker compose -f deploy/observability/docker-compose.observability.yml up -d
+
+# TODO: pin image digests and add resource limits before any real deploy.
+
+services:
+  prometheus:
+    image: prom/prometheus:latest # TODO: pin a version + digest
+    # TODO: mount ./prometheus/prometheus.yml with scrape_configs targeting each service's
+    #       /metrics (ingestion, classifier, enrichment, delivery, api). Internal network only.
+    # TODO: volumes: [ prometheus_data:/prometheus ]
+    # TODO: ports: expose only on the internal observability network, not the host (B-SEC-1).
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest # TODO: pin a version + digest
+    # TODO: mount ./loki/loki-config.yml (filesystem storage for self-host; no S3/paid object store)
+    # TODO: volumes: [ loki_data:/loki ]
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:latest # TODO: pin a version + digest
+    # TODO: tail container stdout (the JSON logs from logging.py) and push to loki.
+    # TODO: mount ./promtail/promtail-config.yml + the docker socket / log dirs (read-only).
+    # depends_on: [ loki ]
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:latest # TODO: pin a version + digest
+    # TODO: mount ./tempo/tempo-config.yml; enable OTLP receiver (grpc 4317 / http 4318).
+    #       This is the OTEL_EXPORTER_OTLP_ENDPOINT target for tracing.py.
+    # TODO: volumes: [ tempo_data:/var/tempo ]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest # TODO: pin a version + digest
+    # TODO: provision datasources (Prometheus + Loki + Tempo) via ./grafana/provisioning/.
+    # TODO: admin credentials from secret manager / env_file — NEVER inline here (B-SEC-1):
+    #   environment:
+    #     - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?set in secret manager}
+    # TODO: ports: ["3001:3000"]  # host port TBD; keep off public ingress without auth
+    # depends_on: [ prometheus, loki, tempo ]
+    restart: unless-stopped
+
+# TODO: define the named volumes once storage is wired.
+# volumes:
+#   prometheus_data:
+#   loki_data:
+#   tempo_data:
+
+# TODO: define an internal-only network so scrape/OTLP traffic never crosses the host boundary.
+# networks:
+#   observability:
+#     driver: bridge

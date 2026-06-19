@@ -18,12 +18,48 @@
 | Field | Value |
 |---|---|
 | Phase | **Scale (P5)** (Part 2 — Frontend, final phase; entered 2026-06-17 — FE3 exit gate PASSED, phase-gatekeeper ADVANCE [FE3.1–FE3.4 all Done, frontend CI green 15/15, docs synced, no open S1/S2]. Part 1 Backend P0→TRIAL + FE1 + FE2 + FE3 all build-complete) |
-| Current Step | **P5.H1 — Compliance-critical correctness** (review-board forensic sweep 2026-06-18, ADR-0030; resolves PRB-012 + confirmed-S1 BUG-14/15/16/17 + verify-first BUG-20/21/22). **Harden-first** decision: fix the existential B-AI-1 / B-CMP-3 / B-DATA-1 + confirmed-S1 bugs in already-"done" code **before** building more UI. Run `/flow next` to execute. |
-| Next Step | **Harden:** P5.1→P5.3 (run path) · P5.H2 (engine) · P5.H3 (ingestion) · P5.H4 (billing/auth/runtime) · P5.H5 (CI trust) · P5.H6 (data layer) · P5.4 (login link + tutorial). **Then Frontend Excellence (ADR-0032):** P5.F1 design system → F2 data layer/states → F3 resilience → F4 forms → F5 a11y/responsive → F6 perf/IST → F7 FE testing → F8 observability/security. **Then Founder Cockpit (ADR-0029, Swiss light/red):** P5.5 shell+overview → F6 charts → P5.7 ops → P5.8 admin → P5.9 settings → P5.10 validation. **Capstone last: P5.11** — end-user Usage Manual + reusable `/usage-manual` skill (ADR-0033, Definition of Done). Cockpit (P5.5+) depends on the run path + FE foundations. |
+| Current Step | **P5.H1 — Compliance-critical correctness** (existential **B-AI-1 / B-CMP-3 / B-DATA-1**; PRB-012, BUG-14–22). ⚠️ **Was wrongly skipped:** the money-core upgrade pulled the H2 *config* prerequisite forward, but **H1 is the priority and must land first** — it is not optional. (P5.H2's config-unify + BUG-24/25 landed early as a shared-config prerequisite, commit `38d04b8`, 45 cargo + 31 pytest green; the **rest of H2** — BUG-23/26/27 — follows H1/H5.) Run `/flow next`. Full no-skip plan in **§ P5 — Money-Core Production Execution Order** below. |
+| Next Step | **Money-Core Production Execution Order (ADR-0038) — complete, nothing skipped.** **Harden:** P5.H1 → P5.H5 (CI runs all dirs) → P5.H2-rest (BUG-23/26/27) → P5.H4 (billing/auth/runtime). **Edge core:** P5.G1 (production backtest + paper-trade) → P5.G2 (multi-broker hand-off) → P5.G6 (god-mode) → P5.G5 (calibration). **Platform:** P5.G3 (AI swap + BUG-18) → P5.G4 (observability) → P5.G7 (perf + BUG-28/H3 + BUG-43/H6). **Frontend:** P5.F1→F8. **Validate:** P5.G8. **Run path + cockpit + capstone:** P5.1→P5.3 → P5.4 → P5.5→P5.10 → P5.11. See the full ordered table below. |
+| Last Done | **P5.H2 (partial) — confidence config unification + BUG-24 + BUG-25** ✅ 2026-06-18 (branch `feat/p5-h2-engine`, commit `38d04b8`) — versioned `[confidence]` section in `services/classifier/config/thresholds.toml` is now the single source read by the Rust classifier (`config.rs`), the Python `ConfidenceEngine` (`services/signals/confidence.py` via `calibration/config.py`, with tomllib/tomli/default fallback), and — next — the backtest. **BUG-24:** `signals::apply_confidence_multipliers` computes FII alignment from `direction_for` + live FII net flow (neutral multiplier for ambiguous signals like OI_SPIKE) instead of the never-set `fii_signal_aligned` flag that silently damped every signal ~15%; dead field removed; Python mirror via `signal_direction_for`/`fii_aligned`. **BUG-25:** `context.rs` reads the PCR very-extreme band from config, not the literal `0.4/1.6`. Verified: `cargo test` 45/45 + `cargo clippy -D warnings` clean; `pytest` 31/31 (`test_confidence` + new `test_thresholds_config`) + ruff clean. Remaining H2: BUG-23 max-pain empty-chain guard, BUG-26, BUG-27 `N/A` render. |
 | Last Done | **FE3.4 — Delivery-preferences view + nav + FE3 validation (FE3 build-complete)** ✅ Done 2026-06-17 (branch `feat/fe3-4-prefs-validation`, PR #73, main `8fdcc23`, CI green 15/15) — `web/app/dashboard/preferences/page.tsx` SSR tier-gate (paid/founder → read-only channel state + daily-cap; trial/anon → `LockedPanel` — B-CMP-3), `web/components/DeliveryPreferences.tsx` (pure `DAILY_EMAIL_CAP=20` mirror of backend `MAX_EMAILS_PER_DAY_PER_SUBSCRIBER`, `isPrefsEntitled`, `deliveryStateForTier` → empty for trial/anon, no client write path — read-only, ADR-0027), `web/app/dashboard/layout.tsx` (dashboard nav `NAV_LINKS` filters/history/preferences; each route independently SSR tier-gated), `web/__tests__/preferences_copy.test.ts`. Local + Gitea FE gate green: lint, tsc, next build, vitest 68/68. |
 | Last Done | **FE2.3 — FE2 validation e2e + docs sync (FE2 build-complete)** ✅ Done 2026-06-16 (branch `feat/fe2-3-validation`, CI green) — `tests/e2e/test_fe2_pdf_e2e.py` wires real generator+delivery over fakes: AC1 real `%PDF` bytes (WeasyPrint, per-test importorskip), AC2 advice-filter source-scan of the rendered HTML (empty+populated) = zero banned words (B-AI-1), AC3 trial excluded at send time + all-trial cohort sends nothing (B-CMP-3), AC4 one INSERT-only `weekly_pdf_sent` audit (B-CMP-2). AC2 surfaced + fixed a B-AI-1 issue: an HTML comment `<!-- Top Signals Section -->` survived Jinja render and tripped the *signal* ban → renamed to `Top Order Flow Detections Section`. `.gitea/workflows/ci.yml` `lint-reports` now also runs the e2e file (only job with WeasyPrint+jinja2). |
 | Blocked by | **Nothing — all redistribution-ToS blockers Resolved 2026-06-15 (ADR-0023):** PRB-002/004/005/006 cleared by the `PAID_CLEARED_SOURCES` allowlist (paid = Kite + Bhavcopy only; NSE-hidden/Shoonya/AliceBlue/BSE-hidden are Tier-0 only). PRB-003 CLOSED 2026-06-12. |
 | Plan version | ADR-0020 (2026-06-05 god-tier overhaul) — 7-broker, 28 signals, MCX, BSE APIs |
+
+---
+
+## P5 — Money-Core Production Execution Order (ADR-0038)
+
+> The complete, **no-skip** order in which the remaining P5 steps are built. Each work-item from the
+> production plan maps to exactly one PLAYBOOK step below; `/flow next` walks this list top-to-bottom.
+> Hardening (the existential compliance + CI + prerequisites) lands **before** the edge core, so the
+> H1-skip cannot recur. Every step ships implemented → tested (cargo/pytest/CI) → committed — no stubs.
+
+| # | Item | Step | Title | Status |
+|:--:|---|---|---|:--:|
+| 1 | A0 | **P5.H1** | Compliance-critical correctness — advice-filter exact-string, trial-gate `WHERE user_id`, ClickHouse SQLi, tier no-leak (PRB-012, BUG-14–22) | ⏳ Next |
+| 2 | A1 | **P5.H5** | CI trustworthiness — run the 5 never-run test dirs + lint 7 services + `pytest-asyncio` + `build_app()` smoke (PRB-011, BUG-41) | 🔲 Pending |
+| 3 | A2 | **P5.H2** | Engine correctness — shared `thresholds.toml` + BUG-24 + BUG-25 ✅ landed (`38d04b8`); **BUG-23 max-pain guard · BUG-26 quantization · BUG-27 `N/A` render** remaining | 🟡 Partial |
+| 4 | A3 | **P5.H4** | Billing / auth / runtime hardening — webhook idempotency, rate limits, SSE per-user cap (PRB-015, BUG-35–40) | 🔲 Pending |
+| 5 | B1+B2 | **P5.G1** | Production backtest (`FnoCostModel` STT/GST/lot, ~11 signals, param queries, reproducibility, walk-forward) + `OrderIntent` + `PaperBook` + `paper_trade_book` migration 004 | 🔲 Pending |
+| 6 | B3 | **P5.G2** | Multi-broker manual-confirm hand-off (REST-shaped per-broker, live-session failover) + `order_intent_log` — never auto-submits | 🔲 Pending |
+| 7 | B4 | **P5.G6** | Founder god-mode access (deployed + local, fail-closed, no `PAID_CLEARED_SOURCES` bypass, no ToS-immunity) | 🔲 Pending |
+| 8 | B5 | **P5.G5** | Internal self-tuning calibration — win-rate → thresholds only, **never surfaces** + migration 005 | 🔲 Pending |
+| 9 | C1 | **P5.G3** | Multi-provider AI swap (`stub\|ollama\|anthropic` `claude-opus-4-8`, backoff+breaker, one B-AI-1 chokepoint) + **BUG-18** filter NFKC | 🔲 Pending |
+| 10 | C2 | **P5.G4** | Backend observability — structlog JSON + Prometheus `/metrics` + OTel tracing + OSS compose | 🔲 Pending |
+| 11 | C3 | **P5.G7** | Caching/perf — `bounded_ttl` + stampede guard + `StageProfiler`; folds **BUG-28** sentinel (H3) + **BUG-43** ClickHouse ORDER BY (H6) | 🔲 Pending |
+| 12 | C4 | **P5.F1–F8** | Frontend production program — design system · TanStack Query+states · error boundary · RHF+zod · WCAG-AA+responsive · perf+IST/₹ · Playwright/axe CI · CSP/CSRF (PRB-017, BUG-F1–F18) | 🔲 Pending |
+| 13 | — | **P5.G8** | God-tier batch validation + **docs/USER_MANUAL + FLOW sync** (`/compliance`, no win-rate leak, no auto-exec, INV-1..12) | 🔲 Pending |
+| 14 | — | **P5.1–P5.3** | Local run path — API container + `op api` · fail-clear env + mount signup/billing · Authentik OIDC blueprint + founder bootstrap (PRB-009/010, BUG-01–13) | 🔲 Pending |
+| 15 | — | **P5.4** | Landing-page login link + client tutorial | 🔲 Pending |
+| 16 | — | **P5.5–P5.10** | Founder Cockpit UI — app shell · Recharts · ops panel · admin surfaces · settings · validation (ADR-0029) | 🔲 Pending |
+| 17 | — | **P5.11** | Capstone — end-user `docs/USER_MANUAL.md` + reusable `/usage-manual` skill (ADR-0033 Definition of Done) | 🔲 Pending |
+
+**Notes (so nothing is lost):**
+- **BUG-27** (narrative renders `N/A` not misleading `0.0`) + **BUG-23**/**BUG-26** are the *remaining* P5.H2 items in row 3 — they are **not** dropped, they follow H1/H5.
+- **P5.H3** (ingestion integrity, BUG-28) and **P5.H6** (data layer, BUG-43) are **folded into P5.G7** (row 11), which owns the shared caching/data surface; their PROBLEM_LOG entries (PRB-014/016) close there.
+- **Docs/FLOW sync** is done two ways: (a) *every* step syncs its CONTROLLER-named docs + `make doctor` before push (Git Conventions below); (b) the P5.G-body rewrite to production specs is ✅ **done** (commit `00154a9`); (c) the batch-wide doc/USER_MANUAL/FLOW reconciliation is **P5.G8** (row 13) + **P5.10/P5.11**.
+- The "make money" / auto-execution / single-vendor / win-rate-surfacing guardrails hold across **every** row (ADR-0038, unchanged).
 
 ---
 
@@ -4898,18 +4934,19 @@ Surface delivery preferences **read-only** for paid/founder: email/Telegram chan
 
 #### P5.H2 — Engine correctness (classifier / signals / enrichment)
 
-**Status:** 🔲 Pending
+**Status:** 🟡 In progress — config-unify + BUG-24 + BUG-25 ✅ landed (commit `38d04b8`); BUG-23 + BUG-26 + BUG-27 remaining
 **Branch:** `feat/p5-h2-engine`
-**Files touched:** `services/signals/max_pain/engine.py`, `services/classifier/src/{context,models,signals}.rs`, `config/thresholds.toml`, `services/enrichment/narrative.py`, tests
-**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`
-**Commit template:** `fix(engine): P5.H2 max-pain guard + FII alignment + config thresholds`
+**Files touched:** `services/signals/max_pain/engine.py`, `services/classifier/src/{config,context,models,signals}.rs`, `services/classifier/config/thresholds.toml`, `services/signals/{confidence.py,calibration/config.py}`, `services/enrichment/narrative.py`, `tests/signals/test_thresholds_config.py`
+**Docs triggered:** `CHANGELOG`, `PROBLEM_LOG`, `DECISIONS` (ADR-0038)
+**Commit template:** `fix(engine): P5.H2 <bug> + production config`
 
-**Work:** Guard empty option chain in max-pain (BUG-23); compute `fii_signal_aligned` so confidence isn't always damped 15% (BUG-24); read PCR thresholds from `thresholds.toml` not hardcoded (BUG-25); floor max-pain confidence quantization (BUG-26); render missing context as `N/A` not misleading `0.0` (BUG-27).
+**Work:** Single source of truth for the confidence multipliers — a versioned `[confidence]` section in `thresholds.toml` read by Rust (`config.rs`), Python (`calibration/config.py`), and the backtest (P5.B1). Guard empty option chain in max-pain (BUG-23); compute FII alignment from the signal's directional bias + live flow so confidence isn't always damped ~15% (BUG-24); read PCR thresholds from `thresholds.toml` not hardcoded (BUG-25); floor max-pain confidence quantization (BUG-26); render missing context as `N/A` not misleading `0.0` (BUG-27).
 
 **Acceptance criteria:**
-1. Empty/garbage chain returns safely (no `ValueError`); test covers it.
-2. FII-aligned signals get the ×1.15 amplification; PCR thresholds change when config changes (test).
-3. Missing VIX/PCR renders `N/A`, never `0.0`.
+1. ✅ Confidence multipliers + tier floors load from `thresholds.toml`, not Python/Rust constants; editing the toml changes scoring with no recompile (cargo + `test_thresholds_config`).
+2. ✅ BUG-24 — directionally-aligned signals get the aligned multiplier, ambiguous ones get the neutral multiplier (no universal damp); BUG-25 — PCR very-extreme band read from config (cargo 45/45, pytest 31/31).
+3. 🔲 BUG-23 — empty/garbage chain returns safely (no `ValueError`); test covers it.
+4. 🔲 BUG-27 — missing VIX/PCR renders `N/A`, never `0.0`; BUG-26 — max-pain quantization floored.
 
 #### P5.H3 — Ingestion reliability + data integrity
 
@@ -5334,6 +5371,219 @@ End-to-end + a11y + responsive validation; the `advice_copy_check` vitest batter
 1. `docs/USER_MANUAL.md` documents web UI + `op` CLI + `op term` + `op jugaad` with task recipes; every listed command/page exists; passes `advice_copy_check` (B-AI-1).
 2. `/usage-manual` skill regenerates the manual and drops cleanly into a second repo (any-project reusability).
 3. CLAUDE.md DoD line present; manual registered in CONTROLLER; `make doctor` INV-1..INV-12 green.
+
+---
+
+## P5 — God-Tier batch: execution hand-off · AI provider swap · observability · calibration · god-mode (forged 2026-06-18, ADR-0034/0035/0036/0037; upgraded to PRODUCTION grade 2026-06-18, ADR-0038)
+
+> Tier-0 founder capabilities that make OptionPulse a daily-driver god-tier cockpit: act on your own
+> signals (paper-default, manual-confirm, multi-broker — **never** auto-execute, **no** subscriber path),
+> swap local↔online AI with one env var, see the whole pipeline (logs/metrics/traces), self-tune
+> detection thresholds from backtest win-rate (**which never surfaces**), and harden god-mode + the hot
+> path.
+>
+> **PRODUCTION SPECS (ADR-0038, money-core-first).** The first forge pass landed these as
+> `NotImplementedError` scaffolds — each step below is the **production** spec that replaces the stub
+> bodies in place. Execution order is **money-core-first**: prerequisites **A1 = P5.H5** (CI runs every
+> test dir) and **A2 = P5.H2** (shared `thresholds.toml` + BUG-24/25 — ✅ landed) first, then the edge
+> core **G1 → G2 → G6 → G5**, then the platform **G3 → G4 → G7**, then **G8** validation. Each step is
+> implemented → tested (cargo/pytest) → committed; no step ships a stub. Hard guardrails unchanged: no
+> "make money" copy, no auto-execution, win-rate never surfaces, no `PAID_CLEARED_SOURCES` bypass, no
+> single-vendor lock-in.
+
+#### P5.G1 — Production backtest + order-intent + paper-trade (B1 + B2)
+
+**Status:** 🔲 Pending — **depends on A2/P5.H2** (shared `thresholds.toml` ✅ landed) and A1/P5.H5 (CI runs `tests/backtest` + `tests/execution`)
+**Branch:** `feat/p5-g1-order-intent-paper`
+**Files touched:**
+- `services/backtest/cost_model.py` (new — `FnoCostModel`: STT, brokerage, exchange txn, SEBI fee, stamp duty, 18% GST, slippage bps, lot size)
+- `services/backtest/engine.py` (replay 5→~11 signals; net-of-cost P&L in `_attribute`; parameterized ClickHouse query — kill injection at `engine.py:155`; `run()` takes an explicit `Thresholds`; `summary_stats` gains `algo_version` + `thresholds_hash`)
+- `services/backtest/__main__.py` (`--walk-forward IN OUT STEP`, non-overlapping in/out)
+- `services/execution/{order_intent.py,paper_book.py}` (replace stubs — `OrderIntent.__post_init__` founder-gate + `mode∈{paper,handoff}` + advice-filter; `PaperBook` realized+unrealized P&L via the same `FnoCostModel`)
+- `db/clickhouse/migrations/004_execution_paper.sql` (land the `paper_trade_book` half — no ADR blocker)
+- `tests/backtest/`, `tests/execution/`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(execution): P5.G1 production backtest + order-intent + paper-trade`
+
+**Work:**
+Make the backtest trustworthy, then build paper-trading on it. Add an India F&O **`FnoCostModel`** (STT 0.0625% sell-side options / 0.125% futures, ₹20/order brokerage, exchange + SEBI + stamp + 18% GST, configurable slippage, lot size from `bhavcopy_daily.lot_size`) and wire it into P&L attribution. Extend replay from 5 to **~11** signals derivable from stored columns (OI_DRAIN, MAX_PAIN_DIVERGENCE, DELIVERY_SPIKE, FII_CAPITULATION/ACCUMULATION, INDIA_VIX_THRESHOLD, EXPIRY_SETUP) with a code-commented **exclusion list** for the un-replayable ones (GEX_* 30d TTL, SWEEP needs ticks, alt-data feeds). Parameterize the ClickHouse query (kill the injection at `engine.py:155`); add `algo_version` + `thresholds_hash` for reproducibility; add walk-forward windows. Then implement the unified `OrderIntent` (founder-gated, `mode∈{paper,handoff}` so live/auto are unrepresentable, advice-filtered) and the `PaperBook` (hypothetical fills + realized/unrealized P&L via the **same** `FnoCostModel`). **Tier-0 only; zero real orders; paper is default** (ADR-0034). `_HIT_DIRECTION` stays internal (never serialized).
+
+**Acceptance criteria:**
+1. Net P&L for a fixture trade equals `(exit−entry)×lot×qty − FnoCostModel.total()` to the paisa (hand-computed STT+GST unit test); backtest replays ≥11 signals and the documented non-replayable set fires no detector.
+2. No string-interpolated SQL remains in `engine.py` (a `"…'; DROP"` date binds as a literal); two identical runs produce byte-identical `summary_stats` incl. `thresholds_hash`.
+3. `OrderIntent` rejects `mode=live/auto`, bad sides, and non-founder callers (fail-closed, B-CMP-3); `PaperBook.running_pnl` matches the cost engine; **no** `place_order`/`submit`/`transmit` symbol exists in `services/execution` (grep test).
+4. `paper_trade_book` is append-only MergeTree with a paired `_down.sql`; passes `migration-reviewer`; `mode` enum excludes live/auto.
+
+#### P5.G2 — Multi-broker manual-confirm hand-off (no auto-exec)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g2-multibroker-handoff`
+**Files touched:**
+- `services/execution/broker_handoff.py` (new — `OrderIntent` → pre-filled ticket)
+- `services/execution/broker_targets/*.py` (new — per-broker ticket pre-fill: kite/upstox/dhan/fyers/angel/shoonya/alice)
+- `tests/execution/test_handoff.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(execution): P5.G2 multi-broker manual-confirm hand-off (no auto-exec)`
+
+**Status:** 🔲 Pending — **depends on P5.G1** (`OrderIntent`)
+**Files touched (production):** `services/execution/broker_handoff.py` (`build_handoff` + `_select_live_broker` failover); `services/execution/broker_targets/{upstox,fyers,angel,shoonya,alice}.py` (REST-order-payload `make_ticket`, **never POSTed**), `{kite,dhan}.py` (canonical structured params — no published deep-link); `db/clickhouse/migrations/004_execution_paper.sql` (land the `order_intent_log` half — ADR-0034 Accepted); `tests/execution/test_handoff.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+
+**Work (production — REST-shaped + paper-first, founder's choice):**
+Turn an `OrderIntent` into a **manual-confirm hand-off**. `_select_live_broker` iterates `BROKER_KEYS`, probes each broker's jugaad session health (reuse `services/jugaad/`), picks the **first live** one with failover (**never Kite-only**), and **raises loudly when none is live** — it never silently defaults. For the 5 brokers with order APIs (Upstox/Fyers/Angel/Shoonya/Alice), `make_ticket` builds the **exact REST order payload shaped to that SDK** (symbol token, transaction_type, qty, order_type) — returned as **data the founder reviews and fires manually inside the broker app**; Kite/Dhan get canonical structured params. **OptionPulse never submits the order** (no `place_order`/`submit`/`transmit` anywhere — grep-tested). Tier-0 founder-only; **no subscriber path**. Writes an append-only `order_intent_log` audit row (not the regulated Postgres `audit_log`). Implements ADR-0034 (manual-confirm; multi-broker failover; crosses B-SCOPE-1, never B-CMP-1).
+
+**Acceptance criteria:**
+1. Hand-off works across all 7 brokers; `_select_live_broker` fails over in `BROKER_KEYS` order and raises when none live; never references a Kite-only constant.
+2. No `place_order`/`submit`/`transmit` symbol exists anywhere in `services/execution` (grep test); `build_handoff` returns a pre-fill payload only.
+3. Hand-off is Tier-0 founder-gated, fail-closed; no subscriber (Tier 1/2) caller can reach it.
+4. The hand-off object carries mechanical params only; the advice filter passes on the full object (B-AI-1). `order_intent_log` is append-only with a rollback; `mode` enum excludes live/auto; passes `migration-reviewer`.
+
+#### P5.G3 — Multi-provider online↔local AI narrative swap
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g3-ai-multiprovider`
+**Files touched:**
+- `services/enrichment/narrative_backends/base.py` (new — backend interface)
+- `services/enrichment/narrative_backends/ollama_backend.py` (new — local 2B/3B via Ollama)
+- `services/enrichment/narrative_backends/anthropic_backend.py` (new — online, latest Claude models)
+- `services/enrichment/narrative_backends/registry.py` (new — `NARRATIVE_BACKEND` selector)
+- `tests/enrichment/test_narrative_swap.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(enrichment): P5.G3 multi-provider AI narrative swap (stub|ollama|anthropic)`
+
+**Status:** 🔲 Pending — **fix BUG-18 first** (the filter is the router's safety net)
+**Files touched (production):** `services/enrichment/advice_filter.py` (BUG-18 NFKC normalize + zero-width strip + contiguous-variant check); `services/enrichment/narrative_backends/{base,registry,ollama_backend,anthropic_backend}.py` + new `stub_backend.py` + `resilience.py` (backoff + circuit-breaker); `services/enrichment/narrative.py` (replace the hardcoded `if self._backend=="ollama"` with `get_backend()` behind one B-AI-1 chokepoint); `tests/enrichment/test_narrative_swap.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+
+**Work (production):**
+First fix **BUG-18**: normalize the advice-filter input (`unicodedata.normalize("NFKC", …)` + strip zero-width chars + test high-risk tokens against a punctuation-stripped contiguous variant) so `bull‍ish`/full-width/confusable bypasses are caught. Then implement the **provider registry**: `NARRATIVE_BACKEND=stub|ollama|anthropic`, instances memoized (circuit-breaker state persists), **stub-backed result on miss** (B-AI-2); a new provider is `register_backend(...)` + one env var (no branch edits). `anthropic_backend` uses `AsyncAnthropic()` with `model="claude-opus-4-8"`, adaptive thinking only (**no** `temperature`/`top_p`/`top_k`/`budget_tokens`/prefill), key from `ANTHROPIC_API_KEY` via the SDK — never read/held/logged (B-SEC-1); handles `stop_reason=="refusal"`. Per-provider exponential backoff + circuit-breaker + `asyncio.wait_for` timeout replace the hardcoded `3×5s` sleep. Wire `narrative.py` so the orchestration wrapper is the **one B-AI-1 chokepoint**: compute the stub first, run the backend, and `FILTER.check()` the **exact final string** of every path — on any exception/empty/filter-fail return the deterministic stub. Implements ADR-0035.
+
+**Acceptance criteria:**
+1. `get_backend("anthropic"|"ollama"|"bogus"|None)` resolves correctly (unknown/unset → stub-backed); `register_backend("x",f)` then `get_backend("x")` works with **no** branch edit (no-lock-in proof).
+2. Each backend mocked to return a directive string → caller returns the deterministic **stub**, never the directive text; `FILTER.check` passes on the return value; captured logs contain no `ANTHROPIC_API_KEY` value.
+3. The filter rejects `bull‍ish`, full-width and NFKC-confusable variants; benign text still passes (BUG-18).
+4. A backend raising / timing out / circuit-open returns the stub within `timeout`, never raises (B-AI-2); no key appears client-side or in logs (B-SEC-1).
+
+#### P5.G4 — Backend observability (logs/metrics/tracing)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g4-observability`
+**Files touched:**
+- `services/observability/logging.py` (new — shared structlog JSON helper)
+- `services/observability/metrics.py` (new — Prometheus `/metrics`)
+- `services/observability/tracing.py` (new — OpenTelemetry span propagation)
+- `deploy/observability/docker-compose.observability.yml` (new — Grafana/Loki/Tempo)
+- `tests/observability/`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(observability): P5.G4 structured logs + Prometheus metrics + OTel tracing`
+
+**Status:** 🔲 Pending
+**Files touched (production):** `services/observability/{logging,metrics,tracing}.py`; `services/ingestion/main.py` (replace plaintext `basicConfig`), enrichment, delivery wiring; classifier W3C `traceparent` on Kafka produce/consume; `deploy/observability/docker-compose.observability.yml` + `prometheus.yml`/`loki`/`promtail`/`tempo`/grafana provisioning; `tests/observability/`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+
+**Work (production):**
+Implement `structlog` JSON logging with a trace-id processor; a Prometheus private `CollectorRegistry` with a `STAGE_LATENCY` histogram + `STAGE_EVENTS` counter and a `/metrics` ASGI app; OTel `TracerProvider` + OTLP exporter (endpoint from env, **no** paid default) with `inject_context`/`extract_context` for **Kafka-header trace propagation** so one trace id spans **ingest → classify → enrich → confidence → deliver**. **Unify `STAGES`** to that single 5-stage tuple defined once in `metrics.py` and imported by `tracing.py` + `profiling.py` (today metrics has 4, tracing 5). Harden the compose: pin every image to `name:ver@sha256:digest`, add `deploy.resources.limits`, provision Grafana datasources, take the admin password from env/secret (B-SEC-1), bind to the internal network only. Implements ADR-0036.
+
+**Acceptance criteria:**
+1. `get_logger("x").info("e", k="v")` emits one parseable JSON line incl. `level`, ISO/UTC `timestamp`, and a `trace_id` when a span is active.
+2. `GET /metrics` returns 200 (Prometheus exposition type) with `optionpulse_stage_latency_seconds` + `optionpulse_stage_events_total` for all 5 unified stages.
+3. A span started in ingestion, propagated via `inject_context`→Kafka header→`extract_context`, shares one `trace_id` end-to-end; `metrics.STAGES`/`tracing`/`profiling.PIPELINE_STAGES` are the identical tuple (import-equality test).
+4. `docker compose -f deploy/observability/… config` validates; every image has a `@sha256:` digest + resource limits; no plaintext secret in the file (B-SEC-1).
+
+#### P5.G5 — Internal self-tuning confidence calibration
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g5-confidence-calibration`
+**Files touched:**
+- `services/signals/calibration/calibrator.py` (new — win-rate → threshold tuning, internal-only)
+- `services/signals/calibration/config.py` (new — reads/writes the shared `thresholds.toml`, P5.H2)
+- `db/clickhouse/migrations` (new — `confidence_calibration_history`, append-only)
+- `tests/signals/test_calibration.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(signals): P5.G5 internal self-tuning confidence calibration (win-rate never surfaces)`
+
+**Status:** 🔲 Pending — **depends on A2/P5.H2** (shared `thresholds.toml` ✅ landed; multipliers already load from config) and P5.G1 (backtest win-rate source)
+**Files touched (production):** `services/signals/calibration/calibrator.py` (`calibrate_thresholds`); `services/signals/calibration/config.py` (✅ loader landed in A2 — add the *write*/version-bump path); `db/clickhouse/migrations/005_confidence_calibration.sql` (+ `_down.sql`); `tests/signals/test_calibration.py` (unskip + implement)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+
+**Work (production):**
+`calibrate_thresholds(backtest_results)` reads `hit_rate_positive` (from `services/backtest`) **as a local variable only**, maps win-rate → a detection-**threshold** nudge (e.g. OI_SPIKE 5×→6× when noisy), writes the new threshold back into the shared `thresholds.toml` and **bumps its `version`**, and persists a row to `flow.confidence_calibration_history` containing **only** `signal_type, old_threshold, new_threshold, sample_n, calibrated_at` — **there is no `win_rate` column**. The return type is a `{signal_type→threshold}` dict with **no** win-rate key. The guarantee is *structural*: the only persistence sink has no column able to hold the number and the only return type can't carry it, so it **cannot** reach any alert/narrative/API/CLI/UI (ADR-0037; B-AI-1 + B-CMP-1, hard). Requires ADR-0037 Accepted (✅) before the migration lands.
+
+**Acceptance criteria:**
+1. Win-rate appears only as a local in `calibrator.py`; a regex over the generated INSERT finds none of `win_rate|accuracy|expectancy|hit_rate`, and the returned dict has no such key.
+2. Calibration changes detection thresholds; `ConfidenceEngine.compute` output for fixed inputs is **identical** pre/post a calibration run.
+3. Multipliers + thresholds load from `thresholds.toml` (proves the A2/H2 dependency), not constants.
+4. `confidence_calibration_history` is append-only MergeTree (latest row per signal_type wins) with a rollback; passes `migration-reviewer`.
+
+#### P5.G6 — Founder god-mode access (deployed + local)
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g6-godmode-access`
+**Files touched:**
+- `services/api/auth/godmode.py` (new — extends `TierGuard` / `FOUNDER_USER_IDS`)
+- `tests/api/test_godmode_access.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(api): P5.G6 founder god-mode access (deployed + local, fail-closed)`
+
+**Status:** 🔲 Pending — consumed by P5.G1 (`OrderIntent` founder-gate) and P5.G2 (hand-off gate), so build early in the edge core
+**Files touched (production):** `services/api/auth/godmode.py` (thin wrapper over `TierGuard`); `tests/api/test_godmode_access.py`; `.env.example` + `docs/TUTORIAL.md` (founder bootstrap doc)
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+
+**Work (production):**
+`is_founder(user_id, tier_guard)` = `tier_guard.get_user_tier(user_id)=="founder"`, wrapped so any exception → `False` (fail-closed, B-CMP-3); `grant_godmode_access` uses the **same code path deployed and local**. Single identity source stays `TierGuard._founder_ids` (`FOUNDER_USER_IDS`). **BUG-11/12 are a config bridge, not code:** document `FOUNDER_USER_IDS=<authentik-sub-uuid>` as canonical (the comma-list holds local `"1"` **and** the prod UUID at once), with an optional documented Postgres founder seed. God-mode is **read** access only — it must **never** reference or relax `PAID_CLEARED_SOURCES` on subscriber delivery, and **no string** asserts ToS-immunity (B-DATA-1). Builds on ADR-0003 + ADR-0015.
+
+**Acceptance criteria:**
+1. The founder resolves Tier-0 in both deployed and local via the same `grant_godmode_access` path (test both `FOUNDER_USER_IDS="1"` and a UUID).
+2. `godmode.py` does not import the delivery allowlist; `PAID_CLEARED_SOURCES` gating on subscriber delivery is provably unreachable from god-mode (B-DATA-1).
+3. No code/doc/comment in `godmode.py` asserts founder ToS-exemption (advice-filter + literal-string test).
+4. Non-founder / unknown-UUID / DB-error → `False`, fail-closed (B-CMP-3).
+
+#### P5.G7 — Performance: hot-path profiling + cache-strategy hardening
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g7-perf-hotpath`
+**Files touched:**
+- `services/perf/profiling.py` (new — per-stage hot-path profiler)
+- `services/perf/cache_strategy.py` (new — TTL/keyspace review, stampede guard, NSE negative-cache)
+- `tests/perf/test_cache_strategy.py`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`
+**Commit template:** `feat(perf): P5.G7 hot-path profiling + cache-strategy hardening (reuses Valkey)`
+
+**Status:** 🔲 Pending — folds in the ingestion-integrity (H3) + data-layer (H6) fixes that share this surface
+**Files touched (production):** `services/perf/{cache_strategy,profiling}.py`; `services/ingestion/market_data/adapters/nse_hidden.py` (BUG-28 sentinel + timeouts); ClickHouse migration for BUG-43 (via `migration-safety`); `tests/perf/`, `tests/db/`
+**Docs triggered:** `CHANGELOG`, `ARCHITECTURE`, `PROBLEM_LOG`
+
+**Work (production):**
+`bounded_ttl(requested)` clamps to `(0, 300]`; `get_or_recompute(client, key, recompute, ttl)` adds a per-key `SET NX PX` lock **stampede guard** (one recompute under N concurrent callers) on the **existing Valkey** — no new infra, byte-identical values, tier gating untouched. `StageProfiler` records per-stage monotonic latency over the unified `PIPELINE_STAGES` and re-raises (never swallows). **BUG-28 (H3):** `nse_hidden._get` raises a typed `NSEFetchError` (`NSERateLimited`/`NSEHTTPError`/`NSERetryExhausted`) on failure and returns JSON only on a real 200 — callers skip/retain-last-good instead of treating `{}` as data (kills silent poisoning); add `aiohttp.ClientTimeout`. **BUG-43 (H6):** reorder `flow.oi_snapshots` ORDER BY so time is **not** leading + add an index/projection — a lock-safe reversible migration.
+
+**Acceptance criteria:**
+1. `bounded_ttl(0)==300`, `bounded_ttl(500)==300`, `bounded_ttl(120)==120`; `get_or_recompute` calls `recompute` exactly once under N concurrent callers; written TTL ≤ 300.
+2. `StageProfiler` times all stages, returns ms, and re-raises an exception thrown inside a `stage()` block.
+3. BUG-28 — mocked 429 / HTTP 500 / retry-exhaustion makes `_get` **raise** (not return `{}`); a real empty-but-200 response is distinguishable; a hung socket trips the timeout; the caller never overwrites last-good on failure.
+4. BUG-43 — `EXPLAIN` shows index/projection use instead of a full scan; the migration applies and rolls back cleanly in `tests/db`. No B-CMP-3 tier-gating regression.
+
+#### P5.G8 — God-tier batch validation + docs/USER_MANUAL sync
+
+**Status:** 🔲 Pending
+**Branch:** `feat/p5-g8-godtier-validation`
+**Files touched:**
+- `docs/USER_MANUAL.md` (refresh — paper-trade / manual-confirm / AI-swap / god-mode surfaces)
+- `docs/*` (CONTROLLER-named docs sync)
+- `tests` (smoke)
+**Docs triggered:** `CHANGELOG`, `CONTROLLER`, `USER_MANUAL`, `MEMORY`
+**Commit template:** `chore(p5g): P5.G8 god-tier batch validation + USER_MANUAL sync`
+
+**Status:** 🔲 Pending — **final P5.G gate**, runs after the edge core (G1/G2/G6/G5) **and** the platform steps (G3/G4/G7)
+**Docs triggered:** `CHANGELOG`, `CONTROLLER`, `USER_MANUAL`, `MEMORY`
+
+**Work (production):**
+Validate the **whole P5.G production batch** end-to-end: `/compliance` green, advice-filter battery green (incl. the BUG-18 NFKC cases), **no win-rate leakage** to any user surface (G5), **no `place_order`/`submit`/`transmit`** anywhere (G1/G2 grep), god-mode never reaches `PAID_CLEARED_SOURCES` (G6), all new test dirs run in CI (A1/H5). Sync all CONTROLLER-named docs and refresh `docs/USER_MANUAL.md` for the surfaces touched by backtest / paper-trade / manual-confirm hand-off / AI-swap / observability / god-mode — descriptive-only (B-AI-1), per the ADR-0033 Definition of Done.
+
+**Acceptance criteria:**
+1. `/compliance` passes; advice-filter tests green (incl. confusable/zero-width); no win-rate value is reachable from any user surface.
+2. No automated-order-placement path exists anywhere in the batch (repo-wide grep, gated in CI).
+3. `USER_MANUAL` documents backtest + paper-trade + manual-confirm + AI-swap + god-mode descriptively.
+4. INV-1..INV-12 pass; the full pytest + cargo + frontend suites are green in CI (A1/H5).
 
 ---
 

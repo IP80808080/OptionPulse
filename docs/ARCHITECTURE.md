@@ -120,6 +120,11 @@ Postgres holds users/subscriptions/attestations/audit (never on the hot path).
 - Frontend-last strategy (backend complete before any frontend work) — see ADR-0011.
 - Free-first strategy (free tier is primary product, paid is enhancement) — see ADR-0012.
 - Frontend stack: Next.js App Router SSR dashboard, Authentik BFF SSO, SSE real-time feed — see ADR-0025.
+- Multi-broker manual-confirm execution hand-off (Tier-0 founder-only; never auto-submits) — see ADR-0034.
+- Multi-provider AI narrative backend (switchable registry, one B-AI-1 chokepoint) — see ADR-0035.
+- Backend observability: structlog JSON + Prometheus /metrics + OpenTelemetry tracing, OSS self-hosted — see ADR-0036.
+- Internal-only self-tuning confidence calibration (win-rate calibrates thresholds, never surfaces) — see ADR-0037.
+- P5.G production upgrade money-core-first execution order (refines P5 sub-ordering) — see ADR-0038.
 
 ---
 
@@ -423,6 +428,9 @@ Canonical DDL: `db/clickhouse/init.sql` (base tables) + `db/clickhouse/migration
 | `flow.telegram_mentions` | MergeTree | `(channel, symbol, ts)` | 90 days | Telegram public channel mention events |
 | `flow.pcr_history` | MergeTree | `(underlying_index, ts)` | 1 year | PCR time series for trend detection |
 | `flow.iv_history` | MergeTree | `(underlying_index, expiry, ts)` | 1 year | ATM IV for IV percentile computation |
+| `flow.paper_trade_book` | MergeTree (append-only) | `(signal_type, ts)` | 3 years | Paper-trade simulation fills from `PaperBook` — hypothetical fill price, running P&L, no real orders (P5.G1) |
+| `flow.order_intent_log` | MergeTree (append-only) | `(broker, ts)` | 3 years | `OrderIntent` records from multi-broker manual-confirm hand-off — audit trail; never contains auto-submitted orders; founder-only (P5.G2, ADR-0034) |
+| `flow.confidence_calibration_history` | MergeTree (append-only) | `(signal_type, ts)` | 3 years | Win-rate calibration records from `Calibrator` — thresholds applied, accuracy metrics; **never surfaced externally** (P5.G5, ADR-0037) |
 
 ### flow.events Indian F&O Fields
 
@@ -543,6 +551,52 @@ strike activity, PCR shift — and never predicts direction, names targets, or u
 "bullish", "bearish", "smart money", "target", "buy", "sell". Deterministic word-list filter
 (`services/advice_filter/`) blocks any directive language before publish. This is a hard
 compliance requirement under SEBI IA Regulations 2013 and SEBI RA Regulations 2014.
+
+---
+
+## P5.G Production Subsystems (Scale Phase — ADR-0038)
+
+The following subsystems were added in the P5 Scale phase as production-grade capabilities, executed money-core-first per ADR-0038. All are Tier-0 (founder-only) unless noted.
+
+### Backtest + Paper-Trade (`services/backtest/`, `services/execution/`)
+
+`services/backtest/cost_model.py` — `FnoCostModel`: India F&O all-in cost model (STT, brokerage, exchange levy, SEBI charges, stamp duty, GST) plus slippage and lot-size normalisation. Used by the production backtest engine (P5.G1) to replay ~11 signal types from `flow.events` via parameterised ClickHouse queries. Reproducibility enforced via `algo_version` + `thresholds_hash` columns. Walk-forward capability built in.
+
+`services/execution/order_intent.py` — `OrderIntent`: immutable value object capturing a prospective trade (signal, instrument, strike, lot size, direction) derived from a classified signal. Never contains an actual order — it is the input to either the paper book or the manual-confirm hand-off.
+
+`services/execution/paper_book.py` — `PaperBook`: records `OrderIntent` + hypothetical fill price + running P&L in the append-only `flow.paper_trade_book` ClickHouse table. This is the default and safe-by-construction simulation path. No broker connectivity. (See also GLOSSARY: **PAPER-TRADE**.)
+
+`services/execution/broker_handoff.py` + `services/execution/broker_targets/*.py` — Multi-broker manual-confirm hand-off (ADR-0034). Produces a REST-shaped per-broker pre-fill payload for each of the 7 brokers; supports live-session failover. Every `OrderIntent` is appended to the append-only `flow.order_intent_log` table. **NEVER auto-submits an order**; founder must explicitly confirm in the broker's own UI (B-CMP-1). Founder-only.
+
+### Confidence Calibration (`services/signals/calibration/`)
+
+`services/signals/calibration/calibrator.py` — `Calibrator`: internal win-rate engine that compares historical signal outcomes (from `flow.events` replay) to forward price moves, then adjusts THRESHOLDS only (stored in `services/classifier/config/thresholds.toml`, the single source of truth read by both the Rust classifier and the Python `ConfidenceEngine`). Calibration history is appended to `flow.confidence_calibration_history`. **Win-rate and calibration results never surface to any external user or API** (B-AI-1, B-CMP-1, ADR-0037).
+
+`services/classifier/config/thresholds.toml` — versioned `[confidence]` section introduced commit 38d04b8 as the single source of truth for all confidence multipliers, read by the Rust classifier (`config.rs`), the Python `ConfidenceEngine` (`services/signals/confidence.py` via `services/signals/calibration/config.py`), and the backtest. Removes the prior per-service duplication (BUG-24 and BUG-25 fixed in this commit).
+
+### Multi-Provider AI Narrative (`services/enrichment/narrative_backends/`)
+
+`services/enrichment/narrative_backends/` — pluggable narrative backend registry (ADR-0035). Implementations: `stub_backend.py` (CI/test default), `ollama_backend.py` (self-hosted, default for production — `AI_MODE=ollama`), `anthropic_backend.py` (claude-opus-4-8; opt-in via `NARRATIVE_BACKEND=anthropic`). `resilience.py` wraps any backend with timeout + retry + fallback-to-stub. One B-AI-1 filter chokepoint (`services/advice_filter/`) applies regardless of which backend is active — the filter is not backend-specific.
+
+Environment variable: `NARRATIVE_BACKEND=stub|ollama|anthropic` selects the active backend at startup. Builds on ADR-0002 and ADR-0022.
+
+### Backend Observability (`services/observability/`)
+
+`services/observability/logging.py` — structlog JSON structured logging (replaces bare `logging`). All services emit machine-parseable JSON to stdout; Loki ingests via Docker log driver.
+
+`services/observability/metrics.py` — Prometheus `/metrics` endpoint (via `prometheus_client`). Key metrics: signal throughput, classifier latency, delivery success rate, per-broker tick rate.
+
+`services/observability/tracing.py` — OpenTelemetry tracing (OTLP exporter → Tempo). Distributed traces across Python services (ingestion → enrichment → delivery).
+
+`deploy/observability/docker-compose.observability.yml` — adds Grafana, Loki, and Tempo to the Docker stack (all OSS self-hosted, ADR-0036). Imported as a Compose override; base `docker-compose.yml` unchanged.
+
+### Caching and Performance Hardening (`services/perf/`)
+
+`services/perf/cache_strategy.py` — `bounded_ttl`: per-key TTL with stampede guard (probabilistic early recompute, `redis SET NX` lock) on the existing Valkey instance. Prevents cache storms on high-frequency option-chain keys during expiry-day volume spikes.
+
+`services/perf/profiling.py` — `StageProfiler`: lightweight decorator that records wall-clock time per named pipeline stage to Prometheus, enabling per-stage latency tracking without altering business logic.
+
+This subsystem also subsumes the data-integrity fix from P5.H3 (NSE adapter `{}` silent-poisoning — BUG-28) and the data-layer index improvements from P5.H6 (BUG-43).
 
 ---
 
@@ -761,6 +815,12 @@ Authentik is the primary identity provider (docker-compose: `authentik` + `authe
 | Web dashboard | Next.js (App Router) | SSR tier-aware dashboard (`web/`); BFF session routes; SSE signal stream; self-hosted in Docker/Gitea |
 | Weekly PDF report | Python + WeasyPrint | `services/reports/` — Sunday 19:00 IST; ClickHouse → Jinja2 → PDF; Listmonk campaign; Tier 1 only (ADR-0026) |
 | FastAPI backend | Python (FastAPI) | `services/api/app.py` assembles all router factories; CORS locked to dashboard origin; Authentik session routes + SSE `/api/v1/signals/stream` |
+| Backtest engine | Python | `services/backtest/cost_model.py` `FnoCostModel`; India F&O all-in costs; ~11 replayable signal types; parameterised ClickHouse queries; walk-forward (P5.G1) |
+| Paper-trade / execution | Python | `services/execution/order_intent.py` + `paper_book.py` (append-only simulation); `broker_handoff.py` + `broker_targets/` (7-broker manual-confirm pre-fill, NEVER auto-submits — ADR-0034); founder-only |
+| Confidence calibration | Python | `services/signals/calibration/calibrator.py` — internal win-rate calibration; updates `thresholds.toml` only; results never surface (ADR-0037) |
+| AI narrative backends | Python | `services/enrichment/narrative_backends/` — stub/ollama/anthropic registry; single B-AI-1 chokepoint regardless of backend (ADR-0035) |
+| Observability | Python + OTel | `services/observability/` — structlog JSON + Prometheus /metrics + OpenTelemetry tracing; Grafana/Loki/Tempo overlay (ADR-0036) |
+| Perf / cache hardening | Python | `services/perf/` — `bounded_ttl` stampede guard + `StageProfiler` on Valkey (P5.G7) |
 | State | PostgreSQL | users, billing, trial expiry, append-only compliance tables |
 | Flow store | ClickHouse | 12 MergeTree tables; partitioned by month; ordered by (underlying_index, ts) |
 | Email | Listmonk (self-hosted) | Daily digest (Trial) + real-time transactional (Paid) + Founder digest |

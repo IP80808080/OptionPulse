@@ -4,6 +4,64 @@
 
 ## [Unreleased]
 
+### P5.H2 (partial) — production confidence config + edge-correctness fixes (2026-06-18, ADR-0038)
+
+> The P5.G "god-tier" scaffolds are being upgraded to production grade, executed **money-core-first**
+> (ADR-0038). First slice landed on `feat/p5-h2-engine` (commit `38d04b8`).
+
+#### Added
+- **ADR-0038** — P5.G scaffolds upgraded to production grade, executed money-core-first (refines the
+  ADR-0030 P5 sub-ordering; no scope/boundary change). All hard guardrails reaffirmed.
+- Versioned `[confidence]` section in `services/classifier/config/thresholds.toml` — single source of
+  truth for the confidence multipliers + tier floors, read by the Rust classifier (`config.rs`), the
+  Python `ConfidenceEngine` (via `services/signals/calibration/config.py`, tomllib/tomli/default
+  fallback), and (next) the backtest. New `tests/signals/test_thresholds_config.py`.
+
+#### Fixed
+- **BUG-24** — `signals::apply_confidence_multipliers` now computes FII alignment from the signal's
+  directional bias (`direction_for`) + live FII net flow, with a neutral multiplier for ambiguous
+  signals, instead of the never-set `fii_signal_aligned` flag that silently damped **every** signal
+  ~15%. Python mirror via `signal_direction_for`/`fii_aligned` at the caller layer; dead context field
+  removed. (cargo 45/45 + clippy `-D warnings`; pytest 31/31 + ruff.)
+- **BUG-25** — `context.rs` reads the PCR very-extreme band from `thresholds.toml`, not the literal
+  `0.4/1.6` — tunable without a recompile.
+
+### P5 God-Tier batch — execution hand-off · AI provider swap · observability · calibration · god-mode — forged (2026-06-18, ADR-0034/0035/0036/0037)
+
+> Tier-0 founder capabilities forged after the hardening block (P5.H6) and before the Frontend Excellence
+> block: act on your own signals (paper-default, manual-confirm, multi-broker), swap local↔online AI with
+> one env var, see the whole pipeline, self-tune detection thresholds from backtest win-rate, and harden
+> god-mode + the hot path. HARD CONSTRAINTS held: **no auto-execution** and **no subscriber execution path**
+> (crosses B-SCOPE-1 narrowly, never B-CMP-1); descriptive-only copy (B-AI-1); **win-rate never surfaces**
+> (B-AI-1/B-CMP-1). Everything Pending; code lands via `/flow next`.
+
+#### Added
+- **ADR-0034** multi-broker manual-confirm execution hand-off (Tier-0 founder-only; no auto-execution;
+  paper-trade default; multi-broker failover, never Kite-only; no subscriber path; crosses B-SCOPE-1
+  narrowly, never crosses B-CMP-1 — OptionPulse never decides/places the order).
+- **ADR-0035** multi-provider AI narrative backend — `NARRATIVE_BACKEND=stub|ollama|anthropic` registry,
+  one env var local↔online, B-AI-1 `FILTER.check()` on every backend with stub fallback, secret-manager
+  keys (B-SEC-1), no single-vendor lock-in (builds on ADR-0002/0022).
+- **ADR-0036** backend observability — structlog JSON + Prometheus `/metrics` + OpenTelemetry tracing,
+  self-hosted OSS Grafana/Loki/Tempo, no secrets in telemetry (B-SEC-1), OSS-first.
+- **ADR-0037** internal-only self-tuning confidence calibration — backtest win-rate calibrates detection
+  **thresholds only** and **never leaves the calibration layer** (no alert/narrative/API/CLI/UI — B-AI-1 +
+  B-CMP-1 hard); externalizes multipliers into the shared `thresholds.toml` (coordinates with P5.H2);
+  append-only `confidence_calibration_history` (B-CMP-2).
+- **PLAYBOOK** — **P5.G1–P5.G8** inserted after the hardening block (P5.H6) and before Frontend Excellence:
+  G1 order-intent + paper-trade · G2 multi-broker manual-confirm hand-off (no auto-exec) · G3 AI provider
+  swap · G4 observability · G5 confidence calibration · G6 god-mode access · G7 perf/cache hardening ·
+  G8 god-tier validation + `USER_MANUAL` sync. Exec-order line updated.
+
+#### Notes
+- **Compliance:** B-SCOPE-1 crossed only by the founder-only manual-confirm hand-off (no programmatic
+  order submission); **B-CMP-1 never crossed** (no decision/placement by OptionPulse, no subscriber path).
+  B-AI-1 enforced on every AI backend's exact final string with stub fallback; the calibration win-rate is
+  asserted unreachable from any user-facing serializer. B-DATA-1: god-mode never bypasses
+  `PAID_CLEARED_SOURCES` and codifies no ToS-immunity claim. B-CMP-2 append-only on the two new logs/tables
+  (`order_intent_log`, `confidence_calibration_history`); migrations ship rollbacks → `migration-reviewer`.
+  B-SEC-1: no provider keys/tokens in logs or telemetry. OSS-first observability (`feedback_oss_first`).
+
 ### P5.11 capstone — End-user Usage Manual + reusable `/usage-manual` skill (2026-06-18, ADR-0033)
 
 > Definition of Done now includes a how-to-use manual (the "Photoshop tutorials after install" gap), made

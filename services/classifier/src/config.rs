@@ -66,6 +66,20 @@ pub struct Thresholds {
     pub positioning_price_move_pct: f64,
     pub expiry_setup_days_to_expiry: i16,
     pub sentiment_min_youtube_mentions: u32,
+    // ── Confidence multipliers (P5.H2: externalised; shared with the Python
+    // confidence engine + backtest). `version` is the config-drift counter
+    // bumped by calibration (P5.G5). ──────────────────────────────────────────
+    pub version: u32,
+    pub confidence_vix_high: f64,
+    pub confidence_vix_low: f64,
+    pub confidence_vix_high_mult: f64,
+    pub confidence_vix_low_mult: f64,
+    pub confidence_fii_aligned_mult: f64,
+    pub confidence_fii_opposed_mult: f64,
+    pub confidence_fii_neutral_mult: f64,
+    pub confidence_pcr_extreme_mult: f64,
+    pub confidence_expiry_near_days: i16,
+    pub confidence_expiry_near_mult: f64,
 }
 
 impl Default for Thresholds {
@@ -99,6 +113,17 @@ impl Default for Thresholds {
             positioning_price_move_pct: 0.3,
             expiry_setup_days_to_expiry: 1,
             sentiment_min_youtube_mentions: 3,
+            version: 1,
+            confidence_vix_high: 20.0,
+            confidence_vix_low: 13.0,
+            confidence_vix_high_mult: 1.2,
+            confidence_vix_low_mult: 0.8,
+            confidence_fii_aligned_mult: 1.15,
+            confidence_fii_opposed_mult: 0.85,
+            confidence_fii_neutral_mult: 1.0,
+            confidence_pcr_extreme_mult: 1.2,
+            confidence_expiry_near_days: 2,
+            confidence_expiry_near_mult: 1.3,
         }
     }
 }
@@ -107,6 +132,7 @@ impl Default for Thresholds {
 /// partial file overlays only the keys it sets.
 #[derive(Debug, Default, Deserialize)]
 struct ThresholdsFile {
+    version: Option<u32>,
     oi: Option<OiSection>,
     pcr: Option<PcrSection>,
     sweep: Option<SweepSection>,
@@ -120,6 +146,24 @@ struct ThresholdsFile {
     positioning: Option<PositioningSection>,
     expiry: Option<ExpirySection>,
     sentiment: Option<SentimentSection>,
+    confidence: Option<ConfidenceSection>,
+}
+
+/// `[confidence]` — the four compounding multipliers shared with the Python
+/// confidence engine. Extra keys the Python side reads (paid/trial_confidence_min)
+/// are ignored here by serde, since the Rust classifier does not gate by them.
+#[derive(Debug, Deserialize)]
+struct ConfidenceSection {
+    vix_high: Option<f64>,
+    vix_low: Option<f64>,
+    vix_high_mult: Option<f64>,
+    vix_low_mult: Option<f64>,
+    fii_aligned_mult: Option<f64>,
+    fii_opposed_mult: Option<f64>,
+    fii_neutral_mult: Option<f64>,
+    pcr_extreme_mult: Option<f64>,
+    expiry_near_days: Option<i16>,
+    expiry_near_mult: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -224,6 +268,7 @@ impl Thresholds {
     }
 
     fn overlay(&mut self, f: ThresholdsFile) {
+        set(&mut self.version, f.version);
         if let Some(s) = f.oi {
             set(&mut self.oi_spike_multiplier, s.spike_multiplier);
             set(&mut self.oi_velocity_index_lots_per_min, s.velocity_index_lots_per_min);
@@ -278,6 +323,18 @@ impl Thresholds {
         if let Some(s) = f.sentiment {
             set(&mut self.sentiment_min_youtube_mentions, s.min_youtube_mentions);
         }
+        if let Some(s) = f.confidence {
+            set(&mut self.confidence_vix_high, s.vix_high);
+            set(&mut self.confidence_vix_low, s.vix_low);
+            set(&mut self.confidence_vix_high_mult, s.vix_high_mult);
+            set(&mut self.confidence_vix_low_mult, s.vix_low_mult);
+            set(&mut self.confidence_fii_aligned_mult, s.fii_aligned_mult);
+            set(&mut self.confidence_fii_opposed_mult, s.fii_opposed_mult);
+            set(&mut self.confidence_fii_neutral_mult, s.fii_neutral_mult);
+            set(&mut self.confidence_pcr_extreme_mult, s.pcr_extreme_mult);
+            set(&mut self.confidence_expiry_near_days, s.expiry_near_days);
+            set(&mut self.confidence_expiry_near_mult, s.expiry_near_mult);
+        }
     }
 }
 
@@ -327,5 +384,32 @@ mod tests {
         assert_eq!(t.sweep_min_fills, d.sweep_min_fills);
         assert_eq!(t.vix_threshold_levels, d.vix_threshold_levels);
         assert_eq!(t.fii_capitulation_crore, d.fii_capitulation_crore);
+    }
+
+    #[test]
+    fn shipped_toml_loads_confidence_and_version() {
+        // P5.H2 single-source: the committed toml carries the [confidence]
+        // multipliers + a version, and they parse to the in-code defaults.
+        let t = Thresholds::load(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/config/thresholds.toml"
+        ));
+        assert_eq!(t.version, 1);
+        assert_eq!(t.confidence_vix_high, 20.0);
+        assert_eq!(t.confidence_fii_aligned_mult, 1.15);
+        assert_eq!(t.confidence_fii_opposed_mult, 0.85);
+        assert_eq!(t.confidence_fii_neutral_mult, 1.0);
+        assert_eq!(t.confidence_expiry_near_days, 2);
+    }
+
+    #[test]
+    fn confidence_overlay_tunes_without_recompile() {
+        let mut t = Thresholds::default();
+        let f: ThresholdsFile =
+            toml::from_str("version = 4\n[confidence]\nfii_aligned_mult = 1.25\n").unwrap();
+        t.overlay(f);
+        assert_eq!(t.version, 4); // bumped by a (simulated) calibration write
+        assert_eq!(t.confidence_fii_aligned_mult, 1.25); // overlaid
+        assert_eq!(t.confidence_fii_opposed_mult, 0.85); // untouched default
     }
 }

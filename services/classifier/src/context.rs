@@ -8,7 +8,7 @@
 
 use chrono::{Datelike, Utc, Weekday};
 
-use crate::config::ClassifierConfig;
+use crate::config::{ClassifierConfig, Thresholds};
 use crate::models::{SignalContext, SignalSnapshot};
 
 pub struct ContextProvider {
@@ -47,8 +47,10 @@ impl ContextProvider {
     }
 
     /// Build the context for one snapshot. Pulls the symbol's 5-day OI average
-    /// from ClickHouse and the live index metrics from Valkey.
-    pub async fn load(&mut self, snap: &SignalSnapshot) -> SignalContext {
+    /// from ClickHouse and the live index metrics from Valkey. The `[pcr]`
+    /// "very extreme" band is taken from `thresholds` (BUG-25 fix) so tuning the
+    /// config — not a recompile — changes what counts as an extreme PCR.
+    pub async fn load(&mut self, snap: &SignalSnapshot, thresholds: &Thresholds) -> SignalContext {
         let mut ctx = SignalContext::neutral();
         ctx.days_to_expiry = days_to_next_thursday();
 
@@ -69,7 +71,8 @@ impl ContextProvider {
             }
         }
 
-        ctx.pcr_extreme = ctx.current_pcr < 0.4 || ctx.current_pcr > 1.6;
+        ctx.pcr_extreme = ctx.current_pcr < thresholds.pcr_very_extreme_low
+            || ctx.current_pcr > thresholds.pcr_very_extreme_high;
         ctx
     }
 
