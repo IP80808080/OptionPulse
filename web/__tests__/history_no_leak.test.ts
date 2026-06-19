@@ -16,14 +16,17 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { assertDescriptive, findAdviceViolations } from "../lib/advice_copy_check";
+import {
+  assertDescriptive,
+  findAdviceViolations,
+  screenNarrative,
+} from "../lib/advice_copy_check";
 import type { Signal } from "../components/SignalFeed";
 import {
   ALL,
   dateKeyOf,
   distinct,
   filterSignals,
-  screenNarrative,
   selectHistoryForTier,
   type Tier,
 } from "../components/SignalHistory";

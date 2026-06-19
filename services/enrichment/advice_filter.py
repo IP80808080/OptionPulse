@@ -19,7 +19,25 @@ Usage
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
+
+
+def _normalize(text: str) -> str:
+    """Fold + clean *text* so the regex can't be bypassed by unicode tricks (BUG-18).
+
+    1. NFKC normalization collapses compatibility variants (full-width letters,
+       ligatures, etc.) onto their canonical ASCII form, so "ｂｕｌｌｉｓｈ" folds to the
+       plain word and is matched.
+    2. Every Unicode *format* char (category ``Cf`` — zero-width space/joiner/non-joiner,
+       BOM, word-joiner, bidi controls) is stripped, defeating zero-width insertions
+       that split a banned word across an invisible character.
+
+    Applied inside every scanning method so the protection covers ALL call sites, not
+    just the ones that remember to pre-clean their input.
+    """
+    folded = unicodedata.normalize("NFKC", text)
+    return "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
 
 # Canonical prohibited set — drawn verbatim from the NarrativeService
 # system prompt and BOUNDARIES.md B-AI-1.  Longer phrases are listed
@@ -146,6 +164,7 @@ class AdviceFilter:
         Equivalent to :meth:`is_clean`; named to match the SEBI-gate API used by
         ``ci/advice_filter_ci.py``.
         """
+        text = _normalize(text)  # BUG-18: defeat unicode/zero-width evasion
         return not any(p.search(text) for p in self.BANNED_PATTERNS)
 
     def which_banned(self, text: str) -> list[str]:
@@ -154,6 +173,7 @@ class AdviceFilter:
         Empty list ⇔ safe. Used by the CI gate to print exactly why a generated
         narrative was rejected.
         """
+        text = _normalize(text)  # BUG-18: defeat unicode/zero-width evasion
         return [p.pattern for p in self.BANNED_PATTERNS if p.search(text)]
 
     def check(self, text: str) -> FilterResult:
@@ -163,6 +183,7 @@ class AdviceFilter:
         Returns ``FilterResult(passed=False, violations=(...))`` with the
         unique lower-cased matches otherwise.
         """
+        text = _normalize(text)  # BUG-18: defeat unicode/zero-width evasion
         matches = _PATTERN.findall(text) + _INDIAN_PATTERN.findall(text)
         if not matches:
             return FilterResult(passed=True, violations=())

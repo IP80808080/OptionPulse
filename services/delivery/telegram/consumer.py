@@ -43,7 +43,11 @@ class TelegramDeliveryConsumer:
                 await consumer.stop()
 
     async def _handle(self, event: dict) -> None:
-        if event.get("tier_min") != 1:
+        # BUG-21: the paid channel carries tier_min >= 1 (PAID-grade and broader). The OLD
+        # `!= 1` dropped trial-grade (tier_min=2) signals the paid channel is entitled to,
+        # while a strict `== 1` would also miss them. Founder-only (tier_min=0) is excluded;
+        # `or 0` maps tier_min=0/None → 0 → dropped (fail closed, B-CMP-3).
+        if (event.get("tier_min") or 0) < 1:
             return
         if event.get("signal_type", "") not in PAID_SIGNAL_TYPES:
             return

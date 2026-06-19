@@ -9,10 +9,10 @@
 
 | ID | Risk | Sev | Conf. | Likelihood | Impact | Mitigation | PRB |
 |---|---|:--:|:--:|:--:|---|---|---|
-| RISK-01 | Trial users never paywalled (gate `WHERE id`≠`user_id`) | S1 | CONFIRMED | Certain | Revenue leak + B-CMP-3 | P5.H1 | PRB-012 |
-| RISK-02 | ClickHouse injection via `symbol` path param | S1 | CONFIRMED | Med | Data exfil / DoS | P5.H1 | PRB-012 |
-| RISK-03 | Directive copy ships (filter on truncated/HTML/unicode; list drift) | S1 | CONFIRMED | Med | **SEBI / B-AI-1 existential** | P5.H1 | PRB-012 |
-| RISK-04 | Founder-only signal leaks to paid (tier gate semantics) | S1 | SUSPECTED | Med | B-CMP-3 | P5.H1 (verify-first) | PRB-012 |
+| RISK-01 | Trial users never paywalled (gate `WHERE id`≠`user_id`) | S1 | CONFIRMED | Certain | Revenue leak + B-CMP-3 | ✅ Resolved P5.H1 (2026-06-20) — `WHERE user_id` + repro test | PRB-012 |
+| RISK-02 | ClickHouse injection via `symbol` path param | S1 | CONFIRMED | Med | Data exfil / DoS | ✅ Resolved P5.H1 (2026-06-20) — readers parameter-bound + test | PRB-012 |
+| RISK-03 | Directive copy ships (filter on truncated/HTML/unicode; list drift) | S1 | CONFIRMED | Med | **SEBI / B-AI-1 existential** | ✅ Resolved P5.H1 (2026-06-20) — full-narrative + pre-render filter, NFKC/Cf-strip, single-source JSON + drift test | PRB-012 |
+| RISK-04 | Founder-only signal leaks to paid (tier gate semantics) | S1 | CONFIRMED | Med | B-CMP-3 | ✅ Resolved P5.H1 (2026-06-20) — verified `can_access_signal` was inverted; `tier_min >= user_index` + 25×3 no-leak test | PRB-012 |
 | RISK-05 | "CI green" hides untested async / signal / contract bugs | S1 | CONFIRMED | Certain | Silent prod regressions | P5.H5 | PRB-011 |
 | RISK-06 | Silent data poisoning (fetch failure = real zero) | S1 | CONFIRMED | Med | Wrong signals to users | P5.H3 | PRB-014 |
 | RISK-07 | max-pain crash on empty option chain | S1 | CONFIRMED | Med | Signal class dies | P5.H2 | PRB-013 |

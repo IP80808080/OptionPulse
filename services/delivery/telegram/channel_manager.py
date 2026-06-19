@@ -154,8 +154,19 @@ class TelegramChannelManager:
         if not self._source_cleared(signal):
             log.info("paid post blocked: source=%s not cleared (B-DATA-1)", signal.get("source", ""))
             return False
+        # BUG-16: filter the FULL untruncated narrative FIRST. Filtering only the assembled
+        # (120-char-truncated) message could let a directive word past if it sat beyond the
+        # cut, or be split across the truncation boundary. If the full narrative is clean,
+        # any substring of it is clean too — so this is strictly stronger (B-AI-1).
+        narrative = signal.get("narrative", "") or ""
+        if narrative and not FILTER.is_safe(narrative):
+            log.warning(
+                "paid post suppressed (B-AI-1, full narrative) violations=%s",
+                FILTER.which_banned(narrative),
+            )
+            return False
         message = self.format_paid_message(signal)
-        if not FILTER.is_safe(message):  # B-AI-1: filter the string that ships
+        if not FILTER.is_safe(message):  # B-AI-1 backstop: filter the exact string that ships
             log.warning("paid post suppressed (B-AI-1) violations=%s", FILTER.which_banned(message))
             return False
         await self._get_bot().send_message(

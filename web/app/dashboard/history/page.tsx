@@ -11,6 +11,7 @@
  * pattern) — never a crash and never directive copy.
  */
 import { bffFetch } from "@/lib/api";
+import { screenNarrative } from "@/lib/advice_copy_check";
 import { getSession } from "@/lib/session";
 import { LockedPanel } from "@/components/LockedPanel";
 import {
@@ -61,6 +62,18 @@ export default async function HistoryPage() {
 
   const selection = selectHistoryForTier(tier, { live, eod });
 
+  // BUG-F3: screen every narrative SERVER-SIDE before it reaches the client. The raw
+  // `payload` would otherwise sit in the hydration JSON before the client backstop runs,
+  // so a directive narrative could ship in the DOM payload even if never rendered. Screen
+  // here so only descriptive (or withheld) text crosses to the client (B-AI-1).
+  const screened = {
+    ...selection,
+    signals: selection.signals.map((s) => ({
+      ...s,
+      payload: screenNarrative(s.payload) ?? "",
+    })),
+  };
+
   return (
     <main style={styles.main}>
       <p style={styles.kicker}>Order-flow history</p>
@@ -76,7 +89,7 @@ export default async function HistoryPage() {
           note="Browsing signal history is available on a paid plan. Sign in with an active subscription to view the order-flow window."
         />
       ) : (
-        <SignalHistory initial={selection.signals} />
+        <SignalHistory initial={screened.signals} />
       )}
 
       {selection.mode === "eod" ? (

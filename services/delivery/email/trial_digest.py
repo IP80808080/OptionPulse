@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
+from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES
 from services.enrichment.advice_filter import FILTER
 
 from . import render
@@ -83,9 +84,11 @@ class TrialDigestEmailer:
         """Expire the trial (schema-safe), record it append-only, email the upgrade link."""
         cur = self._pg.cursor()
         # Force expiry without violating the tier CHECK constraint (no 'trial_expired').
+        # BUG-14: the PK is users.user_id (TEXT), not `id` — `WHERE id` matched nothing,
+        # so the 7-day hard gate never actually expired anyone (B-CMP-3).
         cur.execute(
-            "UPDATE users SET trial_expires_at = NOW() WHERE id = %s",
-            (user["id"],),
+            "UPDATE users SET trial_expires_at = NOW() WHERE user_id = %s",
+            (user["user_id"],),
         )
         # B-CMP-2: append-only audit record — INSERT only.
         cur.execute(
@@ -93,10 +96,10 @@ class TrialDigestEmailer:
             INSERT INTO audit_log (user_id, action, actor, details)
             VALUES (%s, %s, %s, %s)
             """,
-            (str(user["id"]), "trial_expired", "trial_digest_emailer", "{}"),
+            (str(user["user_id"]), "trial_expired", "trial_digest_emailer", "{}"),
         )
         self._pg.commit()
-        log.info("trial hard-gated user=%s", user["id"])
+        log.info("trial hard-gated user=%s", user["user_id"])
         self._listmonk.send_transactional(
             user["email"],
             TEMPLATE_ID_TRIAL,
@@ -117,14 +120,15 @@ class TrialDigestEmailer:
         cur = self._pg.cursor()
         cur.execute(
             """
-            SELECT id, email, trial_started_at
+            SELECT user_id, email, trial_started_at
             FROM users
             WHERE tier = 'trial'
               AND (trial_expires_at IS NULL OR trial_expires_at > NOW())
             """
         )
         return [
-            {"id": r[0], "email": r[1], "trial_started_at": r[2]} for r in cur.fetchall()
+            {"user_id": r[0], "email": r[1], "trial_started_at": r[2]}
+            for r in cur.fetchall()
         ]
 
     def _query_top_signals_today(self) -> list[dict]:
@@ -137,10 +141,15 @@ class TrialDigestEmailer:
                 FROM flow.events
                 WHERE toDate(timestamp_ms / 1000) = today()
                   AND symbol IN %(symbols)s
+                  AND source IN %(sources)s
                 ORDER BY confidence DESC
                 LIMIT %(limit)s
                 """,
-                parameters={"symbols": ALLOWED_SYMBOLS, "limit": MAX_SIGNALS_TRIAL},
+                parameters={
+                    "symbols": ALLOWED_SYMBOLS,
+                    "sources": tuple(sorted(PAID_CLEARED_SOURCES)),
+                    "limit": MAX_SIGNALS_TRIAL,
+                },
             )
             return [
                 {"signal_type": r[0], "symbol": r[1], "confidence": r[2]}
@@ -157,9 +166,14 @@ class TrialDigestEmailer:
             res = self._ch.query(
                 """
                 SELECT count() FROM flow.events
-                WHERE toDate(timestamp_ms / 1000) = today() AND symbol IN %(symbols)s
+                WHERE toDate(timestamp_ms / 1000) = today()
+                  AND symbol IN %(symbols)s
+                  AND source IN %(sources)s
                 """,
-                parameters={"symbols": ALLOWED_SYMBOLS},
+                parameters={
+                    "symbols": ALLOWED_SYMBOLS,
+                    "sources": tuple(sorted(PAID_CLEARED_SOURCES)),
+                },
             )
             rows = res.result_rows
             return int(rows[0][0]) if rows else 0

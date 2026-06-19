@@ -210,6 +210,42 @@ def test_trial_set_is_subset_of_paid_allowlist():
     assert TRIAL_INDICES == {"NIFTY", "BANKNIFTY"}
 
 
+# ── BUG-20/21 tier_min no-leak (both directions) ──────────────────────────────────
+
+
+def test_founder_only_tier_min_never_leaks_to_public_tiers(monkeypatch):
+    """A founder-only signal (tier_min=0) must NEVER reach paid or trial — even when it is
+    a paid-allowlist type at high confidence. This is the leak the inverted `<=` allowed."""
+    monkeypatch.setenv("FOUNDER_USER_IDS", "1")
+    # OI_SPIKE is in the paid allowlist; a *strong* one is tier_min=0 (founder edge).
+    founder_edge = _sig("OI_SPIKE", confidence=90, tier_min=0, underlying="NIFTY")
+
+    paid = TierGuard(_FakeConn(user_row=("paid", None), sub_row=(1,)))
+    assert paid.can_access_signal("u-paid", founder_edge) is False
+
+    trial = TierGuard(_FakeConn(user_row=("trial", _future())))
+    assert trial.can_access_signal("u-trial", founder_edge) is False
+    # trial must also not see PAID-grade (tier_min=1) signals.
+    paid_grade = _sig("OI_SPIKE", confidence=90, tier_min=1, underlying="NIFTY")
+    assert trial.can_access_signal("u-trial", paid_grade) is False
+
+
+def test_paid_receives_trial_grade_signals(monkeypatch):
+    """paid must get everything it is entitled to — including trial-grade (tier_min=2)
+    paid-allowlist signals (paid ⊇ trial). The old `> 1`/`<= 1` wrongly dropped these."""
+    monkeypatch.setenv("FOUNDER_USER_IDS", "1")
+    paid = TierGuard(_FakeConn(user_row=("paid", None), sub_row=(1,)))
+    trial_grade = _sig("OI_SPIKE", confidence=85, tier_min=2, underlying="NIFTY")
+    assert paid.can_access_signal("u-paid", trial_grade) is True
+
+
+def test_missing_tier_min_fails_closed_for_public_tiers(monkeypatch):
+    monkeypatch.setenv("FOUNDER_USER_IDS", "1")
+    no_tier_min = {"signal_type": "OI_SPIKE", "confidence": 90, "underlying_index": "NIFTY"}
+    paid = TierGuard(_FakeConn(user_row=("paid", None), sub_row=(1,)))
+    assert paid.can_access_signal("u-paid", no_tier_min) is False
+
+
 # ── TierChangeAuditor (B-CMP-2 append-only) ───────────────────────────────────────
 
 def test_record_tier_change_inserts_into_audit_log():

@@ -87,6 +87,19 @@ class PaidAlertEmailer:
 
     def send_paid_alert(self, subscriber: dict, event: dict) -> bool:
         """Render + advice-filter + send a single paid alert. Returns True on send."""
+        # BUG-17: filter the NARRATIVE STRING itself BEFORE it is interpolated into HTML.
+        # Filtering only the rendered HTML can mask a directive narrative — HTML tags/
+        # entities/comments split or encode words (cf. the FE2.3 surviving-comment bug) —
+        # and is the wrong layer for a B-AI-1 check. Screen the descriptive content first;
+        # the post-render check below stays as a backstop.
+        narrative = event.get("narrative", "") or ""
+        if narrative and not FILTER.is_safe(narrative):
+            log.warning(
+                "paid alert suppressed (B-AI-1, narrative) signal=%s violations=%s",
+                event.get("signal_type", ""),
+                FILTER.which_banned(narrative),
+            )
+            return False
         confidence = event.get("confidence") or 0
         strike = event.get("strike")
         body = render(

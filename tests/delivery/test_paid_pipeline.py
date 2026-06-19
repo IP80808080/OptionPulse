@@ -159,9 +159,19 @@ def test_symbol_not_in_universe_discarded():
 
 
 def test_founder_only_signal_discarded():
+    # BUG-20: founder-only is tier_min=0 (the premium edge) — it must NEVER enter the paid
+    # queue. (The old code wrongly treated tier_min=2 as founder-only and dropped it.)
     pipe, vk, _, _ = _pipeline()
-    assert pipe.ingest_from_enriched(_event(tier_min=2)) is False
+    assert pipe.ingest_from_enriched(_event(tier_min=0)) is False
     assert vk.count() == 0
+
+
+def test_trial_grade_signal_reaches_paid_queue():
+    # BUG-20: paid ⊇ trial — a trial-grade (tier_min=2) paid-allowlist signal IS queued for
+    # paid delivery (the old `> 1` wrongly discarded it).
+    pipe, vk, _, _ = _pipeline()
+    assert pipe.ingest_from_enriched(_event(tier_min=2)) is True
+    assert vk.count() == 1
 
 
 # ── B-DATA-1: uncleared source dropped at ingest (condition 1) ────────────────

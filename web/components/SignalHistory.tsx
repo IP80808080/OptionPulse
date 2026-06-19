@@ -17,7 +17,7 @@
  */
 import { useMemo, useState } from "react";
 
-import { findAdviceViolations } from "../lib/advice_copy_check";
+import { screenNarrative } from "../lib/advice_copy_check";
 import { signalLabel } from "./FilterBuilder";
 import type { Signal } from "./SignalFeed";
 
@@ -98,19 +98,9 @@ export function distinct(signals: Signal[], pick: (s: Signal) => string): string
   return [...set].sort();
 }
 
-/**
- * Defence-in-depth narrative screen (B-AI-1). The backend already advice-filters narratives,
- * but this view NEVER renders one blindly: if any directive token survives, the narrative is
- * withheld and replaced with a neutral notice, so the rendered output always passes the copy
- * gate. Returns `null` for an empty/withheld narrative (the row then shows no description).
- */
-export function screenNarrative(text: string | undefined): string | null {
-  if (!text) return null;
-  if (findAdviceViolations(text).length > 0) {
-    return "Description withheld pending review.";
-  }
-  return text;
-}
+// `screenNarrative` (B-AI-1 defence-in-depth) now lives in lib/advice_copy_check so the
+// SAME backend-aligned screen runs SERVER-SIDE before hydration (history/page.tsx, BUG-F3)
+// and client-side here as a backstop. Imported above.
 
 const styles: Record<string, React.CSSProperties> = {
   controls: {
