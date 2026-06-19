@@ -1,0 +1,81 @@
+-- Migration 004 — Execution paper ledger (Tier 0, founder-only) — SCAFFOLD
+-- Apply after: 002_indian_fo_schema.sql (creates database flow)
+-- Rollback:    004_execution_paper_down.sql
+--
+-- SCAFFOLD: bodies are stubs. /flow next builds + lands this (G1).
+--
+-- APPEND-ONLY (B-CMP-2 discipline): both tables are plain MergeTree, INSERT-only.
+-- This migration MUST ship NO UPDATE / DELETE / TRUNCATE / ALTER...UPDATE path.
+-- Corrections are forward-only (new immutable rows). NOTE: these are analytics/
+-- forensic tables in ClickHouse — they are NOT the regulated compliance ledger
+-- (status_attestations + audit_log live ONLY in Postgres, per 06-DATA-MODEL.md
+-- line 27). Do NOT name order_intent_log 'audit_log' and do NOT let it substitute
+-- for the Postgres compliance record.
+--
+-- Engine: plain MergeTree (append), NOT ReplacingMergeTree — these are event/audit
+-- logs and must not dedup/collapse history on the sort key.
+-- ORDER BY leads with the analytic dimension (source_signal / founder_user_id),
+-- NOT ts — avoids the PRB-016 time-leading full-scan anti-pattern.
+--
+-- ====================================================================
+-- BLOCKER — DO NOT LAND flow.order_intent_log UNTIL A NEW ADR EXISTS.
+-- order_intent_log operationalizes a B-SCOPE-1 crossing (trade-intent
+-- generation / manual-confirm hand-off). Per the boundary verdict it MUST NOT
+-- be created until a NEW ADR records: no auto-exec, manual-confirm only,
+-- multi-broker, founder-only, NO subscriber path. Auto place_order stays a
+-- HARD REFUSE (B-CMP-1). `mode` is constrained to Enum8('paper','handoff') so
+-- 'live'/'auto' are unrepresentable.
+-- (flow.paper_trade_book has no such blocker — hypothetical sim only.)
+-- ====================================================================
+
+-- ============================= UP =============================
+-- TODO: implement
+
+CREATE DATABASE IF NOT EXISTS flow;
+
+-- Founder-only hypothetical paper-fill + running sim P&L ledger.
+-- Append-only; sim_fill_price/sim_pnl are simulation values only (no real money).
+-- TODO: implement
+-- CREATE TABLE IF NOT EXISTS flow.paper_trade_book
+-- (
+--     source_signal   LowCardinality(String),
+--     symbol          LowCardinality(String),
+--     expiry          Date,
+--     strike          Float64,
+--     side            Enum8('BUY' = 1, 'SELL' = 2),
+--     qty             Int32,
+--     mode            Enum8('paper' = 1, 'handoff' = 2),  -- never 'live'/'auto'
+--     sim_fill_price  Float64,        -- simulation only
+--     sim_pnl         Float64,        -- running sim P&L, recomputed at read time
+--     ts              DateTime DEFAULT now()
+-- )
+-- ENGINE = MergeTree
+-- PARTITION BY toYYYYMM(ts)
+-- ORDER BY (source_signal, symbol, expiry, strike, ts)
+-- TTL ts + INTERVAL 5 YEAR;
+
+-- Append-only audit of every generated OrderIntent + manual-confirm hand-off.
+-- BLOCKER: requires the no-auto-exec ADR before this CREATE may land (see above).
+-- NOT the regulated audit_log (that stays in Postgres).
+-- TODO: implement
+-- CREATE TABLE IF NOT EXISTS flow.order_intent_log
+-- (
+--     founder_user_id LowCardinality(String),
+--     symbol          LowCardinality(String),
+--     source_signal   LowCardinality(String),
+--     target_broker   LowCardinality(String),
+--     side            Enum8('BUY' = 1, 'SELL' = 2),
+--     qty             Int32,
+--     mode            Enum8('paper' = 1, 'handoff' = 2),  -- 'live'/'auto' unrepresentable
+--     ts              DateTime DEFAULT now()
+-- )
+-- ENGINE = MergeTree
+-- PARTITION BY toYYYYMM(ts)
+-- ORDER BY (founder_user_id, symbol, ts)
+-- TTL ts + INTERVAL 5 YEAR;
+
+-- ============================ DOWN ============================
+-- (paired rollback also in 004_execution_paper_down.sql — safe DROP, analytics-only)
+-- TODO: implement
+-- DROP TABLE IF EXISTS flow.order_intent_log;
+-- DROP TABLE IF EXISTS flow.paper_trade_book;

@@ -1,0 +1,51 @@
+-- Migration 005 — confidence calibration history (G5, ITER-002, P5)
+-- Apply after: 003_trial_events.sql  (004 reserved per migration-reviewer; this is CH-005)
+-- Rollback:    005_confidence_calibration_down.sql
+--
+-- flow.confidence_calibration_history — append-only log of detection-threshold
+-- recalibrations derived from backtest outcomes. Each recalibration is a NEW row;
+-- the active threshold for a signal_type is the latest row (MAX(calibrated_at)).
+-- Never UPDATE/DELETE/ALTER...UPDATE — correct forward (append-only).
+--
+-- APPEND-ONLY: this is an event/audit log. Engine is plain MergeTree (NOT
+-- ReplacingMergeTree) so the full calibration history stays auditable; Replacing
+-- would silently collapse history on the ORDER BY key. This is Tier-0 founder
+-- analytics in ClickHouse and is NOT a B-CMP-2 compliance table (those are
+-- status_attestations / audit_log, Postgres only — never mirror them here).
+--
+-- ORDER BY leads with the analytic dimension (signal_type), NOT time — avoids the
+-- PRB-016 time-leading full-scan anti-pattern (do not copy 003's ORDER BY (ts,...)).
+--
+-- ============================ HARD COMPLIANCE FLAG ============================
+-- B-AI-1 + B-CMP-1: the win-rate value that DRIVES calibration MUST NOT be a
+-- column here, and MUST NOT be selectable / re-derivable by any downstream view,
+-- materialized view, API, CLI, or alert. Store ONLY:
+--     signal_type, old_threshold, new_threshold, sample_n, calibrated_at.
+-- Do NOT add a win_rate / accuracy / expectancy column to this table or to
+-- anything that reads it. Win-rate stays inside services/signals/calibration/.
+-- =============================================================================
+--
+-- BLOCKER (per migration-reviewer): do NOT land this migration until the ADR
+-- locking "win-rate never leaves the calibration layer" is Accepted. New empty
+-- table: pure metadata DDL — no backfill, no lock/rewrite risk.
+
+CREATE DATABASE IF NOT EXISTS flow;
+
+-- TODO: implement
+-- Recommended skeleton (matches migration-reviewer recommendation; win-rate
+-- intentionally absent):
+--
+-- CREATE TABLE IF NOT EXISTS flow.confidence_calibration_history
+-- (
+--     signal_type    LowCardinality(String),
+--     old_threshold  Float64,
+--     new_threshold  Float64,
+--     sample_n       UInt32,
+--     calibrated_at  DateTime DEFAULT now()
+-- )
+-- ENGINE = MergeTree()
+-- ORDER BY (signal_type, calibrated_at)   -- analytic dimension first (PRB-016)
+-- TTL calibrated_at + INTERVAL 5 YEAR;    -- optional; matches backtest retention
+--
+-- NOTE: no PARTITION BY needed (low, periodic volume). No nullable sort-key
+-- columns (PRB-016 / project_ci_setup.md lesson). No win_rate column — ever.
