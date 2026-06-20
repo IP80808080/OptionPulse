@@ -100,7 +100,11 @@ class PaidTierSignalPipeline:
         Returns True if the event was queued, False if it was filtered out. The
         event dict is NOT mutated.
         """
-        if (event.get("tier_min") or 0) > 1:
+        # BUG-20: paid sees tier_min >= 1 (PAID-grade and broader). tier_min=0 is the
+        # FOUNDER-only edge and must never enter the paid queue; the OLD `> 1` did the
+        # opposite — it let founder-only (0) through and dropped trial-grade (2, which
+        # paid is entitled to). `or 0` maps tier_min=0/None → 0 → dropped (fail closed).
+        if (event.get("tier_min") or 0) < 1:
             return False  # founder-only signal — never goes to paid
         confidence = event.get("confidence")
         if confidence is None or confidence < MIN_CONFIDENCE:

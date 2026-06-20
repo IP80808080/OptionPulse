@@ -91,22 +91,32 @@ class TierGuard:
     # ── signal-level gating ─────────────────────────────────────────────────────
 
     def can_access_signal(self, user_id, signal: dict) -> bool:
-        """Per-signal gate. Operates on the flattened flow.enriched event dict."""
+        """Per-signal gate. Operates on the flattened flow.enriched event dict.
+
+        BUG-20/21 (tier_min direction): `tier_min` is the BROADEST tier a signal may reach
+        — 0 = FOUNDER-only (the premium/raw edge, e.g. a strong OI_SPIKE base>70), 1 = PAID
+        and broader, 2 = TRIAL and broader (ARCHITECTURE.md §classifier; signals.rs). A user
+        of privilege index `u` (founder 0 < paid 1 < trial 2) may see a signal iff
+        `tier_min >= u`. The previous `tier_min <= u` was INVERTED — it let a founder-only
+        (tier_min=0) signal reach paid/trial whenever the signal_type/confidence sub-checks
+        happened to pass (a B-CMP-3 leak of the founder edge). It now fails closed: a
+        founder-only signal can never reach a public tier.
+        """
         tier = self.get_user_tier(user_id)
         if tier == "founder":
             return True
-        tier_min = signal.get("tier_min", 99)
+        tier_min = signal.get("tier_min", -1)  # missing → fail closed (no public access)
         confidence = signal.get("confidence") or 0
         signal_type = signal.get("signal_type", "")
         if tier == "paid":
             return (
-                tier_min <= 1
+                tier_min >= 1
                 and confidence >= PAID_MIN_CONFIDENCE
                 and signal_type in ALLOWED_SIGNAL_TYPES
             )
         if tier == "trial":
             return (
-                tier_min <= 2
+                tier_min >= 2
                 and confidence >= TRIAL_MIN_CONFIDENCE
                 and signal_type in TRIAL_SIGNAL_TYPES
                 and signal.get("underlying_index", "") in TRIAL_INDICES

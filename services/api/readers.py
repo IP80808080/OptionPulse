@@ -69,12 +69,18 @@ def _vget(valkey, key: str) -> Optional[str]:
         return None
 
 
-def _ch_rows(ch_client, sql: str) -> list:
-    """Run a ClickHouse query, returning result rows; [] on absence / any error."""
+def _ch_rows(ch_client, sql: str, params: Optional[dict] = None) -> list:
+    """Run a ClickHouse query, returning result rows; [] on absence / any error.
+
+    BUG-15: callers MUST pass any user-influenced value (e.g. `symbol`) via *params*
+    (clickhouse-connect parameter binding), never f-string-interpolated into *sql* —
+    raw interpolation is a ClickHouse injection vector. The driver quotes/escapes
+    bound parameters.
+    """
     if ch_client is None:
         return []
     try:
-        result = ch_client.query(sql)
+        result = ch_client.query(sql, parameters=params) if params else ch_client.query(sql)
         return result.result_rows if hasattr(result, "result_rows") else list(result)
     except Exception:
         return []
@@ -104,7 +110,8 @@ def read_pcr(valkey, ch_client, symbol: str) -> Optional[dict]:
         rows = _ch_rows(
             ch_client,
             "SELECT pcr FROM flow.oi_snapshots "
-            f"WHERE symbol = '{symbol}' ORDER BY snapshot_time DESC LIMIT 1",
+            "WHERE symbol = %(symbol)s ORDER BY snapshot_time DESC LIMIT 1",
+            {"symbol": symbol},
         )
         if rows and rows[0][0] is not None:
             pcr = float(rows[0][0])
@@ -125,7 +132,8 @@ def read_max_pain(ch_client, symbol: str) -> Optional[dict]:
         ch_client,
         "SELECT max_pain_strike, spot_price, divergence_points "
         "FROM flow.max_pain_history "
-        f"WHERE symbol = '{symbol}' ORDER BY snapshot_time DESC LIMIT 1",
+        "WHERE symbol = %(symbol)s ORDER BY snapshot_time DESC LIMIT 1",
+        {"symbol": symbol},
     )
     if not rows:
         return None
@@ -143,7 +151,8 @@ def read_oi_heatmap(ch_client, symbol: str, limit: int = 100) -> Optional[dict]:
         ch_client,
         "SELECT strike, option_type, oi, oi_delta "
         "FROM flow.oi_snapshots "
-        f"WHERE symbol = '{symbol}' ORDER BY snapshot_time DESC LIMIT {int(limit)}",
+        f"WHERE symbol = %(symbol)s ORDER BY snapshot_time DESC LIMIT {int(limit)}",
+        {"symbol": symbol},
     )
     if not rows:
         return None
@@ -164,7 +173,8 @@ def read_option_chain(ch_client, symbol: str, limit: int = 200) -> Optional[dict
         ch_client,
         "SELECT strike, option_type, oi, last_price, iv "
         "FROM flow.oi_snapshots "
-        f"WHERE symbol = '{symbol}' ORDER BY snapshot_time DESC LIMIT {int(limit)}",
+        f"WHERE symbol = %(symbol)s ORDER BY snapshot_time DESC LIMIT {int(limit)}",
+        {"symbol": symbol},
     )
     if not rows:
         return None
@@ -239,8 +249,9 @@ def make_query_eod(ch_client) -> Callable[..., list]:
             rows = _ch_rows(
                 ch_client,
                 f"SELECT {_FEED_SELECT} FROM flow.events "
-                f"WHERE underlying_index = '{sym}' "
+                "WHERE underlying_index = %(sym)s "
                 f"ORDER BY ts DESC LIMIT {int(top_n)}",
+                {"sym": sym},
             )
             out.extend(_normalize_event(r, _FEED_COLUMNS) for r in rows)
         return out

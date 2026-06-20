@@ -49,8 +49,16 @@ def test_handle_skips_youtube_sentiment_not_in_allowlist():
 
 def test_handle_skips_non_paid_tier():
     consumer, mgr = _consumer()
-    asyncio.run(consumer._handle(_ev("OI_SPIKE", 0)))  # founder-tier
+    asyncio.run(consumer._handle(_ev("OI_SPIKE", 0)))  # founder-only (tier_min=0)
     mgr.post_to_paid_channel.assert_not_awaited()
+
+
+def test_handle_posts_trial_grade_to_paid_channel():
+    # BUG-21: paid ⊇ trial — a trial-grade (tier_min=2) allowlist signal IS posted to the
+    # paid channel (the old `!= 1` wrongly dropped it).
+    consumer, mgr = _consumer()
+    asyncio.run(consumer._handle(_ev("OI_SPIKE", 2)))
+    mgr.post_to_paid_channel.assert_awaited_once()
 
 
 def test_run_drains_injected_consumer():

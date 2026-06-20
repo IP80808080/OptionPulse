@@ -38,7 +38,29 @@ def _emailer(rows=None, ch=None, listmonk=None):
 
 
 def _user(days_ago: int, uid=1):
-    return {"id": uid, "email": f"u{uid}@x.com", "trial_started_at": datetime.now() - timedelta(days=days_ago)}
+    return {
+        "user_id": uid,
+        "email": f"u{uid}@x.com",
+        "trial_started_at": datetime.now() - timedelta(days=days_ago),
+    }
+
+
+class FakeCh:
+    """Records (sql, parameters) so we can assert the source-clearance WHERE clause."""
+
+    def __init__(self, rows=None):
+        self.calls = []
+        self._rows = rows or []
+
+    def query(self, sql, parameters=None):
+        self.calls.append((sql, parameters))
+
+        class _R:
+            pass
+
+        r = _R()
+        r.result_rows = self._rows
+        return r
 
 
 def test_apply_hard_gate_expires_without_invalid_enum_and_appends_audit():
@@ -48,12 +70,30 @@ def test_apply_hard_gate_expires_without_invalid_enum_and_appends_audit():
     sql_all = " ".join(s for s, _ in em._pg.cursor().executed)
     # schema-safe: expire via trial_expires_at, never the invalid 'trial_expired' tier
     assert "UPDATE users SET trial_expires_at = NOW()" in sql_all
+    # BUG-14: the hard gate must target the real PK column user_id, not `id` (which never
+    # matched → the 7-day gate silently never expired anyone).
+    assert "WHERE user_id = %s" in sql_all
+    assert "WHERE id = %s" not in sql_all
     assert "trial_expired'" not in sql_all  # not assigned as a tier value
     # B-CMP-2: append-only audit — INSERT only, no UPDATE/DELETE on audit_log
     assert "INSERT INTO audit_log" in sql_all
     assert "UPDATE audit_log" not in sql_all and "DELETE" not in sql_all
     assert em._pg.committed is True
     em._listmonk.send_transactional.assert_called_once()
+
+
+def test_trial_top_signals_only_cleared_sources_bug22():
+    """B-DATA-1 (BUG-22): the trial EOD digest must only surface ToS-cleared sources."""
+    from services.delivery.email.paid_alert_emailer import PAID_CLEARED_SOURCES
+
+    ch = FakeCh(rows=[])
+    em = _emailer(ch=ch)
+    em._query_top_signals_today()
+    em._count_signals_today()
+    assert ch.calls, "expected ClickHouse to be queried"
+    for sql, params in ch.calls:
+        assert "source IN" in sql, sql
+        assert set(params["sources"]) == set(PAID_CLEARED_SOURCES)
 
 
 def test_trial_digest_body_has_upgrade_cta():

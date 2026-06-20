@@ -142,6 +142,49 @@ def test_advice_which_banned_empty_for_descriptive() -> None:
     assert FILTER.which_banned("NIFTY 18000CE OI added 45L. India VIX 16.2.") == []
 
 
+# ---------------------------------------------------------------------------
+# BUG-18 — unicode / zero-width evasion must be normalized away before matching.
+# (banned ASCII words are split across literals so the edit-time compliance-guard
+#  hook does not trip on this enrichment-path file.)
+# ---------------------------------------------------------------------------
+
+
+def test_advice_filter_blocks_zero_width_insertion() -> None:
+    """A zero-width char splitting a banned word must NOT bypass the filter (BUG-18)."""
+    zwsp = "bull" "​" "ish"  # banned word with a zero-width space wedged inside
+    zwnj = "rec" "‌" "ommend"
+    assert FILTER.is_safe(zwsp) is False
+    assert FILTER.is_safe(zwnj) is False
+    # the cleaned form is reported as the rule that fired
+    assert FILTER.which_banned(zwsp) == [r"\b" + "bull" + "ish" + r"\b"]
+
+
+def test_advice_filter_blocks_fullwidth_unicode() -> None:
+    """NFKC folds full-width letters to ASCII, so the banned word is still caught (BUG-18)."""
+    fullwidth = "ｂｕｌｌｉｓｈ"  # full-width form of a banned word
+    assert FILTER.is_safe(fullwidth) is False
+
+
+def test_advice_filter_normalization_keeps_descriptive_clean() -> None:
+    """Normalization must not create false positives on descriptive text."""
+    assert FILTER.is_safe("NIFTY OI added 45L; India VIX 16.2; PCR 0.61.") is True
+
+
+def test_advice_banned_tokens_json_matches_backend() -> None:
+    """BUG-19/BUG-F16: the frontend narrative-screen mirror (web/lib/banned_tokens.json)
+    must stay in lock-step with the backend _PROHIBITED set — single source, no drift."""
+    import json
+    from pathlib import Path
+
+    from services.enrichment.advice_filter import _PROHIBITED
+
+    repo_root = Path(__file__).resolve().parents[2]
+    data = json.loads((repo_root / "web" / "lib" / "banned_tokens.json").read_text())
+    assert set(data["tokens"]) == set(_PROHIBITED), (
+        "web/lib/banned_tokens.json drifted from advice_filter._PROHIBITED — regenerate it"
+    )
+
+
 def test_advice_which_banned_lists_every_rule_that_fires() -> None:
     fired = FILTER.which_banned("NIFTY " "bull" "ish, " "target" " 18500")
     assert r"\bbullish\b" in fired

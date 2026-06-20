@@ -9,7 +9,7 @@
 | PRB-008 | Kite headless auth automation — ToS review pending | S3 | 🔴 Open | 2026-06-18 | **Non-blocking.** The jugaad token-manager's unofficial Kite login (requests+pyotp) is a *new* ToS risk distinct from PRB-003 (which closed redistribution, not auth automation). A ban would cascade to PAID (Kite is the sole cleared paid source, ADR-0023). **Mitigated:** the headless mint is OFF by default behind `KITE_HEADLESS_LOGIN_ENABLED`; default path is monitor + push-to-paste (ToS-safe). Action before enabling in any environment: review Kite Connect ToS auth/automation clauses (founder + counsel). ADR-0028; `services/jugaad/refreshers/kite.py`; `legal/BROKER_TOS_REVIEW.md`. |
 | PRB-009 | Web dashboard has no runnable local path (DX blocker, not a launch/compliance gate) | S1 | 🟡 In-Progress | 2026-06-18 | **Found 2026-06-18 trying to open the dashboard via `op web` → blank landing page + `{"error":"auth_unavailable"}`.** The FastAPI backend (`services/api/app.py` `build_app()`) is assembled but **never launched**: no `__main__`, no `uvicorn`/`gunicorn` anywhere, no `api` service in `docker-compose.yml`, no `Dockerfile.api`, no `op api`. Even if launched it **crashes on boot** — `SESSION_SECRET` has no default (KeyError, app.py:104) and `DASHBOARD_ORIGIN` empty → ValueError (app.py:143, B-SEC-1 CORS). Authentik runs (:9100) but has **no OIDC application seeded** (no blueprint / `AUTHENTIK_BOOTSTRAP`) so `/auth/login` returns no redirect → `auth_unavailable`. `signup` + `billing` routers exist but are **unmounted** in `build_app()`. **Partial mitigation:** added `SESSION_SECRET`/`DASHBOARD_ORIGIN`/`OP_API_BASE`/`AUTHENTIK_REDIRECT_URI`/`COOKIE_SECURE` to `.env.example`. **Fix tracked via `/flow-forge` (P5):** `docker/Dockerfile.api` + `api` compose service + `op api`, an Authentik OIDC blueprint, mount signup/billing, `docs/TUTORIAL.md`. **NOT a go-live blocker** — Tier-0 founder use is the CLI (`op term`), unaffected. |
 | PRB-011 | CI "green" is untrustworthy — large test/lint coverage gaps | S1 | 🔴 Open | 2026-06-18 | **Forensic review (review-board, 2026-06-18).** `tests/signals·jugaad·onboarding·analytics·backtest` never run in any CI job; 7 services unlinted (signals, jugaad, analytics, backtest, onboarding, terminal, newsletter); async enrichment tests skipped (no `pytest-asyncio` in the advice job); FastAPI app never started; advice gate skips the Ollama path. Whole classes of bug pass CI undetected. **Fix:** P5.H5 (run all test dirs + asyncio, lint all services, FastAPI smoke, schema-contract, Ollama advice coverage). See `.gitea/workflows/`. |
-| PRB-012 | Compliance-path hardening (B-AI-1 / B-CMP-3 / B-DATA-1) | S1 | 🔴 Open | 2026-06-18 | **Existential.** Advice filter runs on the truncated Telegram message / rendered email HTML, **not** the exact normalized final string; `\b` regex bypassable by zero-width/unicode; frontend `BANNED_TOKENS` drifts from backend `_PROHIBITED` (bare buy/sell). Tier-routing gate semantics need audit (founder-only could reach paid; trial-level dropped — SUSPECTED). Trial EOD digest lacks `source` clearance (B-DATA-1). **Fix:** P5.H1 (filter exact final string + NFKC-normalize + single-source banned list + tier no-leak property tests + digest source filter). |
+| PRB-012 | Compliance-path hardening (B-AI-1 / B-CMP-3 / B-DATA-1) | S1 | 🟢 Resolved | 2026-06-18 | **Existential — RESOLVED 2026-06-20 in P5.H1 (commit on `feat/p5-h1-compliance`).** All ten bugs fixed + tested: advice filter now screens the full untruncated narrative (BUG-16) and the narrative-before-HTML (BUG-17), NFKC-normalizes + strips Unicode Cf chars to defeat zero-width/full-width evasion (BUG-18); frontend narrative screen single-sourced from backend `_PROHIBITED` via `web/lib/banned_tokens.json` + Python drift test (BUG-19/F16); tier_min direction corrected to `tier_min >= user_index` so founder-only never reaches paid/trial and paid gets trial-grade (BUG-20/21, `tier_guard.can_access_signal` + pipeline + consumer), locked by a 25×3 no-leak property test; trial hard-gate PK fixed `WHERE user_id` (BUG-14); trial EOD digest source-cleared (BUG-22); ClickHouse readers parameterized (BUG-15); history narrative screened server-side before hydration (BUG-F3). `boundary-guardian` ALLOW. |
 | PRB-013 | Engine correctness — classifier / signals / enrichment | S2 | 🔴 Open | 2026-06-18 | max-pain `min(pain_map…)` crashes on empty chain (BUG-23 CONFIRMED); enrichment missing-context renders misleading `VIX=0.0`/`PCR=0.0` instead of `N/A` (BUG-27 SUSPECTED); max-pain confidence quantization truncates (BUG-26 CONFIRMED). **Partial progress:** BUG-24 ✅ Fixed (commit 38d04b8 — FII alignment now computed) + BUG-25 ✅ Fixed (commit 38d04b8 — PCR very-extreme band from config). Stays 🔴 Open until BUG-23/26/27 resolved. **Fix remainder:** P5.H2. |
 | PRB-014 | Ingestion data integrity + reliability | S1 | 🔴 Open | 2026-06-18 | NSE adapter returns `{}` on failure — indistinguishable from real zero → **silent data poisoning** of downstream signals (CONFIRMED); missing HTTP/WS timeouts; failover tick-liveness not reset (dead socket reads healthy); token read/write 5s-poll race; per-broker breaker persistence race; redact misses 12-hex fingerprint; producer no backpressure. **Fix:** P5.H3. |
 | PRB-015 | Billing / auth / runtime hardening | S2 | 🔴 Open | 2026-06-18 | No webhook idempotency (duplicate Razorpay event double-applies + pollutes `audit_log`); subscription+user tier update not atomic; no rate limit on `/auth/login`,`/callback`,`/signup/trial`; SSE no per-user connection cap; daily-cap check-then-act not atomic; psycopg2 cursor leaks (no `cur.close()`). **Fix:** P5.H4. |
@@ -45,15 +45,15 @@
 
 | Bug | Sev | Conf. | Issue (evidence) | Step |
 |---|:--:|:--:|---|---|
-| BUG-14 | S1 | CONFIRMED | Trial hard-gate `UPDATE … WHERE id` but PK is `user_id` — never fires (trial_digest.py:90) | P5.H1 |
-| BUG-15 | S1 | CONFIRMED | ClickHouse injection via raw `WHERE symbol='{symbol}'` (readers.py:107,128,146,167,242) | P5.H1 |
-| BUG-16 | S1 | CONFIRMED | Advice filter runs on **truncated** Telegram msg, not final string (channel_manager.py:181) | P5.H1 |
-| BUG-17 | S1 | CONFIRMED | Advice filter runs on **rendered HTML**, not the narrative (paid_alert_emailer.py:88) | P5.H1 |
-| BUG-18 | S1 | CONFIRMED | `\b` regex bypassable by zero-width/unicode (advice_filter.py:80) | P5.H1 |
-| BUG-19 | S2 | CONFIRMED | Frontend `BANNED_TOKENS` drifts from backend `_PROHIBITED` (bare buy/sell) | P5.H1 |
-| BUG-20 | S1 | SUSPECTED | Paid pipeline gate `> 1` lets founder-only (0) through, drops trial-level (2) (pipeline.py:103) | P5.H1 |
-| BUG-21 | S2 | SUSPECTED | Telegram consumer `!= 1` tier semantics need audit (consumer.py:46) | P5.H1 |
-| BUG-22 | S2 | SUSPECTED | Trial EOD digest lacks `source` clearance — B-DATA-1 (trial_digest.py:130) | P5.H1 |
+| BUG-14 | S1 | CONFIRMED | Trial hard-gate `UPDATE … WHERE id` but PK is `user_id` — never fires (trial_digest.py:90) | ✅ P5.H1 |
+| BUG-15 | S1 | CONFIRMED | ClickHouse injection via raw `WHERE symbol='{symbol}'` (readers.py:107,128,146,167,242) | ✅ P5.H1 |
+| BUG-16 | S1 | CONFIRMED | Advice filter runs on **truncated** Telegram msg, not final string (channel_manager.py:181) | ✅ P5.H1 |
+| BUG-17 | S1 | CONFIRMED | Advice filter runs on **rendered HTML**, not the narrative (paid_alert_emailer.py:88) | ✅ P5.H1 |
+| BUG-18 | S1 | CONFIRMED | `\b` regex bypassable by zero-width/unicode (advice_filter.py:80) | ✅ P5.H1 |
+| BUG-19 | S2 | CONFIRMED | Frontend `BANNED_TOKENS` drifts from backend `_PROHIBITED` (bare buy/sell) | ✅ P5.H1 |
+| BUG-20 | S1 | SUSPECTED | Paid pipeline gate `> 1` lets founder-only (0) through, drops trial-level (2) (pipeline.py:103) | ✅ P5.H1 |
+| BUG-21 | S2 | SUSPECTED | Telegram consumer `!= 1` tier semantics need audit (consumer.py:46) | ✅ P5.H1 |
+| BUG-22 | S2 | SUSPECTED | Trial EOD digest lacks `source` clearance — B-DATA-1 (trial_digest.py:130) | ✅ P5.H1 |
 | BUG-23 | S1 | CONFIRMED | max-pain `min(pain_map…)` crashes on empty chain (max_pain/engine.py:49) | P5.H2 |
 | BUG-24 | S2 | CONFIRMED | `fii_signal_aligned` never computed → confidence always damped 15% (context.rs/models.rs) — **✅ Fixed commit 38d04b8**: FII alignment now computed from signal direction + live flow; neutral multiplier for ambiguous signals | P5.H2 |
 | BUG-25 | S2 | CONFIRMED | PCR thresholds hardcoded in Rust, ignore `thresholds.toml` (context.rs:72) — **✅ Fixed commit 38d04b8**: PCR very-extreme band now read from versioned `[confidence]` section in `thresholds.toml` | P5.H2 |
@@ -82,7 +82,7 @@
 |---|:--:|:--:|---|---|
 | BUG-F1 | S1 | CONFIRMED | SSE status stale on live↔EOD toggle (SignalFeed.tsx:112) | P5.F2 |
 | BUG-F2 | S1 | CONFIRMED | No CSRF/Origin check on BFF filter mutations (app/api/filters/route.ts) | P5.F8 |
-| BUG-F3 | S1 | CONFIRMED | History narrative not screened server-side before hydration (SignalHistory.tsx:145) | P5.H1 |
+| BUG-F3 | S1 | CONFIRMED | History narrative not screened server-side before hydration (SignalHistory.tsx:145) | ✅ P5.H1 |
 | BUG-F4 | S2 | CONFIRMED | Unhandled throw in SSE `onSignal` kills stream silently (sse.ts:116) | P5.F3 |
 | BUG-F5 | S2 | CONFIRMED | `defaultValue` uncontrolled input → hydration mismatch (FilterBuilder.tsx:235) | P5.F4 |
 | BUG-F6 | S2 | CONFIRMED | No loading skeleton on slow panel fetch (indicators/page.tsx:50) | P5.F2 |
@@ -95,7 +95,7 @@
 | BUG-F13 | S3 | CONFIRMED | No upgrade CTA in Locked/ComingSoon (ComingSoon.tsx, LockedPanel.tsx) | P5.F1 |
 | BUG-F14 | S3 | CONFIRMED | No "loading" vs "no data" on initial feed (SignalFeed.tsx:127) | P5.F2 |
 | BUG-F15 | S3 | CONFIRMED | No global error boundary → blank 500 (root) | P5.F3 |
-| BUG-F16 | S2 | SUSPECTED | advice_copy_check may miss dynamic backend narratives (advice_copy_check.ts) | P5.H1 |
+| BUG-F16 | S2 | SUSPECTED | advice_copy_check may miss dynamic backend narratives (advice_copy_check.ts) | ✅ P5.H1 |
 | BUG-F17 | S3 | SUSPECTED | Session cookie `SameSite` not explicit `Strict` (lib/api.ts:51) | P5.F8 |
 | BUG-F18 | S3 | SUSPECTED | `Last-Event-ID` resume may drop/replay on mid-fetch crash (sse.ts:103) | P5.F2 |
 

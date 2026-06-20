@@ -4,6 +4,50 @@
 
 ## [Unreleased]
 
+### P5.H1 — Compliance-critical correctness (B-AI-1 / B-CMP-3 / B-DATA-1) — landed (2026-06-20, ADR-0038)
+
+> First hardening step (parent PRB-012). All ten compliance bugs fixed, tested, committed.
+> `boundary-guardian` ALLOW. Verified: pytest 512 passed / 24 skipped, vitest 73 passed, ruff
+> + tsc clean, advice narrative gate OK.
+
+#### Fixed
+- **BUG-14** — trial 7-day hard gate now `UPDATE … WHERE user_id` (the real PK); the old `WHERE id`
+  matched nothing, so the gate silently never expired anyone (B-CMP-3). `trial_digest.py`.
+- **BUG-15** — dashboard ClickHouse readers bind `symbol`/`underlying_index` as query parameters
+  (`%(symbol)s`) instead of f-string interpolation — closes a ClickHouse injection vector. `readers.py`.
+- **BUG-16** — Telegram paid post filters the FULL untruncated narrative before the 120-char
+  truncation/send (a clean full narrative guarantees a clean shipped substring). `channel_manager.py`.
+- **BUG-17** — paid email alert filters the narrative STRING before HTML render, not only the rendered
+  HTML (which can mask split/encoded directive words). `paid_alert_emailer.py`.
+- **BUG-18** — advice filter NFKC-normalizes + strips Unicode format (Cf) chars before matching,
+  defeating zero-width / full-width evasion; applied inside every scan method so all call sites are
+  covered. `advice_filter.py`.
+- **BUG-19 / BUG-F16** — the frontend narrative screen is single-sourced from the backend `_PROHIBITED`
+  set via `web/lib/banned_tokens.json` (a Python drift test fails CI on divergence); `screenNarrative`
+  now screens with the backend-aligned set, not the curated static marketing list. `advice_copy_check.ts`.
+- **BUG-20 / BUG-21** — tier_min routing direction corrected to `tier_min >= user_index`
+  (0 = FOUNDER-only … 2 = TRIAL-and-broader). `can_access_signal` (`tier_guard.py`), the paid pipeline
+  (`pipeline.py`), and the Telegram consumer (`consumer.py`) now (a) never leak a founder-only signal
+  (tier_min=0) to paid/trial and (b) deliver trial-grade (tier_min=2) signals to paid. Locked by a
+  25×3 no-leak property test (both directions).
+- **BUG-22** — trial EOD digest filters `flow.events` by `PAID_CLEARED_SOURCES` (B-DATA-1) so
+  uncleared-source signals never reach the trial tier. `trial_digest.py`.
+- **BUG-F3** — signal-history narratives are screened SERVER-SIDE (`history/page.tsx`) before
+  hydration, so a directive narrative never enters the client payload (B-AI-1).
+
+#### Tests
+- 25×3 tier no-leak property + founder-edge / trial-grade / fail-closed cases (`test_tier_guard.py`);
+  BUG-14 PK + BUG-22 source-clearance (`test_trial_digest.py`); BUG-15 parameter-binding
+  (`test_auth_readers_sqli.py`); BUG-18 zero-width/full-width + BUG-19 drift (`test_advice_filter_india.py`);
+  pipeline/consumer tier_min (`test_paid_pipeline.py` / `test_telegram_consumer.py`); TS narrative
+  screen (`advice_copy.test.ts`).
+
+#### Note
+- Files beyond the PLAYBOOK's listed set were required to fix the *listed bugs* (the list was not
+  exhaustive): `services/api/auth/tier_guard.py` (BUG-20/21 — the documented B-CMP-3 gate was itself
+  inverted), `services/delivery/email/paid_alert_emailer.py` (BUG-17), and
+  `web/app/dashboard/history/page.tsx` (BUG-F3). Recorded for the doc trail.
+
 ### P5.H2 (partial) — production confidence config + edge-correctness fixes (2026-06-18, ADR-0038)
 
 > The P5.G "god-tier" scaffolds are being upgraded to production grade, executed **money-core-first**
