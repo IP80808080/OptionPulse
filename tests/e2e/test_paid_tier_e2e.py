@@ -120,8 +120,10 @@ def test_full_signal_delivery_path():
     assert len(tg.paid) == 1
     assert tg.public == []  # paid-only gate: the pipeline never posts to public
 
-    # a founder-only signal (tier_min=2) is dropped before the queue
-    assert pipe.ingest_from_enriched(_enriched(tier_min=2)) is False
+    # a founder-only signal (tier_min=0) is dropped before the queue (BUG-20: founder-only
+    # is tier_min=0, not 2 — trial-grade tier_min=2 is delivered to paid).
+    assert pipe.ingest_from_enriched(_enriched(tier_min=0)) is False
+    assert pipe.ingest_from_enriched(_enriched(tier_min=2)) is True
 
 
 # ── billing webhook lifecycle ──────────────────────────────────────────────────
