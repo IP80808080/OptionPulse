@@ -311,3 +311,173 @@ jobs:
           else
             echo "terminal tests not yet present"
           fi
+
+  # ── P5.H5 (BUG-41/PRB-011): every tests/* dir runs in CI ──────────────────────
+  # Before P5.H5 these five suites (signals, jugaad, onboarding, analytics,
+  # backtest) plus execution/observability/perf were never executed by any job —
+  # a green board hid them entirely. `--asyncio-mode=auto` makes the marked async
+  # tests (e.g. tests/signals/test_premarket_setup.py) RUN instead of skip.
+
+  signals-tests:
+    name: Signals engine tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + test deps
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install pytest pytest-asyncio pandas rich pyyaml --quiet --root-user-action=ignore
+      - name: Run signals tests
+        run: |
+          if [ -d tests/signals ]; then
+            python3 -m pytest tests/signals/ -v -q --asyncio-mode=auto
+          else
+            echo "signals tests not yet present"
+          fi
+
+  jugaad-tests:
+    name: Jugaad stack tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + test deps
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install pytest pytest-asyncio rich click pyyaml --quiet --root-user-action=ignore
+      - name: Run jugaad tests
+        run: |
+          if [ -d tests/jugaad ]; then
+            python3 -m pytest tests/jugaad/ -v -q --asyncio-mode=auto
+          else
+            echo "jugaad tests not yet present"
+          fi
+
+  core-service-tests:
+    name: Core service tests (onboarding·analytics·backtest·execution·observability·perf)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + test deps
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          # fastapi+httpx so tests/onboarding/test_signup_router.py RUNS (it
+          # importorskips fastapi); pandas for the backtest engine/report.
+          python3 -m pip install pytest pytest-asyncio pandas rich click pyyaml fastapi httpx --quiet --root-user-action=ignore
+      - name: Run core service tests
+        run: |
+          DIRS=""
+          for d in onboarding analytics backtest execution observability perf; do
+            [ -d "tests/$d" ] && DIRS="$DIRS tests/$d/"
+          done
+          if [ -n "$DIRS" ]; then
+            python3 -m pytest $DIRS -v -q --asyncio-mode=auto
+          else
+            echo "core service tests not yet present"
+          fi
+
+  lint-all-services:
+    name: Lint — all Python services (ruff, full coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + ruff
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          # Pinned for deterministic isort across releases (matches lint-reports).
+          python3 -m pip install "ruff==0.4.10" --quiet --root-user-action=ignore
+      - name: Ruff every services/* dir (classifier is Rust — clippy elsewhere)
+        run: |
+          # AC1: every service is ruff-linted. One job over all dirs guarantees a
+          # newly-added service can never slip in unlinted (the per-service jobs
+          # above only named a subset). E,F,I to match the rest of the pipeline.
+          fail=0
+          for d in services/*/; do
+            [ "$d" = "services/classifier/" ] && continue
+            if find "$d" -name '*.py' | grep -q .; then
+              echo "── ruff $d"
+              ruff check "$d" --select E,F,I --ignore E501 || fail=1
+            fi
+          done
+          exit $fail
+
+  fastapi-smoke:
+    name: FastAPI app smoke (build_app → /healthz + gated route)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15.8-alpine
+        env:
+          POSTGRES_DB: optionpulse
+          POSTGRES_USER: optionpulse
+          POSTGRES_PASSWORD: optionpulse
+      clickhouse:
+        image: clickhouse/clickhouse-server:23.8-alpine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap pip + app + test deps
+        run: |
+          curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          python3 -m pip install \
+            pytest fastapi httpx "psycopg2-binary" clickhouse-connect redis \
+            --quiet --root-user-action=ignore
+      - name: Wait for Postgres
+        run: |
+          python3 -c "
+          import time, sys, psycopg2
+          for i in range(60):
+              try:
+                  psycopg2.connect(host='postgres', port=5432, dbname='optionpulse', user='optionpulse', password='optionpulse', connect_timeout=2).close()
+                  print(f'Postgres ready after {i*3}s'); sys.exit(0)
+              except Exception as e:
+                  print(f'Waiting ({i+1}/60): {e}'); time.sleep(3)
+          print('Postgres not ready after 180s'); sys.exit(1)
+          "
+      - name: Wait for ClickHouse
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://clickhouse:8123/ping >/dev/null; then
+              echo "ClickHouse ready after $((i*3))s"; exit 0
+            fi
+            echo "Waiting for ClickHouse ($i/60)"; sleep 3
+          done
+          echo "ClickHouse not ready after 180s"; exit 1
+      - name: Boot build_app() and probe
+        env:
+          # B-SEC-1: test-only secrets injected via env, never hardcoded in the app.
+          SESSION_SECRET: ci-smoke-session-secret-not-a-real-key
+          DASHBOARD_ORIGIN: http://localhost:3000
+          COOKIE_SECURE: "false"
+          AUTHENTIK_REDIRECT_URI: http://localhost:8000/auth/callback
+          POSTGRES_HOST: postgres
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: optionpulse
+          POSTGRES_USER: optionpulse
+          POSTGRES_PASSWORD: optionpulse
+          # AuthConfig.from_env reads DATABASE_URL (not POSTGRES_DSN) for build_app's
+          # psycopg2.connect — point it at the postgres service, not localhost.
+          DATABASE_URL: postgresql://optionpulse:optionpulse@postgres:5432/optionpulse
+          CLICKHOUSE_HOST: clickhouse
+          CLICKHOUSE_PORT: "8123"
+          VALKEY_URL: redis://localhost:6379
+        run: python3 -m pytest tests/api/test_app_smoke.py -v -q
+
+  schema-contract:
+    name: Schema-contract gate (FlowEvent proto ↔ Rust ↔ ClickHouse)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify FlowEvent contract alignment
+        # Stdlib only — parses proto/flow.proto, services/classifier/src/models.rs,
+        # and the ClickHouse schema; fails on any cross-service field drift.
+        run: python3 ci/schema_contract_ci.py
+
+  advice-ollama-gate:
+    name: Advice-filter Ollama-path gate (B-AI-1/B-AI-2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify LLM path filters directive output
+        # The template gate lives in advice-filter.yml; this asserts the Ollama
+        # orchestration filters a directive model output and degrades to template.
+        # Stdlib only (call_ollama is monkeypatched — aiohttp never imported).
+        run: python3 ci/advice_filter_ci.py

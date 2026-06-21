@@ -4,6 +4,39 @@
 
 ## [Unreleased]
 
+### P5.H5 — CI trustworthiness (PRB-011 / BUG-41) — landed (2026-06-21, ADR-0038)
+
+> Closes the "green is untrustworthy" gap: every `tests/*` dir now runs, every Python service is
+> ruff-linted, the async suites execute (not skip), the assembled FastAPI app is booted, and the
+> cross-service FlowEvent contract + the LLM advice path are gated. Verified locally: 197 passed /
+> 21 skipped across the five formerly-never-run suites; ruff clean across all 15 Python services;
+> a deliberately-broken async signals test FAILS (proving real coverage); schema-contract +
+> advice Ollama-path gates both green, and both fail on injected drift.
+
+#### CI (`.gitea/workflows/ci.yml`)
+- **Ran the five never-run suites** — new `signals-tests`, `jugaad-tests`, and `core-service-tests`
+  (onboarding · analytics · backtest · execution · observability · perf) jobs. `--asyncio-mode=auto`
+  + `pytest-asyncio` so the marked async tests (e.g. `tests/signals/test_premarket_setup.py`) RUN
+  instead of skipping; `fastapi`+`httpx` so `tests/onboarding/test_signup_router.py` executes.
+- **Linted every service** — new `lint-all-services` job ruffs every `services/*` Python dir
+  (E,F,I), so a newly-added service can never slip in unlinted.
+- **FastAPI smoke** — new `fastapi-smoke` job boots `build_app()` over live Postgres + ClickHouse
+  service containers and probes `/healthz` (200) and a tier-gated route (`/api/v1/signals/live` →
+  401 unauthenticated, B-CMP-3). New test `tests/api/test_app_smoke.py` (skips locally without
+  `SESSION_SECRET`).
+- **Schema-contract gate** — new `schema-contract` job runs `ci/schema_contract_ci.py` (stdlib):
+  fails on any FlowEvent field drift across `proto/flow.proto` ↔ Rust `models.rs` ↔ ClickHouse
+  `flow.events`. Documents the three intentionally-unpersisted fields (PRB-018).
+- **Advice Ollama-path gate** — new `advice-ollama-gate` job + extended `ci/advice_filter_ci.py`:
+  proves the LLM orchestration filters a directive model output and degrades to the deterministic
+  template (B-AI-1 / B-AI-2), so a misbehaving model can never reach a delivery surface.
+
+#### Fixed
+- **BUG-41** — CI no longer hides whole test/lint classes; the five never-run dirs run, all services
+  lint, async tests execute, the app boots, and the FlowEvent contract + Ollama advice path are gated.
+- Ruff F401 in `services/execution/broker_handoff.py` (scaffold re-exports kept explicit with `noqa`
+  + rationale for the G2 hand-off impl).
+
 ### P5.H1 — Compliance-critical correctness (B-AI-1 / B-CMP-3 / B-DATA-1) — landed (2026-06-20, ADR-0038)
 
 > First hardening step (parent PRB-012). All ten compliance bugs fixed, tested, committed.
