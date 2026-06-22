@@ -410,6 +410,10 @@ jobs:
           POSTGRES_DB: optionpulse
           POSTGRES_USER: optionpulse
           POSTGRES_PASSWORD: optionpulse
+          # trust: build_app() only needs a reachable PG (the 401 path never queries).
+          # Removes the auth-failure flap seen while the role is still initializing on
+          # the shared self-hosted runner — connections succeed regardless of timing.
+          POSTGRES_HOST_AUTH_METHOD: trust
       clickhouse:
         image: clickhouse/clickhouse-server:23.8-alpine
     steps:
