@@ -417,8 +417,11 @@ jobs:
       - name: Bootstrap pip + app + test deps
         run: |
           curl -sSL https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3 - --quiet --root-user-action=ignore
+          # pyyaml: build_app() transitively imports services.delivery.paid.pipeline
+          # (via routers/filters) which imports yaml. fastapi pulls pydantic; the
+          # advice_filter downstream is stdlib-only.
           python3 -m pip install \
-            pytest fastapi httpx "psycopg2-binary" clickhouse-connect redis \
+            pytest fastapi httpx "psycopg2-binary" clickhouse-connect redis pyyaml \
             --quiet --root-user-action=ignore
       - name: Wait for Postgres
         run: |
