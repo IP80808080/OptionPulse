@@ -420,8 +420,12 @@ jobs:
           # pyyaml: build_app() transitively imports services.delivery.paid.pipeline
           # (via routers/filters) which imports yaml. fastapi pulls pydantic; the
           # advice_filter downstream is stdlib-only.
+          # eval_type_backport: the runner is Python 3.9 but the app uses PEP 604
+          # `str | None` annotations that FastAPI evaluates at route registration;
+          # pydantic needs this shim to eval new-union syntax on 3.9 (prod is 3.11+).
           python3 -m pip install \
             pytest fastapi httpx "psycopg2-binary" clickhouse-connect redis pyyaml \
+            eval_type_backport \
             --quiet --root-user-action=ignore
       - name: Wait for Postgres
         run: |
