@@ -27,7 +27,10 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from .broker_targets import BROKER_KEYS, REGISTRY
+# Imported for the G2 hand-off implementation (`_select_live_broker` iterates
+# BROKER_KEYS and dispatches via REGISTRY — see the module + function docstrings).
+# Kept wired now so the contract is explicit; consumed when G2 fills the bodies.
+from .broker_targets import BROKER_KEYS, REGISTRY  # noqa: F401
 
 
 def _select_live_broker(intent: Any) -> str:

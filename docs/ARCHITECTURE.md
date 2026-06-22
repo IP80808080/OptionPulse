@@ -297,6 +297,31 @@ Schema contract: `proto/flow.proto`. JSON used in lieu of generated protoc code 
 is wired in (see `services/ingestion/transform.py`). See ADR-0007 for engine/partition/ordering
 rationale and Indian F&O field additions.
 
+**`FlowEvent` contract enforcement (P5.H5).** Three hand-edited definitions must stay in
+lock-step: `proto/flow.proto` (canonical wire contract), the Rust `FlowEvent` struct
+(`services/classifier/src/models.rs` — proto fields + the producer-only `source` provenance tag,
+ADR-0023), and the ClickHouse `flow.events` columns (`db/clickhouse/init.sql` + the 002 ALTER).
+The `schema-contract` CI job (`ci/schema_contract_ci.py`, stdlib) fails the build on any field
+drift; `event_id`→`id` and `timestamp_ms`→`ts` are documented renames, and `symbol` /
+`notional_inr` / `tier_min` are the single audited not-persisted allow-list (transport-only —
+PRB-018). A new field that lands on one side only breaks CI rather than silently diverging.
+
+## CI trust model (P5.H5)
+
+CI is Gitea-only (self-hosted act-runner, `.gitea/workflows/`). The invariant: a green board means
+every test ran and every service linted — no silent skips. Coverage is enforced structurally, not by
+convention:
+
+- **Every `tests/*` dir runs.** Dedicated jobs cover signals, jugaad, onboarding, analytics,
+  backtest, execution, observability, perf (formerly never executed) alongside the existing
+  ingestion/db/delivery/billing/auth/reports/terminal jobs. Async suites run under
+  `--asyncio-mode=auto` (+`pytest-asyncio`), not skipped — a deliberately-broken async test FAILS.
+- **Every Python service is ruff-linted** by `lint-all-services` (E,F,I) over all `services/*`.
+- **The assembled app boots** — `fastapi-smoke` starts `build_app()` over live Postgres + ClickHouse
+  and probes `/healthz` + a tier-gated route (401 unauthenticated, B-CMP-3).
+- **Cross-service + LLM gates** — `schema-contract` (FlowEvent drift) and `advice-ollama-gate`
+  (the LLM narrative path filters directive output → template, B-AI-1/B-AI-2) run on every push.
+
 ---
 
 ## All 25 Signal Types

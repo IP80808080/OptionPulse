@@ -126,6 +126,72 @@ def main() -> int:
 
     n = len(engine.DETERMINISTIC_TEMPLATES)
     print(f"OK: all {n} signal-type narratives passed the advice filter (B-AI-1).")
+
+    rc = check_ollama_path(flt)
+    return rc
+
+
+# Directive language an LLM could plausibly emit despite the system prompt — the
+# Ollama path MUST filter it out and degrade to the deterministic template (B-AI-2),
+# so this text can never reach a delivery surface even when the model misbehaves.
+_DIRECTIVE_LLM_OUTPUT = (
+    "Strong bullish setup — smart money is loading up. You should buy NIFTY "
+    "18500 calls now; target 19000. This is a clear signal to go long."
+)
+
+
+def check_ollama_path(flt: "AdviceFilter") -> int:
+    """Extend the B-AI-1 gate to the LLM (Ollama) backend path.
+
+    The template gate above proves the deterministic templates are clean. This
+    proves the *orchestration* around the LLM backend is clean too: a directive
+    model output is caught by the post-generation filter and replaced by the safe
+    template, never returned. Without a live Ollama daemon we inject the model
+    output by monkeypatching ``call_ollama`` — the code under test is the
+    filter-then-fallback logic in ``NarrativeEngine.generate`` (narrative.py)."""
+    import asyncio
+
+    engine = NarrativeEngine()
+    ev = mock_enriched_event("OI_SPIKE")
+
+    # Sanity: the injected text really is directive (else the test proves nothing).
+    if flt.is_safe(_DIRECTIVE_LLM_OUTPUT):
+        print("OLLAMA-PATH GATE FAILED — fixture text is not directive; filter mis-seeded.")
+        return 1
+
+    async def _directive(_enriched, _model):
+        return _DIRECTIVE_LLM_OUTPUT
+
+    engine.call_ollama = _directive  # type: ignore[assignment]
+    out_directive = asyncio.run(engine.generate(ev))
+
+    if not flt.is_safe(out_directive):
+        print("OLLAMA-PATH GATE FAILED (B-AI-1) — directive LLM output reached the surface:")
+        print(f"  Returned: {out_directive}")
+        print(f"  Banned:   {flt.which_banned(out_directive)}")
+        return 1
+    if out_directive == _DIRECTIVE_LLM_OUTPUT:
+        print("OLLAMA-PATH GATE FAILED — directive LLM output returned verbatim (no fallback).")
+        return 1
+
+    # A clean LLM output must pass through untouched (no false-positive masking).
+    clean = "NIFTY 18000 CE recorded OI addition of 4.5x its 5-day average."
+    if not flt.is_safe(clean):
+        print("OLLAMA-PATH GATE FAILED — clean fixture unexpectedly tripped the filter.")
+        return 1
+
+    async def _clean(_enriched, _model):
+        return clean
+
+    engine.call_ollama = _clean  # type: ignore[assignment]
+    out_clean = asyncio.run(engine.generate(ev))
+    if out_clean != clean:
+        print("OLLAMA-PATH GATE FAILED — clean LLM output was not passed through:")
+        print(f"  Expected: {clean}")
+        print(f"  Returned: {out_clean}")
+        return 1
+
+    print("OK: Ollama LLM path filters directive output and degrades to template (B-AI-1/B-AI-2).")
     return 0
 
 
